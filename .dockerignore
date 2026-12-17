@@ -1,0 +1,7 @@
+.git
+.venv
+.tools
+node_modules
+client/dist
+**/.env*
+.agents
