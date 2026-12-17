@@ -12,8 +12,8 @@ async function post(route, body, signal) {
     );
   return response;
 }
-export async function lookup(link, signal) {
-  return (await post("video", { link }, signal)).json();
+export async function lookup(link, signal, platform) {
+  return (await post("video", { link, platform }, signal)).json();
 }
 
 export async function prepare(key, selection, signal, update) {

@@ -75,6 +75,9 @@ export default function ToolsMenu({ mobileOpen }) {
             ))}
           </div>
         ))}
+        <a className="tiktok-tool" href="/tiktok-downloader/">
+          <Music2 size={18} /> TikTok Downloader
+        </a>
       </div>
     </div>
   );

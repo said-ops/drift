@@ -50,6 +50,9 @@ function Waves() {
 export default function App({ path }) {
   const [link, setLink] = useState("");
   const [video, show] = useState(null);
+  const tiktok = path === "/tiktok-downloader/";
+  const service = tiktok ? "TikTok" : "YouTube";
+  const subject = tiktok ? "TikTok videos" : "YouTube videos and Shorts";
   const blog = path.startsWith("/blog");
   const [format, setFormat] = useState(formatFromPath(path));
   const [bitrate, setBitrate] = useState(192);
@@ -110,7 +113,7 @@ export default function App({ path }) {
     if (busy) return;
     if (fetching && !link.trim()) {
       input.current.focus();
-      fail("Paste a YouTube video or Shorts link first.");
+      fail("Paste a " + service + " video link first.");
       return;
     }
     const job = new AbortController();
@@ -121,7 +124,11 @@ export default function App({ path }) {
     try {
       if (fetching) {
         show(null);
-        const info = await lookup(link.trim(), job.signal);
+        const info = await lookup(
+          link.trim(),
+          job.signal,
+          tiktok ? "tiktok" : "youtube",
+        );
         if (job.signal.aborted) return;
         show(info);
         if (!info.options.length && !audio) setFormat("mp3");
@@ -163,8 +170,8 @@ export default function App({ path }) {
             <Headline path={path} format={format} />
             <p className="intro">
               {audio
-                ? "Save audio from YouTube videos and Shorts as " + name + "."
-                : "Download YouTube videos and Shorts in " + name + "."}
+                ? "Save audio from " + subject + " as " + name + "."
+                : "Download " + subject + " in " + name + "."}
             </p>
             <div className="formats" role="group" aria-label="Output format">
               <button
@@ -209,11 +216,11 @@ export default function App({ path }) {
                 <Link2 />
                 <input
                   ref={input}
-                  aria-label="YouTube link"
+                  aria-label={service + " link"}
                   inputMode="url"
                   value={link}
                   onChange={(e) => change(e.target.value)}
-                  placeholder="Paste a YouTube link here"
+                  placeholder={"Paste a " + service + " link here"}
                 />
                 {link ? (
                   <button
@@ -277,7 +284,17 @@ export default function App({ path }) {
                   }
                 >
                   <div className="thumb">
-                    <img src={video.image} alt="" />
+                    <Play className="cover-icon" aria-hidden="true" />
+                    {video.image && (
+                      <img
+                        src={video.image}
+                        referrerPolicy="no-referrer"
+                        alt=""
+                        onError={(e) => {
+                          e.currentTarget.hidden = true;
+                        }}
+                      />
+                    )}
                     {video.seconds > 0 && (
                       <small>{duration(video.seconds)}</small>
                     )}
@@ -285,7 +302,7 @@ export default function App({ path }) {
                   <div>
                     <div className="tag">
                       <Play size={18} fill="currentColor" />
-                      {video.short ? "YouTube Short" : "YouTube video"}
+                      {video.short ? "YouTube Short" : service + " video"}
                     </div>
                     <h2>{video.title}</h2>
                     <div className="channel">

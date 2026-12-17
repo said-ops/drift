@@ -1,3 +1,4 @@
+import { parseTikTok, tikTokStreams } from "./tiktok.js";
 import { videoFormats, audioFormats } from "../../client/src/formats.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
@@ -142,6 +143,11 @@ function task(handler) {
     try {
       await handler(req.body || {}, res, abort.signal);
     } catch (e) {
+      const service =
+        req.body?.platform === "tiktok" ||
+        sessions.get(req.body?.key)?.platform === "tiktok"
+          ? "TikTok"
+          : "YouTube";
       const error =
         e.code === "ENOENT" && e.syscall?.startsWith("spawn")
           ? e.path === "ffmpeg"
@@ -154,9 +160,15 @@ function task(handler) {
             : /Tunnel connection failed|Unable to connect to proxy/i.test(
                   e.message,
                 )
-              ? "This server’s network blocked YouTube. Run Drift on a network with YouTube access."
-              : /sign in|bot|403/i.test(e.message)
-                ? "The server could not access YouTube. Try another public video."
+              ? "This server’s network blocked " +
+                service +
+                ". Try a network with access."
+              : /sign in|bot|403|blocked|private|no suitable extractor/i.test(
+                    e.message,
+                  )
+                ? "Cannot access this " +
+                  service +
+                  " post. Try the full link to a public video."
                 : "Could not process this video. Check availability and try again.";
       if (!res.headersSent) res.status(502).json({ error });
       else res.end(JSON.stringify({ error }) + "\n");
@@ -182,31 +194,44 @@ export const bitrates = [128, 192, 320];
 
 media.post(
   "/video",
-  task(async ({ link }, res, signal) => {
-    const parsed = parseLink(link);
+  task(async ({ link, platform = "youtube" }, res, signal) => {
+    const tiktok = platform === "tiktok";
+    const parsed = tiktok
+      ? parseTikTok(link)
+      : platform === "youtube"
+        ? parseLink(link)
+        : null;
     if (!parsed)
       return res.status(400).json({
-        error:
-          "Paste a YouTube video or Shorts link. For a playlist, open the specific video first.",
+        error: tiktok
+          ? "Paste a TikTok video link or a TikTok share link."
+          : "Paste a YouTube video or Shorts link. For a playlist, open the specific video first.",
       });
     let raw;
     await run(
       resolveDownloader(),
-      [...base, "--dump-single-json", parsed.url],
+      [
+        ...base,
+        ...(tiktok ? ["--use-extractors", "vm.tiktok,tiktok"] : []),
+        "--dump-single-json",
+        parsed.url,
+      ],
       signal,
       (line) => (raw = line),
     );
     const info = JSON.parse(raw);
-    if (info.id !== parsed.url.split("=")[1])
+    if (!tiktok && info.id !== parsed.url.split("=")[1])
       throw new Error("Unexpected video");
-    const options = choices(info.formats || []);
-    const audio = audioSource(info.formats || []);
+    const formats = tiktok ? tikTokStreams(info, parsed) : info.formats || [];
+    const options = choices(formats);
+    const audio = audioSource(formats);
     if (info.is_live || (!options.length && !audio))
       return res.status(422).json({
         error: "No supported audio or video streams were found.",
       });
     const key = randomUUID();
     sessions.set(key, {
+      platform,
       duration: info.duration,
       audio,
       options,
@@ -216,7 +241,7 @@ media.post(
         webpage_url: parsed.url,
         extractor: info.extractor,
         extractor_key: info.extractor_key,
-        formats: info.formats,
+        formats,
         duration: info.duration,
         http_headers: info.http_headers,
       }),
@@ -226,11 +251,15 @@ media.post(
       key,
       audioRates: audio ? bitrates : [],
       title: info.title,
-      channel: info.uploader,
+      channel: info.uploader || info.creator || info.uploader_id,
       seconds: info.duration,
-      short: parsed.short,
+      short: !!parsed.short,
       portrait: Boolean(info.width && info.height > info.width),
-      image: "https://i.ytimg.com/vi/" + info.id + "/hqdefault.jpg",
+      image: tiktok
+        ? info.thumbnail?.startsWith("https://")
+          ? info.thumbnail
+          : null
+        : "https://i.ytimg.com/vi/" + info.id + "/hqdefault.jpg",
       options: options.map(({ height, bytes }) => ({ height, bytes })),
     });
   }),

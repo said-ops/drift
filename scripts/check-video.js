@@ -1,3 +1,4 @@
+import { parseTikTok } from "../server/src/tiktok.js";
 import { mediaEnv } from "../server/src/tools.js";
 import { app } from "../server/src/app.js";
 import { once } from "node:events";
@@ -11,7 +12,9 @@ import assert from "node:assert/strict";
 
 const link = process.argv[2];
 if (!link)
-  throw new Error("Supply a quoted YouTube URL as the first argument.");
+  throw new Error(
+    "Supply a quoted YouTube or TikTok URL as the first argument.",
+  );
 const dir = await mkdtemp(join(tmpdir(), "drift-check-"));
 process.env.TMPDIR = dir;
 process.env.TEMP = dir;
@@ -29,7 +32,12 @@ try {
     if (!r.ok) throw new Error((await r.json()).error);
     return r;
   }
-  const { options, key } = await (await post("video", { link })).json();
+  const platform = parseTikTok(link) ? "tiktok" : "youtube";
+  const { options, key } = await (
+    await post("video", { link, platform })
+  ).json();
+  if (!options.length)
+    throw new Error("No video resolutions were available for the MP4 check.");
   const height = options.at(-1).height;
   console.log("Testing lowest resolution:", height);
   const result = await post("prepare", { key, height });

@@ -1,6 +1,6 @@
 # Drift
 
-A Vite and React app for downloading authorized public YouTube videos and Shorts as MP4, WebM or MKV video and MP3, M4A, Opus or WAV audio. Use only for media you own or have permission to download. Respect platform terms.
+A Vite and React app for downloading authorized public TikTok videos, YouTube videos and Shorts as MP4, WebM or MKV video and MP3, M4A, Opus or WAV audio. Use only for media you own or have permission to download. Respect platform terms.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ npm run dev
 
 Open the Vite URL. Express listens on 127.0.0.1 port 3000. For a production build run `npm run build` then `npm start` and visit http://127.0.0.1:3000. Run `npm test` for server tests.
 
-Live requests need outbound YouTube access. Restricted videos and live broadcasts are unsupported. Update yt-dlp if extraction stops working.
+Live requests need outbound access to the selected platform. Restricted videos and live broadcasts are unsupported. Update yt-dlp if extraction stops working.
 
 ## Structure
 
@@ -45,7 +45,7 @@ Quality selections expire after 15 minutes. Preparation reuses the fetched forma
 
 Paste a watch, Shorts, youtu.be, embed, or archived live video URL. Mobile, Music, privacy-enhanced embeds and Markdown links are supported. Drift downloads the full selected video from the beginning, ignoring timestamps, playlist context and sharing parameters. For a playlist-only URL, open a video first.
 
-After installing the dependencies above, run `npm run check-video -- "YOUR_VIDEO_URL"` on a network with YouTube access. Keep the quotes around links containing ampersands. This uses the app's API to download the entire lowest-resolution option and checks the MP4 container, audio and resolution with ffprobe. It removes the temporary files after the check.
+After installing the dependencies above, run `npm run check-video -- "YOUR_YOUTUBE_OR_TIKTOK_URL"` on a network with access to the selected platform. Keep the quotes around links containing ampersands. This uses the app's API to download the entire lowest-resolution option and checks the MP4 container, audio and resolution with ffprobe. It removes the temporary files after the check.
 
 ## Download formats
 
@@ -56,3 +56,9 @@ Select Audio and MP3 on the homepage or visit `/youtube-to-mp3/`. Choose 128, 19
 ## Blog and indexing
 
 Edit the guides in `content/pages.js`. The Vite plugin serves the pages in development and writes static HTML for every route under `client/dist` during builds. Set the environment variable `SITE_URL` to the final public origin (including https) before running `npm run build` to include canonical links, sitemap.xml and robots.txt. Leave it unset for local builds. Public hosting still requires the server safeguards listed above.
+
+## TikTok
+
+Open **Our Tools → TikTok Downloader** or visit `/tiktok-downloader/`. Paste a public video URL or a short link from TikTok's Share menu. If a share link expires, use the full post URL. Profiles, photo posts, live streams and private content are unsupported.
+
+The page sends `platform: "tiktok"` to the shared lookup endpoint. YouTube remains the default. Each platform validates its own links. TikTok uses the clip's mixed audio for audio exports, excluding standalone backing tracks. The shared preparation service handles conversion, progress and temporary files.

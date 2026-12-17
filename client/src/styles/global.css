@@ -1126,3 +1126,27 @@ section,
     font-size: 13px;
   }
 }
+#navigation #tools-list .tiktok-tool {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+.tiktok-tool svg {
+  color: var(--accent);
+}
+.cover-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--accent);
+}
+.thumb img {
+  position: relative;
+}
+.thumb img[hidden] {
+  display: none;
+}

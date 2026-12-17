@@ -111,10 +111,22 @@ const cards = posts
   )
   .join("");
 const links =
-  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/blog/">Blog</a></nav>';
+  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/blog/">Blog</a></nav>';
 const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards}</div></div>`;
 const blog = "/blog/";
 export const pages = {
+  "/tiktok-downloader/": [
+    "TikTok Video and Audio Downloader | Drift",
+    "Save your TikTok videos in MP4, MKV or WebM, or extract the audio. Paste a public post link, choose a format and download when ready.",
+    `<div id="guide" tabindex="-1"><h2>How to download a TikTok video</h2>
+ <p>Open a public video in TikTok and choose Share → Copy link. Paste the link above and select Fetch video. Check the creator and preview, choose your format and select Prepare. When the file is ready, click Download.</p></div>
+ <div class="quality-guide"><h2>Keep the video or save the sound</h2><p>Choose MP4 for a video that keeps its original orientation. For a voice recording or a clip you want to listen to offline, choose Audio. Drift extracts the sound from the post, including speech and effects mixed into the video.</p></div>
+ <div class="faq"><h2>TikTok download questions</h2>
+ <details><summary>Can I paste a short TikTok share link?</summary><p>Yes. Drift accepts vm.tiktok.com, vt.tiktok.com and tiktok.com/t/ links. If the link has expired, open the post in your browser and copy its full address.</p></details>
+ <details><summary>Which posts are supported?</summary><p>Use individual public videos you own or have permission to save. Profiles, photo slideshows, private posts and live streams are unsupported.</p></details>
+ <details><summary>Why is only one resolution available?</summary><p>TikTok may provide a single playable stream for a post. Drift lists the available resolutions without enlarging the picture.</p></details></div>${more}`,
+  ],
+
   [blog]: [
     "Drift blog — Audio and video guides",
     "Learn how to choose MP3 bitrates, compare MP4 resolutions and save vertical Shorts for offline playback.",
