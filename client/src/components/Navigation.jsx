@@ -64,7 +64,7 @@ export default function Navigation({ blog }) {
         </a>
         <ToolsMenu mobileOpen={open} />
         <a href="/blog/">Blog</a>
-        {!blog && <a href="#guide">How it works</a>}
+        <a href={blog ? "/#guide" : "#guide"}>How it works</a>
       </nav>
       <button
         className="theme"

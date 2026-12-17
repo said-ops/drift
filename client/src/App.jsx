@@ -282,7 +282,7 @@ export default function App({ path }) {
                   </>
                 ) : (
                   <>
-                    Fetch video <ArrowRight />
+                    Fetch {audio ? "audio" : "video"} <ArrowRight />
                   </>
                 )}
               </button>
