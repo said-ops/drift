@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Moon, Sun, Menu, X } from "lucide-react";
 
-export default function Navigation({ dark, theme, blog }) {
+export default function Navigation({ blog }) {
   const [open, setOpen] = useState(false);
   const button = useRef(null),
     panel = useRef(null);
@@ -66,13 +66,21 @@ export default function Navigation({ dark, theme, blog }) {
       </nav>
       <button
         className="theme"
-        aria-label={dark ? "Use light mode" : "Use dark mode"}
         onClick={() => {
-          localStorage.theme = dark ? "light" : "dark";
-          theme(!dark);
+          const dark = document.documentElement.classList.toggle("dark");
+          try {
+            localStorage.theme = dark ? "dark" : "light";
+          } catch {}
         }}
       >
-        {dark ? <Moon /> : <Sun />}
+        <span className="light-icon">
+          <Sun />
+          <span className="sr-only">Use dark mode</span>
+        </span>
+        <span className="dark-icon">
+          <Moon />
+          <span className="sr-only">Use light mode</span>
+        </span>
       </button>
     </header>
   );

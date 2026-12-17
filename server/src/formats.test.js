@@ -49,3 +49,18 @@ test("the favicon references the shared SVG logo", () => {
     /<svg /,
   );
 });
+
+test("all pages request styles and restore the theme before the body", () => {
+  const template = readFileSync(
+    new URL("../../client/index.html", import.meta.url),
+    "utf8",
+  );
+  for (const path of ["/", ...Object.keys(pages)]) {
+    const [head] = render(template, path).split("</head>");
+    assert.match(
+      head,
+      /<link rel="stylesheet" href="\/src\/styles\/global.css"/,
+    );
+    assert.match(head, /localStorage\.theme/);
+  }
+});

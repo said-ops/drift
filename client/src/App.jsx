@@ -14,7 +14,7 @@ import {
   Clipboard,
 } from "lucide-react";
 import { lookup, prepare } from "./features/download/api";
-import "@fontsource-variable/inter";
+
 import Navigation from "./components/Navigation";
 import Headline from "./components/Headline";
 import { navigateQuality } from "./features/download/keyboard";
@@ -46,13 +46,12 @@ function Waves() {
     </svg>
   );
 }
-export default function App() {
-  const [dark, theme] = useState(() => localStorage.theme === "dark");
+export default function App({ path }) {
   const [link, setLink] = useState("");
   const [video, show] = useState(null);
-  const blog = location.pathname.startsWith("/blog");
+  const blog = path.startsWith("/blog");
   const [format, setFormat] = useState(
-    location.pathname.startsWith("/youtube-to-mp3") ? "mp3" : "mp4",
+    path.startsWith("/youtube-to-mp3") ? "mp3" : "mp4",
   );
   const [bitrate, setBitrate] = useState(192);
   const mp3 = format === "mp3";
@@ -151,13 +150,13 @@ export default function App() {
     }
   }
   return (
-    <div className={dark ? "page dark" : "page"}>
-      <Navigation dark={dark} theme={theme} blog={blog} />
+    <div className="page">
+      <Navigation blog={blog} />
       {!blog && (
         <>
           <Waves />
           <main>
-            <Headline format={format} />
+            <Headline path={path} format={format} />
             <p className="intro">
               {mp3
                 ? "Save audio from YouTube videos and Shorts as MP3."

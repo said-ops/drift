@@ -1,9 +1,16 @@
-import { defineConfig } from "vite";
+import { createServer, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { pages, render } from "./content/pages.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+function pageHtml(template, path, renderShell) {
+  return render(template, path).replace(
+    '<div id="root"></div>',
+    () => '<div id="root">' + renderShell(path) + "</div>",
+  );
+}
 
 function staticPages() {
   return {
@@ -24,47 +31,65 @@ function staticPages() {
             "utf8",
           );
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(await server.transformIndexHtml(path, render(html, path)));
+          const { renderShell } = await server.ssrLoadModule("/src/render.jsx");
+          res.end(
+            await server.transformIndexHtml(
+              path,
+              pageHtml(html, path, renderShell),
+            ),
+          );
         } catch (err) {
           next(err);
         }
       });
     },
-    writeBundle({ dir }) {
-      const template = readFileSync(join(dir, "index.html"), "utf8");
-      const routes = ["/", ...Object.keys(pages)];
-      const origin = process.env.SITE_URL
-        ? new URL(process.env.SITE_URL).origin
-        : null;
-      for (const path of routes) {
-        const out = join(dir, path);
-        mkdirSync(out, { recursive: true });
-        const html = render(template, path);
-        writeFileSync(
-          join(out, "index.html"),
-          origin
-            ? html.replace(
-                "</head>",
-                '<link rel="canonical" href="' + origin + path + '"></head>',
-              )
-            : html,
-        );
-      }
-      if (origin) {
-        writeFileSync(
-          join(dir, "sitemap.xml"),
-          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-            routes
-              .map((path) => "<url><loc>" + origin + path + "</loc></url>")
-              .join("") +
-            "</urlset>",
-        );
-        writeFileSync(
-          join(dir, "robots.txt"),
-          "User-agent: *\nDisallow: /api/\nSitemap: " +
-            origin +
-            "/sitemap.xml\n",
-        );
+    async writeBundle({ dir }) {
+      const renderer = await createServer({
+        configFile: false,
+        cacheDir: "../node_modules/.vite-prerender",
+        root: "client",
+        plugins: [react()],
+        server: { middlewareMode: true, hmr: false, watch: null },
+      });
+      try {
+        const { renderShell } = await renderer.ssrLoadModule("/src/render.jsx");
+        const template = readFileSync(join(dir, "index.html"), "utf8");
+        const routes = ["/", ...Object.keys(pages)];
+        const origin = process.env.SITE_URL
+          ? new URL(process.env.SITE_URL).origin
+          : null;
+        for (const path of routes) {
+          const out = join(dir, path);
+          mkdirSync(out, { recursive: true });
+          const html = pageHtml(template, path, renderShell);
+          writeFileSync(
+            join(out, "index.html"),
+            origin
+              ? html.replace(
+                  "</head>",
+                  '<link rel="canonical" href="' + origin + path + '"></head>',
+                )
+              : html,
+          );
+        }
+        if (origin) {
+          writeFileSync(
+            join(dir, "sitemap.xml"),
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+              routes
+                .map((path) => "<url><loc>" + origin + path + "</loc></url>")
+                .join("") +
+              "</urlset>",
+          );
+          writeFileSync(
+            join(dir, "robots.txt"),
+            "User-agent: *\nDisallow: /api/\nSitemap: " +
+              origin +
+              "/sitemap.xml\n",
+          );
+        }
+      } finally {
+        await renderer.close();
       }
     },
   };

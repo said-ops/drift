@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <link rel="icon" href="/drift.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      try {
+        document.documentElement.classList.toggle("dark", localStorage.theme === "dark");
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="/src/styles/global.css" />
     <title>
       YouTube MP3 &amp; MP4 Downloader for Videos and Shorts | Drift
     </title>

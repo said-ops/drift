@@ -1,6 +1,6 @@
 // Reserve the whole title from the first frame so wrapping stays stable.
-export default function Headline({ format }) {
-  const dedicated = location.pathname.startsWith("/youtube-to-");
+export default function Headline({ format, path }) {
+  const dedicated = path.startsWith("/youtube-to-");
   const prefix = dedicated
     ? "YouTube to "
     : format === "mp3"

@@ -1,4 +1,12 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/index.css";
+.dark-icon,
+html.dark .light-icon {
+  display: none;
+}
+html.dark .dark-icon {
+  display: block;
+}
 body {
   --paper: #fffbf7;
   --ink: #110f0e;
@@ -16,7 +24,7 @@ body {
     background 0.25s,
     color 0.25s;
 }
-body:has(.dark) {
+html.dark body {
   --paper: #151414;
   --ink: #fff9f1;
   --muted: #c9c2bf;
@@ -995,11 +1003,18 @@ section,
   .options label:hover {
     transform: translateY(-1px);
   }
-  @view-transition {
-    navigation: auto;
+  main,
+  .learn {
+    animation: page-enter 0.2s ease-out;
   }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.2s;
+  @keyframes page-enter {
+    from {
+      opacity: 0.8;
+      translate: 0 3px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
   }
 }
