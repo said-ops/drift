@@ -34,9 +34,18 @@ test("every internal destination is built with a distinct title and description"
     const html = render(template, path);
     titles.add(html.match(/<title>(.*?)<\/title>/s)[1].trim());
     descriptions.add(html.match(/name="description"\s+content="([^"]+)"/)[1]);
-    for (const [, url] of html.matchAll(/href="(\/[^"]*)"/g))
+    for (const [, url] of html.matchAll(/<a\s+[^>]*?href="(\/[^"]*)"/g))
       assert(routes.includes(url), url);
   }
   assert.equal(titles.size, routes.length);
   assert.equal(descriptions.size, routes.length);
+});
+test("the favicon references the shared SVG logo", () => {
+  const client = new URL("../../client/", import.meta.url);
+  const html = readFileSync(new URL("index.html", client), "utf8");
+  assert.match(html, /rel="icon" href="\/drift.svg"/);
+  assert.match(
+    readFileSync(new URL("public/drift.svg", client), "utf8"),
+    /<svg /,
+  );
 });

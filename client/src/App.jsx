@@ -4,8 +4,6 @@ import {
   Link2,
   X,
   ArrowRight,
-  Moon,
-  Sun,
   Volume2,
   Music2,
   Film,
@@ -17,6 +15,9 @@ import {
 } from "lucide-react";
 import { lookup, prepare } from "./features/download/api";
 import "@fontsource-variable/inter";
+import Navigation from "./components/Navigation";
+import Headline from "./components/Headline";
+import { navigateQuality } from "./features/download/keyboard";
 
 function duration(n) {
   return [
@@ -90,6 +91,18 @@ export default function App() {
     select(1080);
     show(null);
   }
+  const quality = useRef(null),
+    focusQuality = useRef(false);
+  useEffect(() => {
+    if (video && focusQuality.current) {
+      focusQuality.current = false;
+      if (
+        document.activeElement === input.current ||
+        document.activeElement === document.body
+      )
+        quality.current?.querySelector("input:checked")?.focus();
+    }
+  }, [video]);
   async function perform(fetching) {
     if (busy) return;
     if (fetching && !link.trim()) {
@@ -139,49 +152,12 @@ export default function App() {
   }
   return (
     <div className={dark ? "page dark" : "page"}>
-      <header>
-        <a href="/" className="brand">
-          <span aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          Drift
-        </a>
-        <a href="/blog/">Blog</a>
-        {blog ? (
-          <a href="/">Downloader</a>
-        ) : (
-          <button onClick={() => document.getElementById("guide").focus()}>
-            How it works
-          </button>
-        )}
-        <button
-          className="theme"
-          aria-label={dark ? "Use light mode" : "Use dark mode"}
-          onClick={() => {
-            localStorage.theme = dark ? "light" : "dark";
-            theme(!dark);
-          }}
-        >
-          {dark ? <Moon /> : <Sun />}
-        </button>
-      </header>
+      <Navigation dark={dark} theme={theme} blog={blog} />
       {!blog && (
         <>
           <Waves />
           <main>
-            <h1>
-              {location.pathname.startsWith("/youtube-to-") ? (
-                <>
-                  YouTube to <em>{name}</em>
-                </>
-              ) : (
-                <>
-                  Save {mp3 ? "audio" : "videos"} in a <em>snap.</em>
-                </>
-              )}
-            </h1>
+            <Headline format={format} />
             <p className="intro">
               {mp3
                 ? "Save audio from YouTube videos and Shorts as MP3."
@@ -222,6 +198,9 @@ export default function App() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                focusQuality.current =
+                  e.nativeEvent.submitter?.matches(":focus-visible") ||
+                  document.activeElement === input.current;
                 perform(true);
               }}
             >
@@ -282,10 +261,20 @@ export default function App() {
             {video && (
               <motion.section
                 key={video.key}
+                transition={{
+                  duration: reduce ? 0 : 0.32,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
                 initial={reduce ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <div className="details">
+                <div
+                  className={
+                    video.short || video.portrait
+                      ? "details portrait"
+                      : "details"
+                  }
+                >
                   <div className="thumb">
                     <img src={video.image} alt="" />
                     {video.seconds > 0 && (
@@ -310,7 +299,11 @@ export default function App() {
                     <Volume2 size={18} />{" "}
                     {mp3 ? "MP3 · Audio only" : "MP4 · Audio included"}
                   </span>
-                  <div className="options">
+                  <div
+                    className="options"
+                    onKeyDown={navigateQuality}
+                    ref={quality}
+                  >
                     {mp3
                       ? video.audioRates.map((rate) => (
                           <label key={rate}>

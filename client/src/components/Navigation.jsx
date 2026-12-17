@@ -1,0 +1,79 @@
+import { useState, useRef, useEffect } from "react";
+import { Moon, Sun, Menu, X } from "lucide-react";
+
+export default function Navigation({ dark, theme, blog }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef(null),
+    panel = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    function outside(e) {
+      if (
+        !button.current.contains(e.target) &&
+        !panel.current.contains(e.target)
+      )
+        close();
+    }
+    function escape(e) {
+      if (e.key === "Escape") {
+        close();
+        button.current.focus();
+      }
+    }
+    const wide = matchMedia("(min-width: 721px)");
+    wide.addEventListener("change", close);
+    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      wide.removeEventListener("change", close);
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [open]);
+  return (
+    <header>
+      <a href="/" className="brand">
+        <img src="/drift.svg" width="48" height="40" alt="" />
+        Drift
+      </a>
+      <button
+        className="menu-toggle"
+        ref={button}
+        aria-label={open ? "Close menu" : "Open menu"}
+        aria-expanded={open}
+        aria-controls="navigation"
+        onClick={() => setOpen(!open)}
+      >
+        {open ? <X /> : <Menu />}
+      </button>
+      <nav
+        ref={panel}
+        id="navigation"
+        aria-label="Main"
+        className={open ? "expanded" : ""}
+        onClick={() => setOpen(false)}
+      >
+        <a className="mobile-home" href="/">
+          Home
+        </a>
+        <a href="/youtube-to-mp4/">YouTube to MP4</a>
+        <a href="/youtube-to-mp3/">YouTube to MP3</a>
+        <a href="/blog/">Blog</a>
+        {!blog && <a href="#guide">How it works</a>}
+      </nav>
+      <button
+        className="theme"
+        aria-label={dark ? "Use light mode" : "Use dark mode"}
+        onClick={() => {
+          localStorage.theme = dark ? "light" : "dark";
+          theme(!dark);
+        }}
+      >
+        {dark ? <Moon /> : <Sun />}
+      </button>
+    </header>
+  );
+}

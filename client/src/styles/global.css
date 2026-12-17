@@ -33,7 +33,6 @@ label {
 button,
 header,
 .brand,
-.brand span,
 .field,
 form,
 .tag,
@@ -64,8 +63,7 @@ a:focus-visible {
 }
 header {
   height: 74px;
-  margin: 0 2%;
-  padding: 0 2%;
+  padding: 0 4%;
   border-bottom: 1px solid var(--line);
   gap: 24px;
   font-size: 15px;
@@ -77,25 +75,6 @@ header {
   font-weight: 900;
   letter-spacing: -2px;
   gap: 12px;
-}
-.brand span {
-  gap: 4px;
-  transform: rotate(44deg);
-}
-i {
-  background: var(--accent);
-  width: 9px;
-  height: 28px;
-  border-radius: 10px;
-}
-i:nth-child(2) {
-  height: 38px;
-}
-i:first-child {
-  transform: translateY(6px);
-}
-i:last-child {
-  transform: translateY(-6px);
 }
 .theme {
   width: 40px;
@@ -360,8 +339,8 @@ a {
     font-size: 26px;
     gap: 6px;
   }
-  .brand span {
-    scale: 0.78;
+  .brand img {
+    width: 36px;
   }
   h1 {
     font-size: clamp(41px, 10vw, 60px);
@@ -824,5 +803,203 @@ header a:hover,
   }
   .brand {
     font-size: 23px;
+  }
+}
+
+:root {
+  --bar: 74px;
+  scroll-padding-top: calc(var(--bar) + 16px);
+}
+body {
+  padding-top: var(--bar);
+}
+header {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--bar);
+  z-index: 30;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(18px);
+}
+#navigation {
+  display: flex;
+  align-items: center;
+  gap: clamp(15px, 2vw, 32px);
+}
+.menu-toggle,
+.mobile-home {
+  display: none;
+}
+header a,
+.theme,
+.menu-toggle,
+header,
+form,
+section,
+.compare a,
+.story,
+.formats,
+.formats button,
+.quality-guide,
+.download {
+  transition:
+    background-color 0.25s,
+    color 0.2s,
+    border-color 0.25s,
+    box-shadow 0.25s,
+    transform 0.22s;
+}
+
+.brand img {
+  transition: transform 0.32s ease;
+}
+.brand:hover img {
+  transform: translateX(3px);
+}
+.portrait {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+}
+.portrait .thumb {
+  aspect-ratio: 9/16;
+  width: 100%;
+  margin: 0;
+}
+.portrait .thumb img {
+  object-position: center;
+}
+.options label:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.options label:focus-within:not(:has(:focus-visible)) {
+  outline: none;
+}
+.options label {
+  scroll-margin: 24px;
+}
+@media (max-width: 720px) {
+  :root {
+    --bar: 64px;
+  }
+
+  .menu-toggle {
+    display: flex;
+    width: 42px;
+    height: 42px;
+  }
+  .mobile-home {
+    display: block;
+  }
+  #navigation {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 4%;
+    width: min(310px, 92%);
+    max-height: calc(100dvh - var(--bar) - 22px);
+    overflow: auto;
+    display: grid;
+    gap: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 8px;
+    box-shadow: 0 12px 36px #20100222;
+    font-size: 16px;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition:
+      opacity 0.18s,
+      transform 0.22s,
+      visibility 0.18s;
+  }
+  #navigation.expanded {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+  #navigation a {
+    padding: 13px 15px;
+    border-radius: 12px;
+  }
+  #navigation a:is(:hover, :focus-visible) {
+    background: var(--tint);
+  }
+  .portrait {
+    grid-template-columns: clamp(88px, 27vw, 128px) minmax(0, 1fr);
+    gap: 14px;
+  }
+  .portrait h2 {
+    font-size: clamp(17px, 4vw, 22px);
+  }
+  .portrait .tag {
+    letter-spacing: 0.09em;
+    gap: 5px;
+  }
+  .portrait small {
+    font-size: 11px;
+    right: 5px;
+    bottom: 5px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .typing [style] {
+    position: relative;
+    animation: type-in 65ms ease-out both;
+    animation-delay: calc(35ms * var(--step));
+  }
+  .typing [style]::after {
+    content: "";
+    position: absolute;
+    top: 17%;
+    right: -0.045em;
+    height: 0.78em;
+    width: 0.035em;
+    background: var(--accent);
+    opacity: 0;
+    animation: caret 36ms step-end calc(35ms * var(--step));
+  }
+  .typing em span:last-child::after {
+    animation-duration: 0.32s;
+  }
+  @keyframes type-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes caret {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  .options label svg {
+    animation: tick 0.2s ease-out;
+  }
+  @keyframes tick {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+  .formats button:hover:not(:disabled),
+  .options label:hover {
+    transform: translateY(-1px);
+  }
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.2s;
   }
 }

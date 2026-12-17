@@ -225,6 +225,7 @@ media.post(
       channel: info.uploader,
       seconds: info.duration,
       short: parsed.short,
+      portrait: Boolean(info.width && info.height > info.width),
       image: "https://i.ytimg.com/vi/" + info.id + "/hqdefault.jpg",
       options: options.map(({ height, bytes }) => ({ height, bytes })),
     });
