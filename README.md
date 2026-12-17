@@ -1,11 +1,26 @@
 # Drift
 
-JavaScript scaffold for a YouTube video and Shorts downloader. The current page is a placeholder. Video processing and downloads are pending.
+A Vite and React app for downloading authorized public YouTube videos and Shorts as MP4 files with audio. Use only for media you own or have permission to download. Respect platform terms.
 
-Use Node 24 and npm. Run `npm ci` followed by `npm run dev`. Open the local URL printed by Vite. Requests under `/api` proxy to Express on port 3000.
+## Run locally
 
-- `client/src` contains React components, download features and Tailwind styles.
-- `server/src` contains the Express app, routes and tests.
-- `.agents/skills` contains the project-specific Codex skills `drift-frontend` and `drift-ui-review`.
+Use Node 24, npm, Python 3.11+ with venv, and FFmpeg with ffprobe on PATH. From the repository root on macOS or Linux run
 
-Run `npm test` to check the health endpoint. Run `npm run build` then `npm start` to serve the built client and API at http://127.0.0.1:3000.
+```sh
+npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install -U 'yt-dlp[default]'
+npm run dev
+```
+
+On Windows install yt-dlp with its default extras on PATH or activate the virtual environment before running npm. Open the Vite URL. Express listens on 127.0.0.1 port 3000. For a production build run `npm run build` then `npm start` and visit http://127.0.0.1:3000. Run `npm test` for server tests.
+
+The bundled original sample works without YouTube or Python. Clear the input to restore it. Live requests need outbound YouTube access. Restricted videos and live broadcasts are unsupported. Update yt-dlp if extraction stops working.
+
+## Structure
+
+- client/src contains the React UI, Tailwind styles and streaming progress client.
+- server/src contains the Express routes, yt-dlp process and format selection.
+- .agents/skills contains the Drift frontend and UI review skills.
+
+Quality selections expire after 15 minutes. Preparation streams per-track progress, then provides a temporary file URL for 10 minutes. An interrupted server can leave drift-* directories in the system temp folder. This is a local app. Before public hosting add access controls, resource quotas, rate limiting and scheduled cleanup.
