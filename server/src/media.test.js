@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseLink, choices } from "./media.js";
+import { parseLink, choices, trackProgress } from "./media.js";
 
 test("normalizes shared links, watch links and Shorts to a single video", () => {
   const id = "BaW_jenozKc";
@@ -82,4 +82,31 @@ test("rejects ambiguous links and malformed input", () => {
     "youtube.com/watch?list=" + videoId,
   ])
     assert.equal(parseLink(bad), undefined);
+});
+
+test("audio and video progress share one increasing scale until the file is ready", () => {
+  const events = [];
+  const report = trackProgress("136+140", (event) => events.push(event));
+  for (const line of [
+    "136 50.0%",
+    "136 28%",
+    "136 100%",
+    "140 0%",
+    "140 50%",
+    "140 100%",
+  ])
+    report(line);
+  assert.deepEqual(
+    events.map((e) => e.percent),
+    [44, 88, 93, 98],
+  );
+  assert.equal(events.at(-1).stage, "Finalizing MP4");
+});
+test("single stream leaves room for finalization", () => {
+  const events = [];
+  const report = trackProgress("18", (event) => events.push(event.percent));
+  report("18 N/A");
+  report("18 50%");
+  report("18 100%");
+  assert.deepEqual(events, [49, 98]);
 });

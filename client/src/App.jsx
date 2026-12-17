@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   Link2,
@@ -16,16 +16,6 @@ import {
 import { lookup, prepare } from "./features/download/api";
 import "@fontsource-variable/inter";
 
-const sample = {
-  title: "Sunset over the Pines",
-  channel: "Drift Studio",
-  image: "/sunset.jpg",
-  seconds: 6,
-  options: [1080, 720, 480, 360].map((height, i) => ({
-    height,
-    bytes: [800073, 383311, 226559, 162717][i],
-  })),
-};
 function duration(n) {
   return [
     Math.floor(n / 3600) || null,
@@ -56,15 +46,32 @@ function Waves() {
 export default function App() {
   const [dark, theme] = useState(() => localStorage.theme === "dark");
   const [link, setLink] = useState("");
-  const [video, show] = useState(sample);
+  const [video, show] = useState(null);
   const [height, select] = useState(1080);
   const [error, fail] = useState("");
   const [busy, status] = useState(null);
   const [ready, save] = useState("");
   const controller = useRef(),
-    input = useRef(),
-    help = useRef();
+    input = useRef();
   const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!ready) return;
+    const expire = () => {
+      if (Date.now() >= ready.expires) {
+        save("");
+        fail("Your MP4 expired. Prepare it again to download.");
+      }
+    };
+    const timer = setTimeout(
+      expire,
+      Math.max(0, ready.expires - Date.now()) + 10,
+    );
+    window.addEventListener("focus", expire);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", expire);
+    };
+  }, [ready]);
   function change(value) {
     controller.current?.abort();
     setLink(value);
@@ -72,7 +79,7 @@ export default function App() {
     fail("");
     save("");
     select(1080);
-    show(value ? null : sample);
+    show(null);
   }
   async function perform(fetching) {
     if (busy) return;
@@ -88,6 +95,7 @@ export default function App() {
     save("");
     try {
       if (fetching) {
+        show(null);
         const info = await lookup(link.trim(), job.signal);
         if (job.signal.aborted) return;
         show(info);
@@ -96,20 +104,11 @@ export default function App() {
             info.options[0].height,
         );
       } else {
-        const url =
-          video === sample
-            ? "/sunset" + (height === 1080 ? "" : "-" + height) + ".mp4"
-            : await prepare(video.key, height, job.signal, (event) => {
-                if (!job.signal.aborted) status(event);
-              });
+        const url = await prepare(video.key, height, job.signal, (event) => {
+          if (!job.signal.aborted) status(event);
+        });
         if (job.signal.aborted) return;
-        save(url);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = "Drift-" + height + "p.mp4";
-        document.body.append(anchor);
-        anchor.click();
-        anchor.remove();
+        save({ url, expires: Date.now() + 599000 });
       }
     } catch (e) {
       if (!job.signal.aborted)
@@ -133,7 +132,9 @@ export default function App() {
           </span>
           Drift
         </div>
-        <button onClick={() => help.current.showModal()}>How it works</button>
+        <button onClick={() => document.getElementById("guide").focus()}>
+          How it works
+        </button>
         <button
           className="theme"
           aria-label={dark ? "Use light mode" : "Use dark mode"}
@@ -213,34 +214,19 @@ export default function App() {
         {error && <p role="alert">{error}</p>}
         {video && (
           <motion.section
-            key={video.key || "sample"}
+            key={video.key}
             initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
           >
             <div className="details">
               <div className="thumb">
-                {video === sample ? (
-                  <video
-                    controls
-                    preload="metadata"
-                    playsInline
-                    poster={video.image}
-                    src="/sunset.mp4"
-                    aria-label="Sunset over the Pines"
-                  />
-                ) : (
-                  <img src={video.image} alt="" />
-                )}
+                <img src={video.image} alt="" />
                 {video.seconds > 0 && <small>{duration(video.seconds)}</small>}
               </div>
               <div>
                 <div className="tag">
                   <Play size={18} fill="currentColor" />
-                  {video === sample
-                    ? "Sample video"
-                    : video.short
-                      ? "YouTube Short"
-                      : "YouTube video"}
+                  {video.short ? "YouTube Short" : "YouTube video"}
                 </div>
                 <h2>{video.title}</h2>
                 <div className="channel">
@@ -281,37 +267,43 @@ export default function App() {
                 ))}
               </div>
             </fieldset>
-            <button
-              className="primary download"
-              disabled={!!busy}
-              onClick={() => perform(false)}
-            >
-              {busy ? (
-                <>
-                  {busy.stage} {busy.percent != null ? busy.percent + "%" : "…"}
-                </>
-              ) : (
-                <>
-                  <Download />
-                  Download MP4
-                </>
-              )}
-            </button>
-            <div role="status">
-              {busy && (
-                <progress
-                  aria-label={busy.stage}
-                  max="100"
-                  value={busy.percent}
+            {busy ? (
+              <div
+                className="primary download preparing"
+                role="progressbar"
+                aria-label="Preparing MP4"
+                aria-valuenow={busy.percent}
+                aria-valuetext={
+                  busy.stage +
+                  (busy.percent == null ? "" : " " + busy.percent + "%")
+                }
+              >
+                <span
+                  className={busy.percent == null ? "fill pending" : "fill"}
+                  style={{ width: (busy.percent ?? 35) + "%" }}
                 />
-              )}{" "}
+                <strong>
+                  {busy.stage}
+                  {busy.percent == null ? "…" : " · " + busy.percent + "%"}
+                </strong>
+              </div>
+            ) : ready ? (
+              <a className="primary download" href={ready.url} download>
+                <Download />
+                Download MP4
+              </a>
+            ) : (
+              <button
+                className="primary download"
+                onClick={() => perform(false)}
+              >
+                <Download />
+                Prepare MP4
+              </button>
+            )}
+            <div role="status">
               {ready && (
-                <p>
-                  MP4 ready.{" "}
-                  <a href={ready} download={"Drift-" + height + "p.mp4"}>
-                    Save again
-                  </a>
-                </p>
+                <p>MP4 ready. Your download link is valid for 10 minutes.</p>
               )}
             </div>
           </motion.section>
@@ -320,26 +312,6 @@ export default function App() {
           Only download content you own or have permission to use.
         </footer>
       </main>
-      <dialog ref={help} aria-labelledby="guide">
-        <button aria-label="Close" onClick={() => help.current.close()}>
-          <X />
-        </button>
-        <h2 id="guide">How it works</h2>
-        <ol>
-          <li>
-            Paste a public YouTube video or Shorts link and select Fetch video.
-          </li>
-          <li>
-            Choose an available MP4 quality. Higher resolutions usually mean
-            larger files.
-          </li>
-          <li>
-            Select Download MP4 and keep this page open while Drift prepares
-            your file.
-          </li>
-        </ol>
-        <p>Clear the link to try the sample clip.</p>
-      </dialog>
     </div>
   );
 }

@@ -31,7 +31,7 @@ npm run dev
 
 Open the Vite URL. Express listens on 127.0.0.1 port 3000. For a production build run `npm run build` then `npm start` and visit http://127.0.0.1:3000. Run `npm test` for server tests.
 
-The bundled original sample works without YouTube or Python. Clear the input to restore it. Live requests need outbound YouTube access. Restricted videos and live broadcasts are unsupported. Update yt-dlp if extraction stops working.
+Live requests need outbound YouTube access. Restricted videos and live broadcasts are unsupported. Update yt-dlp if extraction stops working.
 
 ## Structure
 
@@ -39,7 +39,7 @@ The bundled original sample works without YouTube or Python. Clear the input to 
 - server/src contains the Express routes, yt-dlp process and format selection.
 - .agents/skills contains the Drift frontend and UI review skills.
 
-Quality selections expire after 15 minutes. Preparation streams per-track progress, then provides a temporary file URL for 10 minutes. An interrupted server can leave drift-* directories in the system temp folder. This is a local app. Before public hosting add access controls, resource quotas, rate limiting and scheduled cleanup.
+Quality selections expire after 15 minutes. Preparation reuses the fetched formats and shows estimated combined progress inside the action button. Click Download MP4 within 10 minutes of completion to save the file. An interrupted server can leave drift-* directories in the system temp folder. This is a local app. Before public hosting add access controls, resource quotas, rate limiting and scheduled cleanup.
 
 ## YouTube links and live verification
 

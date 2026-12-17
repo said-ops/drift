@@ -3,10 +3,187 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Drift</title>
+    <title>Drift — YouTube Video &amp; Shorts Downloader for MP4</title>
+    <meta
+      name="description"
+      content="Save your YouTube videos and Shorts as MP4 files with audio. Compare available resolutions, prepare a file, and choose when to download it with Drift."
+    />
   </head>
   <body>
     <div id="root"></div>
+    <article class="learn">
+      <div id="guide" tabindex="-1" aria-labelledby="steps">
+        <h2 id="steps">How it works</h2>
+        <div class="steps">
+          <div>
+            <svg viewBox="0 0 200 120" aria-hidden="true">
+              <g transform="rotate(-9 100 60)">
+                <rect
+                  x="48"
+                  y="18"
+                  width="108"
+                  height="78"
+                  rx="9"
+                  fill="currentColor"
+                />
+                <rect
+                  x="44"
+                  y="14"
+                  width="108"
+                  height="78"
+                  rx="9"
+                  fill="var(--panel)"
+                />
+                <path d="M44 34h108 M54 24h1m7 0h1m7 0h1" />
+                <rect
+                  x="24"
+                  y="45"
+                  width="127"
+                  height="31"
+                  rx="15"
+                  fill="#ff632a"
+                  stroke="#231910"
+                />
+                <path
+                  d="M47 58h-4a5 5 0 0 0 0 10h4m6-10h4a5 5 0 0 1 0 10h-4m-8-5h10m17-2h58"
+                  stroke="#231910"
+                />
+                <path
+                  d="M111 61l32 20-15 2-7 14z"
+                  fill="white"
+                  stroke="#231910"
+                />
+              </g>
+              <path d="M160 25l9-11m-3 20 13-4M26 41l-9-7" />
+            </svg>
+            <h3>Paste your link</h3>
+            <p>
+              Copy a YouTube video or Short link, paste it above and select
+              Fetch video.
+            </p>
+          </div>
+          <div>
+            <svg viewBox="0 0 200 120" aria-hidden="true">
+              <g transform="rotate(9 100 50)">
+                <rect
+                  x="61"
+                  y="12"
+                  width="100"
+                  height="64"
+                  rx="9"
+                  fill="var(--tint)"
+                />
+                <rect
+                  x="50"
+                  y="25"
+                  width="100"
+                  height="64"
+                  rx="9"
+                  fill="var(--panel)"
+                />
+              </g>
+              <g transform="rotate(-7 90 70)" stroke="#231910">
+                <rect
+                  x="40"
+                  y="39"
+                  width="104"
+                  height="65"
+                  rx="9"
+                  fill="#231910"
+                />
+                <rect
+                  x="36"
+                  y="35"
+                  width="104"
+                  height="65"
+                  rx="9"
+                  fill="#ff632a"
+                />
+                <path d="M78 52l25 15-25 15z" fill="white" />
+                <circle cx="137" cy="88" r="18" fill="white" />
+                <path d="M128 87l7 7 11-13" stroke-width="4" />
+              </g>
+              <path d="M30 22l-8-10m19 6-1-9m126 54 11-5" />
+            </svg>
+            <h3>Choose a quality</h3>
+            <p>Compare resolutions and file sizes, then select Prepare MP4.</p>
+          </div>
+          <div>
+            <svg viewBox="0 0 200 120" aria-hidden="true">
+              <g transform="rotate(-6 100 70)">
+                <path
+                  d="M43 92V36q0-8 8-8h35l11 12h53q8 0 8 8v48H43z"
+                  fill="var(--tint)"
+                />
+                <path d="M58 81V44h80v40" fill="var(--panel)" />
+                <path
+                  d="M47 99L34 63q-2-7 6-7h111q6 0 8 7l10 32q2 8-6 8H56q-7 0-9-4z"
+                  fill="#ff632a"
+                  stroke="#231910"
+                />
+                <path
+                  d="M91 12h19v33h16L101 72 75 45h16z"
+                  fill="white"
+                  stroke="#231910"
+                />
+                <path d="M85 84h33" stroke="#231910" />
+              </g>
+              <path d="M31 39l-12-7m12 17-14 1m144-28 8-10m-2 20 13-4" />
+            </svg>
+            <h3>Save your MP4</h3>
+            <p>
+              When the file is ready, click Download MP4 to save it with audio.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="quality-guide">
+        <h2>Which video quality should I choose?</h2>
+        <p>
+          For a quick watch on a phone, 480p keeps the file small. Try 720p for
+          a balance of detail and size, or 1080p and above for a larger screen.
+          Drift shows the resolutions available for each video.
+        </p>
+        <p>
+          For vertical YouTube Shorts, the quality label refers to the shorter
+          edge. A 1080p Short can be 1080 pixels wide and 1920 pixels tall.
+        </p>
+      </div>
+      <div class="faq">
+        <h2>Frequently asked questions</h2>
+        <details>
+          <summary>Can I download a YouTube Short as an MP4?</summary>
+          <p>
+            Yes. Use Share → Copy link on the Short and paste it into Drift. The
+            MP4 keeps the original orientation.
+          </p>
+        </details>
+        <details>
+          <summary>What happens to timestamps and playlist links?</summary>
+          <p>
+            Drift saves the selected video from the beginning. If your link only
+            points to a playlist, open the video you want first and copy its
+            link.
+          </p>
+        </details>
+        <details>
+          <summary>Why does preparing an MP4 take time?</summary>
+          <p>
+            Drift fetches the video and combines it with audio when they come
+            separately. Longer videos and larger files usually take more time. A
+            lower resolution can help on a slow connection.
+          </p>
+        </details>
+        <details>
+          <summary>How long can I wait before downloading?</summary>
+          <p>
+            Keep this page open. The download link lasts for 10 minutes after
+            preparation. If it expires, prepare the file again. You may need to
+            fetch the video again to refresh its qualities.
+          </p>
+        </details>
+      </div>
+    </article>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { resolveDownloader, mediaEnv } from "./tools.js";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -153,7 +153,7 @@ function task(handler) {
                 )
               ? "This server’s network blocked YouTube. Run Drift on a network with YouTube access."
               : /sign in|bot|403/i.test(e.message)
-                ? "The server could not access YouTube. Try another public video or the sample."
+                ? "The server could not access YouTube. Try another public video."
                 : "Could not process this video. Check availability and try again.";
       if (!res.headersSent) res.status(502).json({ error });
       else res.end(JSON.stringify({ error }) + "\n");
@@ -188,7 +188,19 @@ media.post(
         error: "No downloadable MP4 qualities with audio were found.",
       });
     const key = randomUUID();
-    sessions.set(key, { url: parsed.url, options });
+    sessions.set(key, {
+      options,
+      metadata: JSON.stringify({
+        id: info.id,
+        title: info.title,
+        webpage_url: parsed.url,
+        extractor: info.extractor,
+        extractor_key: info.extractor_key,
+        formats: info.formats,
+        duration: info.duration,
+        http_headers: info.http_headers,
+      }),
+    });
     setTimeout(() => sessions.delete(key), 900000).unref();
     res.json({
       key,
@@ -201,6 +213,32 @@ media.post(
     });
   }),
 );
+
+// Reserve the last few percent for muxing. Stage weights are estimates.
+export function trackProgress(selector, send) {
+  const [, audio] = selector.split("+");
+  let last = -1;
+  return (line) => {
+    const match = line.match(/^(\S+)\s+([\d.]+)%/);
+    if (!match) return;
+    const sound = audio === match[1];
+    const value = Math.min(100, Number(match[2]));
+    const percent = Math.floor(
+      sound ? 88 + value * 0.1 : value * (audio ? 0.88 : 0.98),
+    );
+    if (!Number.isFinite(percent) || percent <= last) return;
+    last = percent;
+    send({
+      stage:
+        percent >= 98
+          ? "Finalizing MP4"
+          : sound
+            ? "Adding audio"
+            : "Preparing video",
+      percent,
+    });
+  };
+}
 
 media.post(
   "/prepare",
@@ -219,6 +257,9 @@ media.post(
       res.type("application/x-ndjson");
       const send = (data) => res.write(JSON.stringify(data) + "\n");
       send({ stage: "Preparing MP4" });
+      const metadata = join(dir, "source.json");
+      await writeFile(metadata, item.metadata, { mode: 0o600 });
+      const report = trackProgress(choice.selector, send);
       await run(
         resolveDownloader(),
         [
@@ -233,19 +274,15 @@ media.post(
           choice.selector,
           "-o",
           path,
-          item.url,
+          "--concurrent-fragments",
+          "4",
+          "--load-info-json",
+          metadata,
         ],
         signal,
-        (line) => {
-          const match = line.match(/^(\S+)\s+([\d.]+)%/);
-          if (match)
-            send({
-              stage:
-                match[1] === choice.selector.split("+")[1] ? "Audio" : "Video",
-              percent: Number(match[2]),
-            });
-        },
+        report,
       );
+      await rm(metadata);
       await stat(path);
       signal.throwIfAborted();
       const id = randomUUID();
