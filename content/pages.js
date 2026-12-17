@@ -111,10 +111,21 @@ const cards = posts
   )
   .join("");
 const links =
-  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/blog/">Blog</a></nav>';
+  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/instagram-downloader/">Instagram Downloader</a><a href="/blog/">Blog</a></nav>';
 const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards}</div></div>`;
 const blog = "/blog/";
 export const pages = {
+  "/instagram-downloader/": [
+    "Instagram Reels and Video Downloader | Drift",
+    "Save public Instagram Reels and video posts as MP4, or extract sound as MP3. Paste a post link, choose a format and save the prepared file.",
+    `<div id="guide" tabindex="-1"><h2>How to download Instagram Reels</h2><p>Open your Reel and tap Share, then Copy link. Paste the address above and select Fetch video. Check the creator and preview, choose MP4 and select Prepare MP4. When the file is ready, select Download MP4.</p></div>
+ <div class="quality-guide"><h2>Instagram to MP3</h2><p>For a recording with speech or music, choose Audio and MP3. Select a bitrate and prepare the file. A silent post has no audio track to extract, so Drift offers video formats only.</p></div>
+ <div class="faq"><h2>Instagram download questions</h2>
+ <details><summary>Can I download one video from a carousel?</summary><p>Open the slide you want in a browser. Copy the address with its img_index parameter so Drift knows which slide to fetch. Without that parameter Drift requests the first slide. Photo slides are unsupported.</p></details>
+ <details><summary>Why did a shared link fail?</summary><p>Shared links can expire or lead to a sign-in screen. Open the post in a browser and copy the full address containing /reel/ or /p/. If the post requires sign-in, Drift cannot fetch it.</p></details>
+ <details><summary>Can I save Stories or private posts?</summary><p>Drift supports individual public video posts and Reels. Use media you own or have permission to save. Profiles, Stories and private posts are unsupported.</p></details></div>${more}`,
+  ],
+
   "/tiktok-downloader/": [
     "TikTok Video and Audio Downloader | Drift",
     "Save your TikTok videos in MP4, MKV or WebM, or extract the audio. Paste a public post link, choose a format and download when ready.",

@@ -1,3 +1,10 @@
+import { pastedUrl } from "./links.js";
+import {
+  parseInstagram,
+  resolveInstagram,
+  instagramVideo,
+} from "./instagram.js";
+import { downloadName } from "./filename.js";
 import { parseTikTok, tikTokStreams } from "./tiktok.js";
 import { videoFormats, audioFormats } from "../../client/src/formats.js";
 import { Router } from "express";
@@ -22,6 +29,11 @@ const base = [
   "--socket-timeout",
   "15",
 ];
+const services = {
+  youtube: "YouTube",
+  tiktok: "TikTok",
+  instagram: "Instagram",
+};
 const sessions = new Map(),
   files = new Map();
 let busy = 0;
@@ -36,17 +48,14 @@ const hosts = new Set([
 const idPattern = /^[A-Za-z0-9_-]{11}$/;
 
 export function parseLink(value) {
-  if (typeof value !== "string") return;
-  let text = value.trim();
-  const markdown = text.match(/^\[[^\]]*\]\((https?:\/\/[^\s]+)\)$/i);
-  if (markdown) text = markdown[1];
-  if (/^<https?:\/\/[^>]+>$/i.test(text)) text = text.slice(1, -1);
-  if (text.startsWith("//")) text = "https:" + text;
-  if (!/^https?:\/\//i.test(text)) text = "https://" + text;
+  let u = pastedUrl(value);
+  if (!u) return;
   try {
-    let u = new URL(text.replaceAll("&amp;", "&"));
-    if (hosts.has(u.hostname) && u.pathname === "/attribution_link") {
-      const target = u.searchParams.get("u");
+    if (
+      hosts.has(u.hostname) &&
+      ["/attribution_link", "/redirect"].includes(u.pathname)
+    ) {
+      const target = u.searchParams.get("u") || u.searchParams.get("q");
       if (!target) return;
       u = new URL(target, u);
     }
@@ -66,7 +75,7 @@ export function parseLink(value) {
     )
       id = path.match(/^\/embed\/([^/]+)$/)?.[1];
     else if (hosts.has(u.hostname)) {
-      if (path === "/watch") {
+      if (path === "/watch" || path === "/watch_popup") {
         const ids = new Set(u.searchParams.getAll("v"));
         if (ids.size !== 1) return;
         id = u.searchParams.get("v");
@@ -83,7 +92,7 @@ export function parseLink(value) {
   }
 }
 
-export function choices(formats) {
+export function choices(formats, allowSilent = false) {
   const usable = formats.filter(
     (f) => !f.has_drm && /^[\w-]+$/.test(f.format_id),
   );
@@ -97,13 +106,13 @@ export function choices(formats) {
     if (f.ext !== "mp4" || !f.vcodec || f.vcodec === "none" || !f.height)
       continue;
     const extra = !f.acodec || f.acodec === "none";
-    if (extra && !audio) continue;
+    if (extra && !audio && !allowSilent) continue;
     const height = Math.min(f.width || f.height, f.height);
     const size = f.filesize || f.filesize_approx;
-    const sound = extra ? audio.filesize || audio.filesize_approx : 0;
+    const sound = extra && audio ? audio.filesize || audio.filesize_approx : 0;
     options.set(height, {
       height,
-      selector: f.format_id + (extra ? "+" + audio.format_id : ""),
+      selector: f.format_id + (extra && audio ? "+" + audio.format_id : ""),
       bytes: size && sound != null ? size + sound : null,
     });
   }
@@ -144,10 +153,9 @@ function task(handler) {
       await handler(req.body || {}, res, abort.signal);
     } catch (e) {
       const service =
-        req.body?.platform === "tiktok" ||
-        sessions.get(req.body?.key)?.platform === "tiktok"
-          ? "TikTok"
-          : "YouTube";
+        res.locals.service ||
+        services[sessions.get(req.body?.key)?.platform] ||
+        "YouTube";
       const error =
         e.code === "ENOENT" && e.syscall?.startsWith("spawn")
           ? e.path === "ffmpeg"
@@ -195,35 +203,74 @@ export const bitrates = [128, 192, 320];
 media.post(
   "/video",
   task(async ({ link, platform = "youtube" }, res, signal) => {
-    const tiktok = platform === "tiktok";
-    const parsed = tiktok
-      ? parseTikTok(link)
-      : platform === "youtube"
-        ? parseLink(link)
-        : null;
+    const ig = parseInstagram(link);
+    const tt = parseTikTok(link);
+    if (platform === "auto")
+      platform = ig ? "instagram" : tt ? "tiktok" : "youtube";
+    const instagram = platform === "instagram",
+      tiktok = platform === "tiktok";
+    const parsed = instagram
+      ? await resolveInstagram(ig, signal)
+      : tiktok
+        ? tt
+        : platform === "youtube"
+          ? parseLink(link)
+          : null;
+    res.locals.service = services[platform];
     if (!parsed)
-      return res.status(400).json({
-        error: tiktok
-          ? "Paste a TikTok video link or a TikTok share link."
-          : "Paste a YouTube video or Shorts link. For a playlist, open the specific video first.",
-      });
+      return res
+        .status(400)
+        .json({
+          error: instagram
+            ? "Paste the full link to a public Instagram Reel or video post."
+            : tiktok
+              ? "Paste a TikTok video link or a TikTok share link."
+              : "Paste one video link. For a playlist, open the specific video first.",
+        });
     let raw;
     await run(
       resolveDownloader(),
       [
         ...base,
         ...(tiktok ? ["--use-extractors", "vm.tiktok,tiktok"] : []),
+        ...(instagram
+          ? [
+              "--use-extractors",
+              "instagram",
+              "--playlist-items",
+              String(parsed.index),
+            ]
+          : []),
         "--dump-single-json",
         parsed.url,
       ],
       signal,
       (line) => (raw = line),
     );
-    const info = JSON.parse(raw);
-    if (!tiktok && info.id !== parsed.url.split("=")[1])
+    const result = JSON.parse(raw);
+    const info = instagram ? instagramVideo(result, parsed) : result;
+    if (!info)
+      return res
+        .status(422)
+        .json({
+          error:
+            "Choose a video slide in the Instagram post and copy its link.",
+        });
+    if (platform === "youtube" && info.id !== parsed.url.split("=")[1])
       throw new Error("Unexpected video");
     const formats = tiktok ? tikTokStreams(info, parsed) : info.formats || [];
-    const options = choices(formats);
+    if (instagram)
+      for (const f of formats) {
+        if (f.ext === "mp4" && f.vcodec !== "none") {
+          f.vcodec ??= "unknown";
+          f.acodec ??= "unknown";
+          f.height ??= info.height;
+          f.width ??= info.width;
+        }
+      }
+    const title =
+      info.title?.trim() || info.description?.split("\n")[0] || info.id;
+    const options = choices(formats, instagram);
     const audio = audioSource(formats);
     if (info.is_live || (!options.length && !audio))
       return res.status(422).json({
@@ -231,13 +278,15 @@ media.post(
       });
     const key = randomUUID();
     sessions.set(key, {
+      title,
+      id: info.id,
       platform,
       duration: info.duration,
       audio,
       options,
       metadata: JSON.stringify({
         id: info.id,
-        title: info.title,
+        title,
         webpage_url: parsed.url,
         extractor: info.extractor,
         extractor_key: info.extractor_key,
@@ -249,17 +298,20 @@ media.post(
     setTimeout(() => sessions.delete(key), 900000).unref();
     res.json({
       key,
+      service: services[platform],
+      reel: !!parsed.reel,
       audioRates: audio ? bitrates : [],
-      title: info.title,
+      title,
       channel: info.uploader || info.creator || info.uploader_id,
       seconds: info.duration,
       short: !!parsed.short,
-      portrait: Boolean(info.width && info.height > info.width),
-      image: tiktok
-        ? info.thumbnail?.startsWith("https://")
-          ? info.thumbnail
-          : null
-        : "https://i.ytimg.com/vi/" + info.id + "/hqdefault.jpg",
+      portrait: info.width ? info.height > info.width : !!parsed.reel,
+      image:
+        tiktok || instagram
+          ? info.thumbnail?.startsWith("https://")
+            ? info.thumbnail
+            : null
+          : "https://i.ytimg.com/vi/" + info.id + "/hqdefault.jpg",
       options: options.map(({ height, bytes }) => ({ height, bytes })),
     });
   }),
@@ -349,7 +401,7 @@ async function convertVideo(source, path, format, signal, send, duration) {
       "-map",
       "0:v:0",
       "-map",
-      "0:a:0",
+      "0:a:0?",
       ...codecs,
       path,
     ],
@@ -425,7 +477,7 @@ media.post(
       await stat(path);
       signal.throwIfAborted();
       const id = randomUUID();
-      files.set(id, { path, format });
+      files.set(id, { path, name: downloadName(item.title, item.id, format) });
       setTimeout(() => {
         files.delete(id);
         clean();
@@ -441,5 +493,5 @@ media.post(
 media.get("/file/:id", (req, res) => {
   const file = files.get(req.params.id);
   if (!file) return res.sendStatus(404);
-  res.download(file.path, "Drift." + file.format);
+  res.download(file.path, file.name);
 });

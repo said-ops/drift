@@ -1,6 +1,6 @@
 # Drift
 
-A Vite and React app for downloading authorized public TikTok videos, YouTube videos and Shorts as MP4, WebM or MKV video and MP3, M4A, Opus or WAV audio. Use only for media you own or have permission to download. Respect platform terms.
+A Vite and React app for downloading authorized public Instagram Reels, Instagram video posts, TikTok videos, YouTube videos and Shorts as MP4, WebM or MKV video and MP3, M4A, Opus or WAV audio. Use only for media you own or have permission to download. Respect platform terms.
 
 ## Run locally
 
@@ -45,7 +45,7 @@ Quality selections expire after 15 minutes. Preparation reuses the fetched forma
 
 Paste a watch, Shorts, youtu.be, embed, or archived live video URL. Mobile, Music, privacy-enhanced embeds and Markdown links are supported. Drift downloads the full selected video from the beginning, ignoring timestamps, playlist context and sharing parameters. For a playlist-only URL, open a video first.
 
-After installing the dependencies above, run `npm run check-video -- "YOUR_YOUTUBE_OR_TIKTOK_URL"` on a network with access to the selected platform. Keep the quotes around links containing ampersands. This uses the app's API to download the entire lowest-resolution option and checks the MP4 container, audio and resolution with ffprobe. It removes the temporary files after the check.
+After installing the dependencies above, run `npm run check-video -- "YOUR_VIDEO_URL"` on a network with access to the selected platform. Keep the quotes around links containing ampersands. This uses the app's API to download the entire lowest-resolution option and checks the MP4 container, audio and resolution with ffprobe. It removes the temporary files after the check.
 
 ## Download formats
 
@@ -62,3 +62,9 @@ Edit the guides in `content/pages.js`. The Vite plugin serves the pages in devel
 Open **Our Tools → TikTok Downloader** or visit `/tiktok-downloader/`. Paste a public video URL or a short link from TikTok's Share menu. If a share link expires, use the full post URL. Profiles, photo posts, live streams and private content are unsupported.
 
 The page sends `platform: "tiktok"` to the shared lookup endpoint. YouTube remains the default. Each platform validates its own links. TikTok uses the clip's mixed audio for audio exports, excluding standalone backing tracks. The shared preparation service handles conversion, progress and temporary files.
+
+## Instagram and automatic detection
+
+The homepage detects a single YouTube, Instagram or TikTok link in pasted text. Each dedicated tool accepts its own platform. Open **Our Tools → Instagram Downloader** at `/instagram-downloader/` for public Reels and video posts. For a carousel, copy the video slide link including `img_index`. If a share redirect fails, use the full post URL. Stories, photos and login-required content are unsupported. Silent videos have no audio export.
+
+The browser receives the media title with unsafe filename characters removed and the selected extension. The media ID is the fallback. Browser settings control the save location.

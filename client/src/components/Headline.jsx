@@ -2,15 +2,20 @@ import { audioFormats } from "../formats.js";
 // Reserve the whole title from the first frame so wrapping stays stable.
 export default function Headline({ format, path }) {
   const dedicated = path.startsWith("/youtube-to-");
-  const tiktok = path === "/tiktok-downloader/";
-  const prefix = tiktok
-    ? "TikTok "
+  const social =
+    path === "/tiktok-downloader/"
+      ? "TikTok"
+      : path === "/instagram-downloader/"
+        ? "Instagram"
+        : null;
+  const prefix = social
+    ? social + " "
     : dedicated
       ? "YouTube to "
       : audioFormats.includes(format)
         ? "Save audio in a "
         : "Save videos in a ";
-  const accent = tiktok
+  const accent = social
     ? "downloader"
     : dedicated
       ? format.toUpperCase()

@@ -1,24 +1,8 @@
+import { pastedUrl } from "./links.js";
 // Pass only individual post URLs or TikTok's own share codes to yt-dlp.
 export function parseTikTok(value) {
-  if (typeof value !== "string") return;
-  let text = value.trim();
-  const links = text.match(/https?:\/\/[^\s<>()]+/gi);
-  if (links?.length === 1) text = links[0].replace(/[.,!]+$/, "");
-  else if (links?.length) return;
-  else text = "https://" + text.replace(/^\/\//, "");
-  let url;
-  try {
-    url = new URL(text);
-  } catch {
-    return;
-  }
-  if (
-    url.username ||
-    url.password ||
-    url.port ||
-    !["https:", "http:"].includes(url.protocol)
-  )
-    return;
+  const url = pastedUrl(value);
+  if (!url) return;
   const host = url.hostname;
   const path = url.pathname.replace(/\/$/, "");
   if (
@@ -30,7 +14,7 @@ export function parseTikTok(value) {
   if (/^\/t\/\w{5,40}$/.test(path))
     return { url: "https://www.tiktok.com" + path + "/" };
   const match = path.match(
-    /^\/(?:@([\w.]+)\/video|share\/video|v|embed(?:\/v2)?|player\/v1)\/(\d{10,22})(?:\.html)?$/,
+    /^\/(?:@([\w.]+)\/video|share\/video|video|v|embed(?:\/v2)?|player\/v1)\/(\d{10,22})(?:\.html)?$/,
   );
   if (!match) return;
   const [, handle, id] = match;

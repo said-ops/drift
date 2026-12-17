@@ -1126,7 +1126,7 @@ section,
     font-size: 13px;
   }
 }
-#navigation #tools-list .tiktok-tool {
+#navigation #tools-list .social-tool {
   grid-column: 1/-1;
   display: flex;
   align-items: center;
@@ -1134,7 +1134,7 @@ section,
   border-top: 1px solid var(--line);
   font-weight: 700;
 }
-.tiktok-tool svg {
+.social-tool svg {
   color: var(--accent);
 }
 .cover-icon {
@@ -1149,4 +1149,72 @@ section,
 }
 .thumb img[hidden] {
   display: none;
+}
+.platforms,
+.paste-guide {
+  margin: 0 0 52px;
+}
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.platform-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  background: var(--panel);
+  transition:
+    transform 0.22s,
+    border-color 0.22s;
+}
+.platform-grid a:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+.platform-grid svg {
+  color: var(--accent);
+  width: 40px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  margin-bottom: 18px;
+}
+.platform-grid span {
+  font-size: 14px;
+  font-weight: 650;
+  margin-top: auto;
+  padding-top: 20px;
+}
+.paste-guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 32px;
+  margin-top: 20px;
+}
+.paste-guide dt {
+  font-weight: 700;
+}
+.paste-guide dd {
+  color: var(--muted);
+}
+.faq a {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+}
+@media (max-width: 720px) {
+  .platform-grid {
+    grid-template-columns: 1fr;
+  }
+  .paste-guide dl {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .paste-guide dt {
+    margin-top: 10px;
+  }
 }

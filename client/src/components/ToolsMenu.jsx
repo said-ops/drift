@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { ChevronDown, Film, Music2 } from "lucide-react";
+import { ChevronDown, Film, Music2, Camera } from "lucide-react";
 import { videoFormats, audioFormats } from "../formats.js";
 
 export default function ToolsMenu({ mobileOpen }) {
@@ -75,8 +75,12 @@ export default function ToolsMenu({ mobileOpen }) {
             ))}
           </div>
         ))}
-        <a className="tiktok-tool" href="/tiktok-downloader/">
+        <a className="social-tool" href="/tiktok-downloader/">
           <Music2 size={18} /> TikTok Downloader
+        </a>
+        <a className="social-tool" href="/instagram-downloader/">
+          <Camera size={18} />
+          Instagram Downloader
         </a>
       </div>
     </div>

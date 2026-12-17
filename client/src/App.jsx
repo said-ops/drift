@@ -50,9 +50,19 @@ function Waves() {
 export default function App({ path }) {
   const [link, setLink] = useState("");
   const [video, show] = useState(null);
-  const tiktok = path === "/tiktok-downloader/";
-  const service = tiktok ? "TikTok" : "YouTube";
-  const subject = tiktok ? "TikTok videos" : "YouTube videos and Shorts";
+  const home = path === "/";
+  const service =
+    path === "/instagram-downloader/"
+      ? "Instagram"
+      : path === "/tiktok-downloader/"
+        ? "TikTok"
+        : "YouTube";
+  const subject =
+    service === "Instagram"
+      ? "Instagram Reels and videos"
+      : service === "TikTok"
+        ? "TikTok videos"
+        : "YouTube videos and Shorts";
   const blog = path.startsWith("/blog");
   const [format, setFormat] = useState(formatFromPath(path));
   const [bitrate, setBitrate] = useState(192);
@@ -113,7 +123,11 @@ export default function App({ path }) {
     if (busy) return;
     if (fetching && !link.trim()) {
       input.current.focus();
-      fail("Paste a " + service + " video link first.");
+      fail(
+        home
+          ? "Paste a YouTube, TikTok or Instagram video link."
+          : "Paste a video link from " + service + ".",
+      );
       return;
     }
     const job = new AbortController();
@@ -127,12 +141,12 @@ export default function App({ path }) {
         const info = await lookup(
           link.trim(),
           job.signal,
-          tiktok ? "tiktok" : "youtube",
+          home ? "auto" : service.toLowerCase(),
         );
         if (job.signal.aborted) return;
         show(info);
         if (!info.options.length && !audio) setFormat("mp3");
-        else if (!info.audioRates.length) setFormat("mp4");
+        else if (!info.audioRates.length && audio) setFormat("mp4");
         select(
           info.options.find((o) => o.height <= 1080)?.height ||
             info.options[0]?.height,
@@ -169,9 +183,13 @@ export default function App({ path }) {
           <main>
             <Headline path={path} format={format} />
             <p className="intro">
-              {audio
-                ? "Save audio from " + subject + " as " + name + "."
-                : "Download " + subject + " in " + name + "."}
+              {home
+                ? "Download " +
+                  (audio ? "audio" : "videos") +
+                  " from YouTube, TikTok and Instagram."
+                : audio
+                  ? "Save audio from " + subject + " as " + name + "."
+                  : "Download " + subject + " in " + name + "."}
             </p>
             <div className="formats" role="group" aria-label="Output format">
               <button
@@ -216,11 +234,15 @@ export default function App({ path }) {
                 <Link2 />
                 <input
                   ref={input}
-                  aria-label={service + " link"}
+                  aria-label={home ? "Video link" : service + " link"}
                   inputMode="url"
                   value={link}
                   onChange={(e) => change(e.target.value)}
-                  placeholder={"Paste a " + service + " link here"}
+                  placeholder={
+                    home
+                      ? "Paste a video link here"
+                      : "Paste a link from " + service
+                  }
                 />
                 {link ? (
                   <button
@@ -302,7 +324,11 @@ export default function App({ path }) {
                   <div>
                     <div className="tag">
                       <Play size={18} fill="currentColor" />
-                      {video.short ? "YouTube Short" : service + " video"}
+                      {video.reel
+                        ? "Instagram Reel"
+                        : video.short
+                          ? "YouTube Short"
+                          : video.service + " video"}
                     </div>
                     <h2>{video.title}</h2>
                     <div className="channel">
@@ -321,7 +347,12 @@ export default function App({ path }) {
                   </legend>
                   <span className="audio">
                     <Volume2 size={18} />{" "}
-                    {name + (audio ? " · Audio only" : " · Audio included")}
+                    {name +
+                      (audio
+                        ? " · Audio only"
+                        : video.audioRates.length
+                          ? " · Audio included"
+                          : " · Silent video")}
                   </span>
                   <div
                     className="options"
