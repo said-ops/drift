@@ -83,3 +83,23 @@ test("select requested carousel video and allow silent video", () => {
     720,
   );
 });
+
+import { youtubeError } from "./youtube-error.js";
+test("YouTube share tracking does not change the selected video", () => {
+  const full = "https://www.youtube.com/watch?v=hFLgyZfNDA8";
+  const share = "https://youtu.be/hFLgyZfNDA8?si=pEWPfhv7nYZ3_4YG";
+  assert.equal(parseLink(share).url, full);
+  assert.deepEqual(parseLink(share + "&t=60&list=RD"), parseLink(full));
+});
+test("YouTube reports the final access error without exposing stderr", () => {
+  assert.match(
+    youtubeError(
+      "WARNING: HTTP 403\nERROR: Sign in to confirm you’re not a bot",
+    ),
+    /human verification/,
+  );
+  assert.match(youtubeError("Private video. Sign in"), /private/);
+  assert.match(youtubeError("HTTP Error 429"), /limiting/);
+  assert.match(youtubeError("HTTP Error 403: Forbidden"), /denied/);
+  assert.equal(youtubeError("unknown"), undefined);
+});

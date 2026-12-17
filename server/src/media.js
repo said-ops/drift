@@ -1,3 +1,4 @@
+import { youtubeError } from "./youtube-error.js";
 import { pastedUrl } from "./links.js";
 import {
   parseInstagram,
@@ -157,7 +158,8 @@ function task(handler) {
         services[sessions.get(req.body?.key)?.platform] ||
         "YouTube";
       const error =
-        e.code === "ENOENT" && e.syscall?.startsWith("spawn")
+        (service === "YouTube" && youtubeError(e.message || "")) ||
+        (e.code === "ENOENT" && e.syscall?.startsWith("spawn")
           ? e.path === "ffmpeg"
             ? "Cannot start FFmpeg. Run npm run setup."
             : "Cannot start yt-dlp. Run npm run setup in the Drift folder and restart the server."
@@ -177,7 +179,7 @@ function task(handler) {
                 ? "Cannot access this " +
                   service +
                   " post. Try the full link to a public video."
-                : "Could not process this video. Check availability and try again.";
+                : "Could not process this video. Check availability and try again.");
       if (!res.headersSent) res.status(502).json({ error });
       else res.end(JSON.stringify({ error }) + "\n");
     } finally {
@@ -218,15 +220,13 @@ media.post(
           : null;
     res.locals.service = services[platform];
     if (!parsed)
-      return res
-        .status(400)
-        .json({
-          error: instagram
-            ? "Paste the full link to a public Instagram Reel or video post."
-            : tiktok
-              ? "Paste a TikTok video link or a TikTok share link."
-              : "Paste one video link. For a playlist, open the specific video first.",
-        });
+      return res.status(400).json({
+        error: instagram
+          ? "Paste the full link to a public Instagram Reel or video post."
+          : tiktok
+            ? "Paste a TikTok video link or a TikTok share link."
+            : "Paste one video link. For a playlist, open the specific video first.",
+      });
     let raw;
     await run(
       resolveDownloader(),
@@ -250,12 +250,9 @@ media.post(
     const result = JSON.parse(raw);
     const info = instagram ? instagramVideo(result, parsed) : result;
     if (!info)
-      return res
-        .status(422)
-        .json({
-          error:
-            "Choose a video slide in the Instagram post and copy its link.",
-        });
+      return res.status(422).json({
+        error: "Choose a video slide in the Instagram post and copy its link.",
+      });
     if (platform === "youtube" && info.id !== parsed.url.split("=")[1])
       throw new Error("Unexpected video");
     const formats = tiktok ? tikTokStreams(info, parsed) : info.formats || [];
