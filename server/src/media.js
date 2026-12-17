@@ -163,6 +163,20 @@ function task(handler) {
   };
 }
 
+export function audioSource(formats) {
+  const available = formats.filter(
+    (f) =>
+      f.acodec &&
+      f.acodec !== "none" &&
+      !f.has_drm &&
+      /^[\w-]+$/.test(f.format_id),
+  );
+  return (
+    available.filter((f) => f.vcodec === "none").at(-1) ?? available.at(-1)
+  )?.format_id;
+}
+export const bitrates = [128, 192, 320];
+
 media.post(
   "/video",
   task(async ({ link }, res, signal) => {
@@ -183,12 +197,14 @@ media.post(
     if (info.id !== parsed.url.split("=")[1])
       throw new Error("Unexpected video");
     const options = choices(info.formats || []);
-    if (info.is_live || !options.length)
+    const audio = audioSource(info.formats || []);
+    if (info.is_live || (!options.length && !audio))
       return res.status(422).json({
-        error: "No downloadable MP4 qualities with audio were found.",
+        error: "No supported audio or video streams were found.",
       });
     const key = randomUUID();
     sessions.set(key, {
+      audio,
       options,
       metadata: JSON.stringify({
         id: info.id,
@@ -204,6 +220,7 @@ media.post(
     setTimeout(() => sessions.delete(key), 900000).unref();
     res.json({
       key,
+      audioRates: audio ? bitrates : [],
       title: info.title,
       channel: info.uploader,
       seconds: info.duration,
@@ -215,7 +232,7 @@ media.post(
 );
 
 // Reserve the last few percent for muxing. Stage weights are estimates.
-export function trackProgress(selector, send) {
+export function trackProgress(selector, send, mp3 = false) {
   const [, audio] = selector.split("+");
   let last = -1;
   return (line) => {
@@ -223,14 +240,17 @@ export function trackProgress(selector, send) {
     if (!match) return;
     const sound = audio === match[1];
     const value = Math.min(100, Number(match[2]));
-    const percent = Math.floor(
-      sound ? 88 + value * 0.1 : value * (audio ? 0.88 : 0.98),
-    );
+    const percent = mp3
+      ? Math.floor(value * 0.85)
+      : Math.floor(sound ? 88 + value * 0.1 : value * (audio ? 0.88 : 0.98));
     if (!Number.isFinite(percent) || percent <= last) return;
     last = percent;
     send({
-      stage:
-        percent >= 98
+      stage: mp3
+        ? percent >= 85
+          ? "Encoding MP3"
+          : "Preparing audio"
+        : percent >= 98
           ? "Finalizing MP4"
           : sound
             ? "Adding audio"
@@ -242,24 +262,30 @@ export function trackProgress(selector, send) {
 
 media.post(
   "/prepare",
-  task(async ({ key, height }, res, signal) => {
+  task(async ({ key, height, format = "mp4", bitrate }, res, signal) => {
     const item = sessions.get(key);
-    const choice = item?.options.find((o) => o.height === height);
+    const mp3 = format === "mp3";
+    const choice =
+      mp3 && item?.audio && bitrates.includes(bitrate)
+        ? { selector: item.audio }
+        : format === "mp4"
+          ? item?.options.find((o) => o.height === height)
+          : null;
     if (!choice)
       return res.status(400).json({
         error: "Fetch the video again to refresh the available qualities.",
       });
     const dir = await mkdtemp(join(tmpdir(), "drift-"));
-    const path = join(dir, "video.mp4");
+    const path = join(dir, mp3 ? "audio.mp3" : "video.mp4");
     const clean = () =>
       rm(dir, { recursive: true, force: true }).catch(() => {});
     try {
       res.type("application/x-ndjson");
       const send = (data) => res.write(JSON.stringify(data) + "\n");
-      send({ stage: "Preparing MP4" });
+      send({ stage: mp3 ? "Preparing MP3" : "Preparing MP4" });
       const metadata = join(dir, "source.json");
       await writeFile(metadata, item.metadata, { mode: 0o600 });
-      const report = trackProgress(choice.selector, send);
+      const report = trackProgress(choice.selector, send, mp3);
       await run(
         resolveDownloader(),
         [
@@ -268,12 +294,19 @@ media.post(
           "--progress-template",
           "download:%(info.format_id)s %(progress._percent_str)s",
           "--no-simulate",
-          "--merge-output-format",
-          "mp4",
+          ...(mp3
+            ? [
+                "--extract-audio",
+                "--audio-format",
+                "mp3",
+                "--audio-quality",
+                bitrate + "K",
+              ]
+            : ["--merge-output-format", "mp4"]),
           "-f",
           choice.selector,
           "-o",
-          path,
+          mp3 ? join(dir, "audio.%(ext)s") : path,
           "--concurrent-fragments",
           "4",
           "--load-info-json",
@@ -286,7 +319,7 @@ media.post(
       await stat(path);
       signal.throwIfAborted();
       const id = randomUUID();
-      files.set(id, path);
+      files.set(id, { path, format });
       setTimeout(() => {
         files.delete(id);
         clean();
@@ -300,7 +333,7 @@ media.post(
   }),
 );
 media.get("/file/:id", (req, res) => {
-  const path = files.get(req.params.id);
-  if (!path) return res.sendStatus(404);
-  res.download(path, "Drift.mp4");
+  const file = files.get(req.params.id);
+  if (!file) return res.sendStatus(404);
+  res.download(file.path, "Drift." + file.format);
 });

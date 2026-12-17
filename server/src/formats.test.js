@@ -1,0 +1,42 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { audioSource, trackProgress } from "./media.js";
+import { pages, render } from "../../content/pages.js";
+
+test("audio extraction prefers separate audio and skips protected tracks", () => {
+  const audio = { format_id: "140", acodec: "aac", vcodec: "none" };
+  const video = { ...audio, format_id: "18", vcodec: "avc1" };
+  assert.equal(
+    audioSource([audio, video, { ...audio, format_id: "251", has_drm: true }]),
+    "140",
+  );
+  assert.equal(audioSource([video]), "18");
+  assert.equal(audioSource([{ ...video, acodec: "none" }]), undefined);
+});
+test("MP3 progress reserves time for encoding", () => {
+  const events = [];
+  const report = trackProgress("140", (event) => events.push(event), true);
+  report("140 50%");
+  report("140 100%");
+  assert.equal(events[0].stage, "Preparing audio");
+  assert.deepEqual(events[1], { stage: "Encoding MP3", percent: 85 });
+});
+test("every internal destination is built with a distinct title and description", () => {
+  const template = readFileSync(
+    new URL("../../client/index.html", import.meta.url),
+    "utf8",
+  );
+  const routes = ["/", ...Object.keys(pages)];
+  const titles = new Set(),
+    descriptions = new Set();
+  for (const path of routes) {
+    const html = render(template, path);
+    titles.add(html.match(/<title>(.*?)<\/title>/s)[1].trim());
+    descriptions.add(html.match(/name="description"\s+content="([^"]+)"/)[1]);
+    for (const [, url] of html.matchAll(/href="(\/[^"]*)"/g))
+      assert(routes.includes(url), url);
+  }
+  assert.equal(titles.size, routes.length);
+  assert.equal(descriptions.size, routes.length);
+});

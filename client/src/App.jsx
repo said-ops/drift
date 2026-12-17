@@ -7,6 +7,8 @@ import {
   Moon,
   Sun,
   Volume2,
+  Music2,
+  Film,
   Download,
   Check,
   Play,
@@ -47,6 +49,13 @@ export default function App() {
   const [dark, theme] = useState(() => localStorage.theme === "dark");
   const [link, setLink] = useState("");
   const [video, show] = useState(null);
+  const blog = location.pathname.startsWith("/blog");
+  const [format, setFormat] = useState(
+    location.pathname.startsWith("/youtube-to-mp3") ? "mp3" : "mp4",
+  );
+  const [bitrate, setBitrate] = useState(192);
+  const mp3 = format === "mp3";
+  const name = format.toUpperCase();
   const [height, select] = useState(1080);
   const [error, fail] = useState("");
   const [busy, status] = useState(null);
@@ -59,7 +68,7 @@ export default function App() {
     const expire = () => {
       if (Date.now() >= ready.expires) {
         save("");
-        fail("Your MP4 expired. Prepare it again to download.");
+        fail("Your file expired. Prepare it again to download.");
       }
     };
     const timer = setTimeout(
@@ -90,7 +99,7 @@ export default function App() {
     }
     const job = new AbortController();
     controller.current = job;
-    status({ stage: fetching ? "Fetching video" : "Preparing MP4" });
+    status({ stage: fetching ? "Fetching video" : "Preparing " + name });
     fail("");
     save("");
     try {
@@ -99,14 +108,21 @@ export default function App() {
         const info = await lookup(link.trim(), job.signal);
         if (job.signal.aborted) return;
         show(info);
+        if (!info.options.length) setFormat("mp3");
+        else if (!info.audioRates.length) setFormat("mp4");
         select(
           info.options.find((o) => o.height <= 1080)?.height ||
-            info.options[0].height,
+            info.options[0]?.height,
         );
       } else {
-        const url = await prepare(video.key, height, job.signal, (event) => {
-          if (!job.signal.aborted) status(event);
-        });
+        const url = await prepare(
+          video.key,
+          { height, format, bitrate },
+          job.signal,
+          (event) => {
+            if (!job.signal.aborted) status(event);
+          },
+        );
         if (job.signal.aborted) return;
         save({ url, expires: Date.now() + 599000 });
       }
@@ -124,17 +140,22 @@ export default function App() {
   return (
     <div className={dark ? "page dark" : "page"}>
       <header>
-        <div className="brand">
+        <a href="/" className="brand">
           <span aria-hidden="true">
             <i />
             <i />
             <i />
           </span>
           Drift
-        </div>
-        <button onClick={() => document.getElementById("guide").focus()}>
-          How it works
-        </button>
+        </a>
+        <a href="/blog/">Blog</a>
+        {blog ? (
+          <a href="/">Downloader</a>
+        ) : (
+          <button onClick={() => document.getElementById("guide").focus()}>
+            How it works
+          </button>
+        )}
         <button
           className="theme"
           aria-label={dark ? "Use light mode" : "Use dark mode"}
@@ -146,172 +167,250 @@ export default function App() {
           {dark ? <Moon /> : <Sun />}
         </button>
       </header>
-      <Waves />
-      <main>
-        <h1>
-          Save videos in a <em>snap.</em>
-        </h1>
-        <p className="intro">Download YouTube videos and Shorts in MP4.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            perform(true);
-          }}
-        >
-          <div className="field">
-            <Link2 />
-            <input
-              ref={input}
-              aria-label="YouTube link"
-              inputMode="url"
-              value={link}
-              onChange={(e) => change(e.target.value)}
-              placeholder="Paste a YouTube link here"
-            />
-            {link ? (
-              <button
-                type="button"
-                aria-label="Clear link"
-                onClick={() => {
-                  change("");
-                  input.current.focus();
-                }}
-              >
-                <X />
-              </button>
-            ) : (
-              <button
-                type="button"
-                aria-label="Paste link"
-                title="Paste link"
-                onClick={async () => {
-                  try {
-                    const text = await navigator.clipboard.readText();
-                    if (!input.current.value) change(text.trim());
-                  } catch {
-                    fail("Paste directly into the link field.");
-                    input.current.focus();
-                  }
-                }}
-              >
-                <Clipboard />
-              </button>
-            )}
-          </div>
-          <button className="primary" disabled={!!busy}>
-            {busy && !video ? (
-              <>
-                Fetching…
-                <LoaderCircle className="animate-spin" />
-              </>
-            ) : (
-              <>
-                Fetch video <ArrowRight />
-              </>
-            )}
-          </button>
-        </form>
-        {error && <p role="alert">{error}</p>}
-        {video && (
-          <motion.section
-            key={video.key}
-            initial={reduce ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <div className="details">
-              <div className="thumb">
-                <img src={video.image} alt="" />
-                {video.seconds > 0 && <small>{duration(video.seconds)}</small>}
-              </div>
-              <div>
-                <div className="tag">
-                  <Play size={18} fill="currentColor" />
-                  {video.short ? "YouTube Short" : "YouTube video"}
-                </div>
-                <h2>{video.title}</h2>
-                <div className="channel">
-                  <b>{video.channel?.[0]}</b>
-                  {video.channel}
-                </div>
-              </div>
-            </div>
-            <fieldset disabled={!!busy}>
-              <legend>Video quality</legend>
-              <span className="audio">
-                <Volume2 size={18} /> MP4 · Audio included
-              </span>
-              <div className="options">
-                {video.options.map((o) => (
-                  <label key={o.height}>
-                    <input
-                      className="sr-only"
-                      type="radio"
-                      name="quality"
-                      checked={height === o.height}
-                      onChange={() => {
-                        select(o.height);
-                        save("");
-                        fail("");
-                      }}
-                    />
-                    {o.height}p
-                    {o.bytes > 0 && (
-                      <span>
-                        {o.bytes < 1e6
-                          ? Math.round(o.bytes / 1000) + " KB"
-                          : "≈ " + (o.bytes / 1e6).toFixed(1) + " MB"}
-                      </span>
-                    )}
-                    {height === o.height && <Check size={18} />}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {busy ? (
-              <div
-                className="primary download preparing"
-                role="progressbar"
-                aria-label="Preparing MP4"
-                aria-valuenow={busy.percent}
-                aria-valuetext={
-                  busy.stage +
-                  (busy.percent == null ? "" : " " + busy.percent + "%")
-                }
-              >
-                <span
-                  className={busy.percent == null ? "fill pending" : "fill"}
-                  style={{ width: (busy.percent ?? 35) + "%" }}
-                />
-                <strong>
-                  {busy.stage}
-                  {busy.percent == null ? "…" : " · " + busy.percent + "%"}
-                </strong>
-              </div>
-            ) : ready ? (
-              <a className="primary download" href={ready.url} download>
-                <Download />
-                Download MP4
-              </a>
-            ) : (
-              <button
-                className="primary download"
-                onClick={() => perform(false)}
-              >
-                <Download />
-                Prepare MP4
-              </button>
-            )}
-            <div role="status">
-              {ready && (
-                <p>MP4 ready. Your download link is valid for 10 minutes.</p>
+      {!blog && (
+        <>
+          <Waves />
+          <main>
+            <h1>
+              {location.pathname.startsWith("/youtube-to-") ? (
+                <>
+                  YouTube to <em>{name}</em>
+                </>
+              ) : (
+                <>
+                  Save {mp3 ? "audio" : "videos"} in a <em>snap.</em>
+                </>
               )}
+            </h1>
+            <p className="intro">
+              {mp3
+                ? "Save audio from YouTube videos and Shorts as MP3."
+                : "Download YouTube videos and Shorts in MP4."}
+            </p>
+            <div className="formats" role="group" aria-label="Output format">
+              {["mp4", "mp3"].map((f) => (
+                <button
+                  key={f}
+                  aria-pressed={format === f}
+                  disabled={
+                    !!busy ||
+                    (!!video &&
+                      !(f === "mp3" ? video.audioRates : video.options).length)
+                  }
+                  onClick={() => {
+                    if (format !== f) {
+                      setFormat(f);
+                      save("");
+                      fail("");
+                    }
+                  }}
+                >
+                  {f === "mp3" ? (
+                    <>
+                      <Music2 size={17} />
+                      MP3 Audio
+                    </>
+                  ) : (
+                    <>
+                      <Film size={17} />
+                      MP4 Video
+                    </>
+                  )}
+                </button>
+              ))}
             </div>
-          </motion.section>
-        )}
-        <footer>
-          Only download content you own or have permission to use.
-        </footer>
-      </main>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                perform(true);
+              }}
+            >
+              <div className="field">
+                <Link2 />
+                <input
+                  ref={input}
+                  aria-label="YouTube link"
+                  inputMode="url"
+                  value={link}
+                  onChange={(e) => change(e.target.value)}
+                  placeholder="Paste a YouTube link here"
+                />
+                {link ? (
+                  <button
+                    type="button"
+                    aria-label="Clear link"
+                    onClick={() => {
+                      change("");
+                      input.current.focus();
+                    }}
+                  >
+                    <X />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Paste link"
+                    title="Paste link"
+                    onClick={async () => {
+                      try {
+                        const text = await navigator.clipboard.readText();
+                        if (!input.current.value) change(text.trim());
+                      } catch {
+                        fail("Paste directly into the link field.");
+                        input.current.focus();
+                      }
+                    }}
+                  >
+                    <Clipboard />
+                  </button>
+                )}
+              </div>
+              <button className="primary" disabled={!!busy}>
+                {busy && !video ? (
+                  <>
+                    Fetching…
+                    <LoaderCircle className="animate-spin" />
+                  </>
+                ) : (
+                  <>
+                    Fetch video <ArrowRight />
+                  </>
+                )}
+              </button>
+            </form>
+            {error && <p role="alert">{error}</p>}
+            {video && (
+              <motion.section
+                key={video.key}
+                initial={reduce ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <div className="details">
+                  <div className="thumb">
+                    <img src={video.image} alt="" />
+                    {video.seconds > 0 && (
+                      <small>{duration(video.seconds)}</small>
+                    )}
+                  </div>
+                  <div>
+                    <div className="tag">
+                      <Play size={18} fill="currentColor" />
+                      {video.short ? "YouTube Short" : "YouTube video"}
+                    </div>
+                    <h2>{video.title}</h2>
+                    <div className="channel">
+                      <b>{video.channel?.[0]}</b>
+                      {video.channel}
+                    </div>
+                  </div>
+                </div>
+                <fieldset disabled={!!busy}>
+                  <legend>{mp3 ? "Audio bitrate" : "Video quality"}</legend>
+                  <span className="audio">
+                    <Volume2 size={18} />{" "}
+                    {mp3 ? "MP3 · Audio only" : "MP4 · Audio included"}
+                  </span>
+                  <div className="options">
+                    {mp3
+                      ? video.audioRates.map((rate) => (
+                          <label key={rate}>
+                            <input
+                              className="sr-only"
+                              type="radio"
+                              name="quality"
+                              checked={bitrate === rate}
+                              onChange={() => {
+                                setBitrate(rate);
+                                save("");
+                                fail("");
+                              }}
+                            />
+                            {rate} kbps
+                            <span>
+                              {video.seconds
+                                ? "≈ " +
+                                  ((video.seconds * rate) / 8000).toFixed(1) +
+                                  " MB"
+                                : "MP3"}
+                            </span>
+                            {bitrate === rate && <Check size={18} />}
+                          </label>
+                        ))
+                      : video.options.map((o) => (
+                          <label key={o.height}>
+                            <input
+                              className="sr-only"
+                              type="radio"
+                              name="quality"
+                              checked={height === o.height}
+                              onChange={() => {
+                                select(o.height);
+                                save("");
+                                fail("");
+                              }}
+                            />
+                            {o.height}p
+                            {o.bytes > 0 && (
+                              <span>
+                                {o.bytes < 1e6
+                                  ? Math.round(o.bytes / 1000) + " KB"
+                                  : "≈ " + (o.bytes / 1e6).toFixed(1) + " MB"}
+                              </span>
+                            )}
+                            {height === o.height && <Check size={18} />}
+                          </label>
+                        ))}
+                  </div>
+                </fieldset>
+                {busy ? (
+                  <div
+                    className="primary download preparing"
+                    role="progressbar"
+                    aria-label={"Preparing " + name}
+                    aria-valuenow={busy.percent}
+                    aria-valuetext={
+                      busy.stage +
+                      (busy.percent == null ? "" : " " + busy.percent + "%")
+                    }
+                  >
+                    <span
+                      className={busy.percent == null ? "fill pending" : "fill"}
+                      style={{ width: (busy.percent ?? 35) + "%" }}
+                    />
+                    <strong>
+                      {busy.stage}
+                      {busy.percent == null ? "…" : " · " + busy.percent + "%"}
+                    </strong>
+                  </div>
+                ) : ready ? (
+                  <a className="primary download" href={ready.url} download>
+                    <Download />
+                    Download {name}
+                  </a>
+                ) : (
+                  <button
+                    className="primary download"
+                    onClick={() => perform(false)}
+                  >
+                    <Download />
+                    Prepare {name}
+                  </button>
+                )}
+                <div role="status">
+                  {ready && (
+                    <p>
+                      {name} ready. Your download link is valid for 10 minutes.
+                    </p>
+                  )}
+                </div>
+              </motion.section>
+            )}
+            <footer>
+              Only download content you own or have permission to use.
+            </footer>
+          </main>
+        </>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Drift
 
-A Vite and React app for downloading authorized public YouTube videos and Shorts as MP4 files with audio. Use only for media you own or have permission to download. Respect platform terms.
+A Vite and React app for downloading authorized public YouTube videos and Shorts as MP4 video or MP3 audio. Use only for media you own or have permission to download. Respect platform terms.
 
 ## Run locally
 
@@ -46,3 +46,11 @@ Quality selections expire after 15 minutes. Preparation reuses the fetched forma
 Paste a watch, Shorts, youtu.be, embed, or archived live video URL. Mobile, Music, privacy-enhanced embeds and Markdown links are supported. Drift downloads the full selected video from the beginning, ignoring timestamps, playlist context and sharing parameters. For a playlist-only URL, open a video first.
 
 After installing the dependencies above, run `npm run check-video -- "YOUR_VIDEO_URL"` on a network with YouTube access. Keep the quotes around links containing ampersands. This uses the app's API to download the entire lowest-resolution option and checks the MP4 container, audio and resolution with ffprobe. It removes the temporary files after the check.
+
+## MP3 and format pages
+
+Select MP3 Audio on the homepage or visit `/youtube-to-mp3/`. Choose 128, 192 or 320 kbps and prepare the audio. Drift prefers an audio-only stream and uses FFmpeg to encode the MP3. Bitrates are output settings. File sizes are estimates based on duration. Save the file before switching formats. Visit `/youtube-to-mp4/` to start in video mode.
+
+## Blog and indexing
+
+Edit the guides in `content/pages.js`. The Vite plugin serves the pages in development and writes static HTML for every route under `client/dist` during builds. Set the environment variable `SITE_URL` to the final public origin (including https) before running `npm run build` to include canonical links, sitemap.xml and robots.txt. Leave it unset for local builds. Public hosting still requires the server safeguards listed above.

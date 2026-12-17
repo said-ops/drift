@@ -16,8 +16,8 @@ export async function lookup(link, signal) {
   return (await post("video", { link }, signal)).json();
 }
 
-export async function prepare(key, height, signal, update) {
-  const response = await post("prepare", { key, height }, signal);
+export async function prepare(key, selection, signal, update) {
+  const response = await post("prepare", { key, ...selection }, signal);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   while (true) {
