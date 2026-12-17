@@ -1,6 +1,6 @@
 # Drift
 
-A Vite and React app for downloading authorized public YouTube videos and Shorts as MP4 video or MP3 audio. Use only for media you own or have permission to download. Respect platform terms.
+A Vite and React app for downloading authorized public YouTube videos and Shorts as MP4, WebM or MKV video and MP3, M4A, Opus or WAV audio. Use only for media you own or have permission to download. Respect platform terms.
 
 ## Run locally
 
@@ -39,7 +39,7 @@ Live requests need outbound YouTube access. Restricted videos and live broadcast
 - server/src contains the Express routes, yt-dlp process and format selection.
 - .agents/skills contains the Drift frontend and UI review skills.
 
-Quality selections expire after 15 minutes. Preparation reuses the fetched formats and shows estimated combined progress inside the action button. Click Download MP4 within 10 minutes of completion to save the file. An interrupted server can leave drift-* directories in the system temp folder. This is a local app. Before public hosting add access controls, resource quotas, rate limiting and scheduled cleanup.
+Quality selections expire after 15 minutes. Preparation reuses the fetched formats and shows estimated combined progress inside the action button. Click Download within 10 minutes of completion to save the file. An interrupted server can leave drift-* directories in the system temp folder. This is a local app. Before public hosting add access controls, resource quotas, rate limiting and scheduled cleanup.
 
 ## YouTube links and live verification
 
@@ -47,9 +47,11 @@ Paste a watch, Shorts, youtu.be, embed, or archived live video URL. Mobile, Musi
 
 After installing the dependencies above, run `npm run check-video -- "YOUR_VIDEO_URL"` on a network with YouTube access. Keep the quotes around links containing ampersands. This uses the app's API to download the entire lowest-resolution option and checks the MP4 container, audio and resolution with ffprobe. It removes the temporary files after the check.
 
-## MP3 and format pages
+## Download formats
 
-Select MP3 Audio on the homepage or visit `/youtube-to-mp3/`. Choose 128, 192 or 320 kbps and prepare the audio. Drift prefers an audio-only stream and uses FFmpeg to encode the MP3. Bitrates are output settings. File sizes are estimates based on duration. Save the file before switching formats. Visit `/youtube-to-mp4/` to start in video mode.
+Open Our Tools to jump to a format page, or use the format selector next to Video and Audio. MKV repackages MP4 tracks without re-encoding. WebM encodes VP9 and Opus and can take longer than the 10-minute processing timeout for large files. M4A and Opus use the available source audio or convert it as needed. WAV is uncompressed and needs more disk space.
+
+Select Audio and MP3 on the homepage or visit `/youtube-to-mp3/`. Choose 128, 192 or 320 kbps and prepare the audio. Drift prefers an audio-only stream and uses FFmpeg to encode the MP3. Bitrates are output settings. File sizes are estimates based on duration. Save the file before switching formats. Visit `/youtube-to-mp4/` to start in video mode.
 
 ## Blog and indexing
 

@@ -1,3 +1,4 @@
+import ToolsMenu from "./ToolsMenu";
 import { useState, useRef, useEffect } from "react";
 import { Moon, Sun, Menu, X } from "lucide-react";
 
@@ -16,7 +17,7 @@ export default function Navigation({ blog }) {
         close();
     }
     function escape(e) {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
         close();
         button.current.focus();
       }
@@ -54,13 +55,14 @@ export default function Navigation({ blog }) {
         id="navigation"
         aria-label="Main"
         className={open ? "expanded" : ""}
-        onClick={() => setOpen(false)}
+        onClick={(e) => {
+          if (e.target.closest("a")) setOpen(false);
+        }}
       >
         <a className="mobile-home" href="/">
           Home
         </a>
-        <a href="/youtube-to-mp4/">YouTube to MP4</a>
-        <a href="/youtube-to-mp3/">YouTube to MP3</a>
+        <ToolsMenu mobileOpen={open} />
         <a href="/blog/">Blog</a>
         {!blog && <a href="#guide">How it works</a>}
       </nav>

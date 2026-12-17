@@ -1018,3 +1018,111 @@ section,
     }
   }
 }
+.formats {
+  align-items: center;
+}
+.formats select {
+  padding: 6px 5px 6px 12px;
+  margin: 0 9px 0 5px;
+  border-left: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 82px;
+}
+.formats option {
+  background: var(--panel);
+  color: var(--ink);
+}
+.format-info {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 10px 0;
+}
+.tool-menu {
+  position: relative;
+}
+.tool-menu button {
+  gap: 5px;
+  min-height: 42px;
+}
+.tool-menu button svg {
+  transition: transform 0.2s;
+}
+.tool-menu button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+#tools-list:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  padding: 16px;
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 42px #180b0021;
+  border-radius: 18px;
+  min-width: 380px;
+  animation: tools-in 0.16s ease-out;
+}
+@keyframes tools-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+#tools-list strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#tools-list strong svg {
+  color: var(--accent);
+}
+#navigation #tools-list a {
+  display: block;
+  padding: 10px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+#tools-list a:is(:hover, :focus-visible) {
+  background: var(--tint);
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .tool-menu button {
+    width: 100%;
+    justify-content: space-between;
+    padding: 13px 15px;
+  }
+  #tools-list:not([hidden]) {
+    position: static;
+    transform: none;
+    min-width: 0;
+    grid-template-columns: 1fr;
+    box-shadow: none;
+    padding: 4px 10px;
+    gap: 4px;
+    background: var(--paper);
+  }
+}
+@media (max-width: 389px) {
+  .formats button {
+    padding: 10px 8px;
+    gap: 5px;
+  }
+  .formats select {
+    padding-left: 6px;
+    min-width: 70px;
+    margin: 0 4px;
+    font-size: 13px;
+  }
+}

@@ -6,7 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script>
       try {
-        document.documentElement.classList.toggle("dark", localStorage.theme === "dark");
+        document.documentElement.classList.toggle(
+          "dark",
+          localStorage.theme === "dark",
+        );
       } catch {}
     </script>
     <link rel="stylesheet" href="/src/styles/global.css" />
@@ -15,7 +18,7 @@
     </title>
     <meta
       name="description"
-      content="Save your YouTube videos and Shorts as MP4 video or MP3 audio. Choose a resolution or audio bitrate and download when ready."
+      content="Save YouTube videos and Shorts as MP4, WebM or MKV, or extract audio as MP3, M4A, Opus or WAV. Choose a format and download when ready."
     />
   </head>
   <body>
@@ -116,8 +119,7 @@
             </svg>
             <h3>Choose a quality</h3>
             <p>
-              Choose MP4 video or MP3 audio, pick the quality and prepare your
-              file.
+              Choose video or audio, pick a file format and prepare your file.
             </p>
           </div>
           <div>
@@ -184,7 +186,7 @@
         <details>
           <summary>How do I save just the audio?</summary>
           <p>
-            Choose MP3 Audio, fetch your video and pick a bitrate. Select
+            Choose Audio and MP3, fetch your video and pick a bitrate. Select
             Prepare MP3, then Download MP3 when encoding finishes.
           </p>
         </details>

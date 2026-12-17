@@ -1,3 +1,4 @@
+import { formatFromPath, videoFormats, audioFormats } from "./formats.js";
 import { useState, useRef, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -50,11 +51,9 @@ export default function App({ path }) {
   const [link, setLink] = useState("");
   const [video, show] = useState(null);
   const blog = path.startsWith("/blog");
-  const [format, setFormat] = useState(
-    path.startsWith("/youtube-to-mp3") ? "mp3" : "mp4",
-  );
+  const [format, setFormat] = useState(formatFromPath(path));
   const [bitrate, setBitrate] = useState(192);
-  const mp3 = format === "mp3";
+  const audio = audioFormats.includes(format);
   const name = format.toUpperCase();
   const [height, select] = useState(1080);
   const [error, fail] = useState("");
@@ -102,6 +101,11 @@ export default function App({ path }) {
         quality.current?.querySelector("input:checked")?.focus();
     }
   }, [video]);
+  function switchFormat(next) {
+    setFormat(next);
+    save("");
+    fail("");
+  }
   async function perform(fetching) {
     if (busy) return;
     if (fetching && !link.trim()) {
@@ -120,7 +124,7 @@ export default function App({ path }) {
         const info = await lookup(link.trim(), job.signal);
         if (job.signal.aborted) return;
         show(info);
-        if (!info.options.length) setFormat("mp3");
+        if (!info.options.length && !audio) setFormat("mp3");
         else if (!info.audioRates.length) setFormat("mp4");
         select(
           info.options.find((o) => o.height <= 1080)?.height ||
@@ -158,41 +162,39 @@ export default function App({ path }) {
           <main>
             <Headline path={path} format={format} />
             <p className="intro">
-              {mp3
-                ? "Save audio from YouTube videos and Shorts as MP3."
-                : "Download YouTube videos and Shorts in MP4."}
+              {audio
+                ? "Save audio from YouTube videos and Shorts as " + name + "."
+                : "Download YouTube videos and Shorts in " + name + "."}
             </p>
             <div className="formats" role="group" aria-label="Output format">
-              {["mp4", "mp3"].map((f) => (
-                <button
-                  key={f}
-                  aria-pressed={format === f}
-                  disabled={
-                    !!busy ||
-                    (!!video &&
-                      !(f === "mp3" ? video.audioRates : video.options).length)
-                  }
-                  onClick={() => {
-                    if (format !== f) {
-                      setFormat(f);
-                      save("");
-                      fail("");
-                    }
-                  }}
-                >
-                  {f === "mp3" ? (
-                    <>
-                      <Music2 size={17} />
-                      MP3 Audio
-                    </>
-                  ) : (
-                    <>
-                      <Film size={17} />
-                      MP4 Video
-                    </>
-                  )}
-                </button>
-              ))}
+              <button
+                aria-pressed={!audio}
+                disabled={!!busy || (!!video && !video.options.length)}
+                onClick={() => audio && switchFormat("mp4")}
+              >
+                <Film size={17} />
+                Video
+              </button>
+              <button
+                aria-pressed={audio}
+                disabled={!!busy || (!!video && !video.audioRates.length)}
+                onClick={() => !audio && switchFormat("mp3")}
+              >
+                <Music2 size={17} />
+                Audio
+              </button>
+              <select
+                aria-label="File format"
+                value={format}
+                disabled={!!busy}
+                onChange={(e) => switchFormat(e.target.value)}
+              >
+                {(audio ? audioFormats : videoFormats).map((f) => (
+                  <option key={f} value={f}>
+                    {f.toUpperCase()}
+                  </option>
+                ))}
+              </select>
             </div>
             <form
               onSubmit={(e) => {
@@ -293,66 +295,90 @@ export default function App({ path }) {
                   </div>
                 </div>
                 <fieldset disabled={!!busy}>
-                  <legend>{mp3 ? "Audio bitrate" : "Video quality"}</legend>
+                  <legend>
+                    {audio
+                      ? format === "mp3"
+                        ? "Audio bitrate"
+                        : "Audio format"
+                      : "Video quality"}
+                  </legend>
                   <span className="audio">
                     <Volume2 size={18} />{" "}
-                    {mp3 ? "MP3 · Audio only" : "MP4 · Audio included"}
+                    {name + (audio ? " · Audio only" : " · Audio included")}
                   </span>
                   <div
                     className="options"
                     onKeyDown={navigateQuality}
                     ref={quality}
                   >
-                    {mp3
-                      ? video.audioRates.map((rate) => (
-                          <label key={rate}>
-                            <input
-                              className="sr-only"
-                              type="radio"
-                              name="quality"
-                              checked={bitrate === rate}
-                              onChange={() => {
-                                setBitrate(rate);
-                                save("");
-                                fail("");
-                              }}
-                            />
-                            {rate} kbps
+                    {audio && format !== "mp3" ? (
+                      <p className="format-info">
+                        {
+                          {
+                            wav: "Uncompressed PCM audio. WAV files can be large.",
+                            opus: "Opus audio for compatible players.",
+                            m4a: "AAC audio in an M4A file.",
+                          }[format]
+                        }
+                      </p>
+                    ) : audio ? (
+                      video.audioRates.map((rate) => (
+                        <label key={rate}>
+                          <input
+                            className="sr-only"
+                            type="radio"
+                            name="quality"
+                            checked={bitrate === rate}
+                            onChange={() => {
+                              setBitrate(rate);
+                              save("");
+                              fail("");
+                            }}
+                          />
+                          {rate} kbps
+                          <span>
+                            {video.seconds
+                              ? "≈ " +
+                                ((video.seconds * rate) / 8000).toFixed(1) +
+                                " MB"
+                              : "MP3"}
+                          </span>
+                          {bitrate === rate && <Check size={18} />}
+                        </label>
+                      ))
+                    ) : (
+                      video.options.map((o) => (
+                        <label key={o.height}>
+                          <input
+                            className="sr-only"
+                            type="radio"
+                            name="quality"
+                            checked={height === o.height}
+                            onChange={() => {
+                              select(o.height);
+                              save("");
+                              fail("");
+                            }}
+                          />
+                          {o.height}p
+                          {format !== "webm" && o.bytes > 0 && (
                             <span>
-                              {video.seconds
-                                ? "≈ " +
-                                  ((video.seconds * rate) / 8000).toFixed(1) +
-                                  " MB"
-                                : "MP3"}
+                              {o.bytes < 1e6
+                                ? Math.round(o.bytes / 1000) + " KB"
+                                : "≈ " + (o.bytes / 1e6).toFixed(1) + " MB"}
                             </span>
-                            {bitrate === rate && <Check size={18} />}
-                          </label>
-                        ))
-                      : video.options.map((o) => (
-                          <label key={o.height}>
-                            <input
-                              className="sr-only"
-                              type="radio"
-                              name="quality"
-                              checked={height === o.height}
-                              onChange={() => {
-                                select(o.height);
-                                save("");
-                                fail("");
-                              }}
-                            />
-                            {o.height}p
-                            {o.bytes > 0 && (
-                              <span>
-                                {o.bytes < 1e6
-                                  ? Math.round(o.bytes / 1000) + " KB"
-                                  : "≈ " + (o.bytes / 1e6).toFixed(1) + " MB"}
-                              </span>
-                            )}
-                            {height === o.height && <Check size={18} />}
-                          </label>
-                        ))}
+                          )}
+                          {height === o.height && <Check size={18} />}
+                        </label>
+                      ))
+                    )}
                   </div>
+                  {format === "webm" && (
+                    <p className="format-info">
+                      WebM encoding can take longer, especially at higher
+                      resolutions.
+                    </p>
+                  )}
                 </fieldset>
                 {busy ? (
                   <div

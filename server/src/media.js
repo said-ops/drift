@@ -1,3 +1,4 @@
+import { videoFormats, audioFormats } from "../../client/src/formats.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -143,7 +144,9 @@ function task(handler) {
     } catch (e) {
       const error =
         e.code === "ENOENT" && e.syscall?.startsWith("spawn")
-          ? "Cannot start yt-dlp. Run npm run setup in the Drift folder and restart the server."
+          ? e.path === "ffmpeg"
+            ? "Cannot start FFmpeg. Run npm run setup."
+            : "Cannot start yt-dlp. Run npm run setup in the Drift folder and restart the server."
           : /ffmpeg.*(not found|not installed|unavailable)|merging.*ffmpeg/i.test(
                 e.message,
               )
@@ -204,6 +207,7 @@ media.post(
       });
     const key = randomUUID();
     sessions.set(key, {
+      duration: info.duration,
       audio,
       options,
       metadata: JSON.stringify({
@@ -233,7 +237,12 @@ media.post(
 );
 
 // Reserve the last few percent for muxing. Stage weights are estimates.
-export function trackProgress(selector, send, mp3 = false) {
+export function trackProgress(
+  selector,
+  send,
+  audioOnly = false,
+  format = audioOnly ? "mp3" : "mp4",
+) {
   const [, audio] = selector.split("+");
   let last = -1;
   return (line) => {
@@ -241,18 +250,20 @@ export function trackProgress(selector, send, mp3 = false) {
     if (!match) return;
     const sound = audio === match[1];
     const value = Math.min(100, Number(match[2]));
-    const percent = mp3
+    const rawPercent = audioOnly
       ? Math.floor(value * 0.85)
       : Math.floor(sound ? 88 + value * 0.1 : value * (audio ? 0.88 : 0.98));
+    const percent =
+      format === "webm" ? Math.floor(rawPercent * 0.6) : rawPercent;
     if (!Number.isFinite(percent) || percent <= last) return;
     last = percent;
     send({
-      stage: mp3
+      stage: audioOnly
         ? percent >= 85
-          ? "Encoding MP3"
+          ? "Encoding " + format.toUpperCase()
           : "Preparing audio"
         : percent >= 98
-          ? "Finalizing MP4"
+          ? "Finalizing " + format.toUpperCase()
           : sound
             ? "Adding audio"
             : "Preparing video",
@@ -261,32 +272,96 @@ export function trackProgress(selector, send, mp3 = false) {
   };
 }
 
+export function selectStream(item, format, height, bitrate) {
+  if (!item) return;
+  if (videoFormats.includes(format))
+    return item.options.find((o) => o.height === height);
+  if (!audioFormats.includes(format) || !item.audio) return;
+  if (format === "mp3" && !bitrates.includes(bitrate)) return;
+  return { selector: item.audio };
+}
+
+async function convertVideo(source, path, format, signal, send, duration) {
+  const webm = format === "webm";
+  const codecs = webm
+    ? [
+        "-c:v",
+        "libvpx-vp9",
+        "-deadline",
+        "realtime",
+        "-cpu-used",
+        "5",
+        "-row-mt",
+        "1",
+        "-threads",
+        "4",
+        "-crf",
+        "31",
+        "-b:v",
+        "0",
+        "-c:a",
+        "libopus",
+        "-b:a",
+        "128k",
+      ]
+    : ["-c", "copy"];
+  const stage = webm ? "Encoding WebM" : "Packaging MKV";
+  send({ stage, percent: webm ? 59 : 99 });
+  await run(
+    "ffmpeg",
+    [
+      "-nostdin",
+      "-loglevel",
+      "error",
+      "-progress",
+      "pipe:1",
+      "-i",
+      source,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a:0",
+      ...codecs,
+      path,
+    ],
+    signal,
+    (line) => {
+      const match = line.match(/^out_time_us=(\d+)$/);
+      if (webm && duration > 0 && match)
+        send({
+          stage,
+          percent: Math.min(
+            99,
+            59 + Math.floor((40 * Number(match[1])) / 1e6 / duration),
+          ),
+        });
+    },
+  );
+  await rm(source);
+}
+
 media.post(
   "/prepare",
   task(async ({ key, height, format = "mp4", bitrate }, res, signal) => {
     const item = sessions.get(key);
-    const mp3 = format === "mp3";
-    const choice =
-      mp3 && item?.audio && bitrates.includes(bitrate)
-        ? { selector: item.audio }
-        : format === "mp4"
-          ? item?.options.find((o) => o.height === height)
-          : null;
+    const audioOnly = audioFormats.includes(format);
+    const choice = selectStream(item, format, height, bitrate);
     if (!choice)
       return res.status(400).json({
         error: "Fetch the video again to refresh the available qualities.",
       });
     const dir = await mkdtemp(join(tmpdir(), "drift-"));
-    const path = join(dir, mp3 ? "audio.mp3" : "video.mp4");
+    const path = join(dir, (audioOnly ? "audio." : "video.") + format);
+    const source = join(dir, "video.mp4");
     const clean = () =>
       rm(dir, { recursive: true, force: true }).catch(() => {});
     try {
       res.type("application/x-ndjson");
       const send = (data) => res.write(JSON.stringify(data) + "\n");
-      send({ stage: mp3 ? "Preparing MP3" : "Preparing MP4" });
+      send({ stage: "Preparing " + format.toUpperCase() });
       const metadata = join(dir, "source.json");
       await writeFile(metadata, item.metadata, { mode: 0o600 });
-      const report = trackProgress(choice.selector, send, mp3);
+      const report = trackProgress(choice.selector, send, audioOnly, format);
       await run(
         resolveDownloader(),
         [
@@ -295,19 +370,18 @@ media.post(
           "--progress-template",
           "download:%(info.format_id)s %(progress._percent_str)s",
           "--no-simulate",
-          ...(mp3
+          ...(audioOnly
             ? [
                 "--extract-audio",
                 "--audio-format",
-                "mp3",
-                "--audio-quality",
-                bitrate + "K",
+                format,
+                ...(format === "mp3" ? ["--audio-quality", bitrate + "K"] : []),
               ]
             : ["--merge-output-format", "mp4"]),
           "-f",
           choice.selector,
           "-o",
-          mp3 ? join(dir, "audio.%(ext)s") : path,
+          audioOnly ? join(dir, "audio.%(ext)s") : source,
           "--concurrent-fragments",
           "4",
           "--load-info-json",
@@ -317,6 +391,8 @@ media.post(
         report,
       );
       await rm(metadata);
+      if (!audioOnly && format !== "mp4")
+        await convertVideo(source, path, format, signal, send, item.duration);
       await stat(path);
       signal.throwIfAborted();
       const id = randomUUID();

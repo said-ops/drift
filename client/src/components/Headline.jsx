@@ -1,9 +1,10 @@
+import { audioFormats } from "../formats.js";
 // Reserve the whole title from the first frame so wrapping stays stable.
 export default function Headline({ format, path }) {
   const dedicated = path.startsWith("/youtube-to-");
   const prefix = dedicated
     ? "YouTube to "
-    : format === "mp3"
+    : audioFormats.includes(format)
       ? "Save audio in a "
       : "Save videos in a ";
   const accent = dedicated ? format.toUpperCase() : "snap.";

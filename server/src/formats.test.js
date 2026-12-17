@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { audioSource, trackProgress } from "./media.js";
+import { audioSource, trackProgress, selectStream } from "./media.js";
 import { pages, render } from "../../content/pages.js";
 
 test("audio extraction prefers separate audio and skips protected tracks", () => {
@@ -63,4 +63,33 @@ test("all pages request styles and restore the theme before the body", () => {
     );
     assert.match(head, /localStorage\.theme/);
   }
+});
+
+import {
+  audioFormats,
+  videoFormats,
+  formatFromPath,
+} from "../../client/src/formats.js";
+test("each tool opens its matching page and selects the right streams", () => {
+  const session = {
+    options: [{ height: 720, selector: "136+140" }],
+    audio: "140",
+  };
+  for (const format of [...audioFormats, ...videoFormats]) {
+    const path = "/youtube-to-" + format + "/";
+    assert.ok(pages[path]);
+    assert.equal(formatFromPath(path), format);
+    assert.equal(
+      selectStream(session, format, 720, 192).selector,
+      audioFormats.includes(format) ? "140" : "136+140",
+    );
+  }
+  assert.equal(selectStream(session, "other", 720, 192), undefined);
+  assert.equal(selectStream(session, "mp3", 720, 50), undefined);
+  assert.equal(selectStream(session, "webm", 480), undefined);
+});
+test("WebM reserves progress for encoding", () => {
+  const events = [];
+  trackProgress("136+140", (e) => events.push(e), false, "webm")("140 100%");
+  assert.ok(events[0].percent < 59);
 });
