@@ -24,3 +24,9 @@ The bundled original sample works without YouTube or Python. Clear the input to 
 - .agents/skills contains the Drift frontend and UI review skills.
 
 Quality selections expire after 15 minutes. Preparation streams per-track progress, then provides a temporary file URL for 10 minutes. An interrupted server can leave drift-* directories in the system temp folder. This is a local app. Before public hosting add access controls, resource quotas, rate limiting and scheduled cleanup.
+
+## YouTube links and live verification
+
+Paste a watch, Shorts, youtu.be, embed, or archived live video URL. Mobile, Music, privacy-enhanced embeds and Markdown links are supported. Drift downloads the full selected video from the beginning, ignoring timestamps, playlist context and sharing parameters. For a playlist-only URL, open a video first.
+
+After installing the dependencies above, run `npm run check-video -- "YOUR_VIDEO_URL"` on a network with YouTube access. Keep the quotes around links containing ampersands. This uses the app's API to download the entire lowest-resolution option and checks the MP4 container, audio and resolution with ffprobe. It removes the temporary files after the check.

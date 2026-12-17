@@ -25,26 +25,61 @@ const sessions = new Map(),
   files = new Map();
 let busy = 0;
 
+const hosts = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "gaming.youtube.com",
+]);
+const idPattern = /^[A-Za-z0-9_-]{11}$/;
+
 export function parseLink(value) {
+  if (typeof value !== "string") return;
+  let text = value.trim();
+  const markdown = text.match(/^\[[^\]]*\]\((https?:\/\/[^\s]+)\)$/i);
+  if (markdown) text = markdown[1];
+  if (/^<https?:\/\/[^>]+>$/i.test(text)) text = text.slice(1, -1);
+  if (text.startsWith("//")) text = "https:" + text;
+  if (!/^https?:\/\//i.test(text)) text = "https://" + text;
   try {
-    const u = new URL(/^https?:\/\//i.test(value) ? value : "https://" + value);
-    const short = u.pathname.startsWith("/shorts/");
-    let id;
-    if (u.hostname === "youtu.be") id = u.pathname.slice(1).replace(/\/$/, "");
-    else if (
-      [
-        "youtube.com",
-        "www.youtube.com",
-        "m.youtube.com",
-        "music.youtube.com",
-      ].includes(u.hostname)
-    ) {
-      if (u.pathname === "/watch") id = u.searchParams.get("v");
-      else id = u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)\/?$/)?.[1];
+    let u = new URL(text.replaceAll("&amp;", "&"));
+    if (hosts.has(u.hostname) && u.pathname === "/attribution_link") {
+      const target = u.searchParams.get("u");
+      if (!target) return;
+      u = new URL(target, u);
     }
-    if (id && /^[\w-]{11}$/.test(id))
+    if (
+      !["http:", "https:"].includes(u.protocol) ||
+      u.username ||
+      u.password ||
+      u.port
+    )
+      return;
+    const path = decodeURIComponent(u.pathname).replace(/\/$/, "");
+    let id,
+      short = false;
+    if (["youtu.be", "www.youtu.be"].includes(u.hostname)) id = path.slice(1);
+    else if (
+      ["youtube-nocookie.com", "www.youtube-nocookie.com"].includes(u.hostname)
+    )
+      id = path.match(/^\/embed\/([^/]+)$/)?.[1];
+    else if (hosts.has(u.hostname)) {
+      if (path === "/watch") {
+        const ids = new Set(u.searchParams.getAll("v"));
+        if (ids.size !== 1) return;
+        id = u.searchParams.get("v");
+      } else {
+        short = path.startsWith("/shorts/");
+        id = path.match(/^\/(?:shorts|embed|live|v|e|watch)\/([^/]+)$/)?.[1];
+      }
+    }
+    // Never forward a supplied host, playlist, timestamp or tracking parameter.
+    if (id && idPattern.test(id))
       return { url: "https://www.youtube.com/watch?v=" + id, short };
-  } catch {}
+  } catch {
+    return;
+  }
 }
 
 export function choices(formats) {
@@ -108,9 +143,13 @@ function task(handler) {
       const error =
         e.code === "ENOENT"
           ? "The server needs yt-dlp and FFmpeg installed."
-          : /sign in|bot|403/i.test(e.message)
-            ? "The server could not access YouTube. Try another public video or the sample."
-            : "Could not process this video. Check availability and try again.";
+          : /Tunnel connection failed|Unable to connect to proxy/i.test(
+                e.message,
+              )
+            ? "This server’s network blocked YouTube. Run Drift on a network with YouTube access."
+            : /sign in|bot|403/i.test(e.message)
+              ? "The server could not access YouTube. Try another public video or the sample."
+              : "Could not process this video. Check availability and try again.";
       if (!res.headersSent) res.status(502).json({ error });
       else res.end(JSON.stringify({ error }) + "\n");
     } finally {
@@ -126,7 +165,10 @@ media.post(
     if (!parsed)
       return res
         .status(400)
-        .json({ error: "Paste a valid YouTube video or Shorts link." });
+        .json({
+          error:
+            "Paste a YouTube video or Shorts link. For a playlist, open the specific video first.",
+        });
     let raw;
     await run(
       binary,
@@ -135,13 +177,13 @@ media.post(
       (line) => (raw = line),
     );
     const info = JSON.parse(raw);
+    if (info.id !== parsed.url.split("=")[1])
+      throw new Error("Unexpected video");
     const options = choices(info.formats || []);
     if (info.is_live || !options.length)
-      return res
-        .status(422)
-        .json({
-          error: "No downloadable MP4 qualities with audio were found.",
-        });
+      return res.status(422).json({
+        error: "No downloadable MP4 qualities with audio were found.",
+      });
     const key = randomUUID();
     sessions.set(key, { url: parsed.url, options });
     setTimeout(() => sessions.delete(key), 900000).unref();
@@ -163,11 +205,9 @@ media.post(
     const item = sessions.get(key);
     const choice = item?.options.find((o) => o.height === height);
     if (!choice)
-      return res
-        .status(400)
-        .json({
-          error: "Fetch the video again to refresh the available qualities.",
-        });
+      return res.status(400).json({
+        error: "Fetch the video again to refresh the available qualities.",
+      });
     const dir = await mkdtemp(join(tmpdir(), "drift-"));
     const path = join(dir, "video.mp4");
     const clean = () =>

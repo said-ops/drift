@@ -46,3 +46,40 @@ test("lists portrait resolution with separate audio and skips protected streams"
     [{ height: 720, selector: "136+140", bytes: 100 }],
   );
 });
+
+const videoId = "BaW_jenozKc";
+const canonical = "https://www.youtube.com/watch?v=" + videoId;
+for (const link of [
+  canonical + "&list=PL123&index=3&t=72s&si=abc",
+  "https://youtube.com/watch?list=RD123&t=1m5s&v=" + videoId + "#t=8",
+  " https://music.youtube.com/watch?list=123&amp;v=" + videoId + " ",
+  "m.youtube.com/watch/?v=" + videoId + "&start=30&end=50",
+  "//youtu.be/" + videoId + "?si=asdf&t=90",
+  "https://www.youtube-nocookie.com/embed/" + videoId + "?start=9",
+  "youtube.com/attribution_link?u=" +
+    encodeURIComponent("/watch?v=" + videoId + "&list=PL1"),
+  "[video](" + canonical + ")",
+  "<" + canonical + ">",
+  ...["shorts", "live", "embed", "v", "e", "watch"].map(
+    (kind) => "youtube.com/" + kind + "/" + videoId + "/?list=example&t=20",
+  ),
+])
+  test("selects just the full video from " + link, () =>
+    assert.deepEqual(parseLink(link), {
+      url: canonical,
+      short: link.includes("/shorts/"),
+    }),
+  );
+test("rejects ambiguous links and malformed input", () => {
+  for (const bad of [
+    null,
+    {},
+    [canonical],
+    canonical + "&v=abcdef12345",
+    "https://youtube.com@other.example/watch?v=" + videoId,
+    "youtube.com/shorts/%",
+    "youtube.com/attribution_link?u=https://example.org/watch?v=" + videoId,
+    "youtube.com/watch?list=" + videoId,
+  ])
+    assert.equal(parseLink(bad), undefined);
+});
