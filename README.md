@@ -4,6 +4,20 @@ A Vite and React app for downloading authorized public YouTube videos and Shorts
 
 ## Run locally
 
+### Windows x64
+
+Use Node 24 x64. Stop any running Drift server, then run these commands in the repository folder.
+
+```powershell
+npm ci --include=optional
+npm run setup
+npm run dev
+```
+
+Setup downloads the official standalone yt-dlp executable, checks its SHA-256 against the release manifest and saves it under .tools. Run setup again to update yt-dlp. npm supplies FFmpeg and ffprobe on Windows x64. Other Windows architectures require FFmpeg and ffprobe on PATH. Setup prints a version for each working tool. No Python activation is needed.
+
+### macOS and Linux
+
 Use Node 24, npm, Python 3.11+ with venv, and FFmpeg with ffprobe on PATH. From the repository root on macOS or Linux run
 
 ```sh
@@ -13,7 +27,9 @@ python3 -m venv .venv
 npm run dev
 ```
 
-On Windows install yt-dlp with its default extras on PATH or activate the virtual environment before running npm. Open the Vite URL. Express listens on 127.0.0.1 port 3000. For a production build run `npm run build` then `npm start` and visit http://127.0.0.1:3000. Run `npm test` for server tests.
+### Running Drift
+
+Open the Vite URL. Express listens on 127.0.0.1 port 3000. For a production build run `npm run build` then `npm start` and visit http://127.0.0.1:3000. Run `npm test` for server tests.
 
 The bundled original sample works without YouTube or Python. Clear the input to restore it. Live requests need outbound YouTube access. Restricted videos and live broadcasts are unsupported. Update yt-dlp if extraction stops working.
 

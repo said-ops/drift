@@ -1,14 +1,13 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { resolveDownloader, mediaEnv } from "./tools.js";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
 export const media = Router();
-const binary = existsSync(".venv/bin/yt-dlp") ? ".venv/bin/yt-dlp" : "yt-dlp";
 const base = [
   "--ignore-config",
   "--no-playlist",
@@ -112,6 +111,8 @@ export function choices(formats) {
 function run(command, args, signal, onLine) {
   return new Promise((resolve, reject) => {
     const p = spawn(command, args, {
+      env: mediaEnv(),
+      windowsHide: true,
       signal,
       timeout: 600000,
       stdio: ["ignore", "pipe", "pipe"],
@@ -141,15 +142,19 @@ function task(handler) {
       await handler(req.body || {}, res, abort.signal);
     } catch (e) {
       const error =
-        e.code === "ENOENT"
-          ? "The server needs yt-dlp and FFmpeg installed."
-          : /Tunnel connection failed|Unable to connect to proxy/i.test(
+        e.code === "ENOENT" && e.syscall?.startsWith("spawn")
+          ? "Cannot start yt-dlp. Run npm run setup in the Drift folder and restart the server."
+          : /ffmpeg.*(not found|not installed|unavailable)|merging.*ffmpeg/i.test(
                 e.message,
               )
-            ? "This server’s network blocked YouTube. Run Drift on a network with YouTube access."
-            : /sign in|bot|403/i.test(e.message)
-              ? "The server could not access YouTube. Try another public video or the sample."
-              : "Could not process this video. Check availability and try again.";
+            ? "FFmpeg is missing. Run npm run setup in the Drift folder."
+            : /Tunnel connection failed|Unable to connect to proxy/i.test(
+                  e.message,
+                )
+              ? "This server’s network blocked YouTube. Run Drift on a network with YouTube access."
+              : /sign in|bot|403/i.test(e.message)
+                ? "The server could not access YouTube. Try another public video or the sample."
+                : "Could not process this video. Check availability and try again.";
       if (!res.headersSent) res.status(502).json({ error });
       else res.end(JSON.stringify({ error }) + "\n");
     } finally {
@@ -163,15 +168,13 @@ media.post(
   task(async ({ link }, res, signal) => {
     const parsed = parseLink(link);
     if (!parsed)
-      return res
-        .status(400)
-        .json({
-          error:
-            "Paste a YouTube video or Shorts link. For a playlist, open the specific video first.",
-        });
+      return res.status(400).json({
+        error:
+          "Paste a YouTube video or Shorts link. For a playlist, open the specific video first.",
+      });
     let raw;
     await run(
-      binary,
+      resolveDownloader(),
       [...base, "--dump-single-json", parsed.url],
       signal,
       (line) => (raw = line),
@@ -217,7 +220,7 @@ media.post(
       const send = (data) => res.write(JSON.stringify(data) + "\n");
       send({ stage: "Preparing MP4" });
       await run(
-        binary,
+        resolveDownloader(),
         [
           ...base,
           "--newline",

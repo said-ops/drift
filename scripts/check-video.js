@@ -1,3 +1,4 @@
+import { mediaEnv } from "../server/src/tools.js";
 import { app } from "../server/src/app.js";
 import { once } from "node:events";
 import { execFileSync } from "node:child_process";
@@ -39,15 +40,11 @@ try {
   const path = join(dir, "check.mp4");
   await pipeline(file.body, createWriteStream(path));
   const { streams, format } = JSON.parse(
-    execFileSync("ffprobe", [
-      "-v",
-      "error",
-      "-show_streams",
-      "-show_format",
-      "-of",
-      "json",
-      path,
-    ]),
+    execFileSync(
+      "ffprobe",
+      ["-v", "error", "-show_streams", "-show_format", "-of", "json", path],
+      { env: mediaEnv() },
+    ),
   );
   assert(format.format_name.split(",").includes("mp4"));
   assert(streams.some((s) => s.codec_type === "audio"));
