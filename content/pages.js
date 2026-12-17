@@ -1,5 +1,97 @@
 const posts = [
   {
+    slug: "instagram-reels-to-mp4",
+    category: "Instagram",
+    title: "How to download Instagram Reels as MP4 on your phone",
+    intro:
+      "Save a public Instagram Reel as an MP4, find the file on iPhone or Android and check that the video plays with sound.",
+    platform: "Instagram",
+    body: `<h2>Copy a link to one Reel</h2>
+    <p>Open a Reel you own or have permission to save. Tap Share, then Copy link. A link to the creator’s Reels tab opens a collection, so check that you can see the individual clip playing before you copy.</p>
+    <h2>Choose the right size for your screen</h2>
+    <p>Paste the link into Drift and select Fetch video. Check the thumbnail and creator, then choose Video and MP4. For a full-screen portrait clip, 720p often means 720 pixels across and 1280 down. Choose a higher available resolution if you need to read small subtitles. See <a href="/blog/shorts-resolution/">how vertical resolution works</a> for examples.</p>
+    <p>Tap Prepare MP4. When the button changes to Download MP4, tap it to save the file. If the preview says Silent video, the available clip has no audio track. Changing the resolution won’t add a soundtrack.</p>
+    <h2>Where did the Reel go?</h2>
+    <p>In Safari, open Downloads from the page menu and tap the magnifying glass beside the file to locate it in Files. To add a compatible clip to Photos, open the file and choose Share, then Save Video. In Chrome on Android, open the three-dot menu and select Downloads. Look for the title shown in Drift.</p>`,
+  },
+  {
+    slug: "tiktok-to-mp3",
+    category: "TikTok",
+    title: "How to save TikTok audio as an MP3",
+    intro:
+      "Turn a TikTok video into an MP3 for offline listening. Learn what happens to voiceovers, background music and sound effects.",
+    platform: "TikTok",
+    body: `<h2>Start with the video page</h2>
+    <p>Suppose you posted a guitar lesson and want to listen to the exercise during practice. Open your video, tap Share and copy its link. The spinning record opens a sound page that can list many other clips. Drift needs the specific video where you demonstrated the exercise.</p>
+    <h2>Choose Audio and MP3</h2>
+    <p>Paste the video link into Drift and select Fetch video. Check the title and duration. Choose Audio, select MP3 and try 192 kbps for a mix of speech and music. A 90-second clip at that rate takes roughly 2.2 MB. For a longer talk, compare the <a href="/blog/mp3-bitrate/">file sizes at each MP3 bitrate</a>.</p>
+    <p>Choose Prepare MP3, then Download MP3 when the file is ready. Play the busiest part of the lesson to check whether you can hear each note.</p>
+    <h2>Can I save just the background music?</h2>
+    <p>The exported audio contains the mix from the clip. If you spoke over the guitar, both will be audible. For an instrumental practice track, export the guitar track from your original editing project. A higher MP3 bitrate cannot separate two sounds that were mixed together.</p>`,
+  },
+  {
+    slug: "youtube-playlist-timestamp-links",
+    category: "YouTube",
+    title: "How to download one YouTube video from a playlist",
+    intro:
+      "Find the video ID in a YouTube playlist link, keep the right episode and see what happens when the URL includes a start time.",
+    format: "mp4",
+    body: `<h2>Open the episode you want</h2>
+    <p>On the playlist page, start playing the individual video you have permission to save. Use Share and Copy link on the player. If you copy the playlist heading instead, you may get a collection URL with no video selected.</p>
+    <h2>Which part of the URL matters?</h2>
+    <p>Consider a watch link ending in <code>?v=kigP5YBeRBc&amp;list=PLexample&amp;index=3&amp;t=90s</code>. The value after <strong>v=</strong> identifies the video. The list and index describe its place in the queue. Drift can read the full link, so you can leave those extra fields in place.</p>
+    <p>Paste the link and select Fetch video. Compare the title and duration with the episode before choosing a quality. If the playlist advanced while you were copying, go back to the episode and copy its own Share link.</p>
+    <h2>Does the download start at 90 seconds?</h2>
+    <p>The timestamp tells YouTube where to begin playback. Drift prepares the full video. To keep a short excerpt, open the saved MP4 in your editor, set the start to 1 minute 30 seconds and trim the end. If you only need the narration, compare <a href="/blog/mp3-vs-mp4/">MP3 and MP4</a> before preparing the file.</p>`,
+  },
+  {
+    slug: "instagram-carousel-video",
+    category: "Instagram",
+    title: "How to download one video from an Instagram carousel",
+    intro:
+      "Use Instagram’s img_index link parameter to select a video slide in a carousel that mixes photos and clips.",
+    platform: "Instagram",
+    body: `<h2>Count slides from the first photo</h2>
+    <p>Imagine your event recap contains a cover photo, a speech, a group picture and a dance clip. The dance clip is slide four, even though it’s only the second video. Instagram links can store that position in a field called <code>img_index</code>.</p>
+    <h2>Check the copied address</h2>
+    <p>Open the post in a browser, swipe to the dance clip and copy the address. Look for <code>img_index=4</code>. Some share menus copy the same address for every slide. On a full Instagram post URL ending in a slash, you can append <code>?img_index=4</code>. If there’s already a question mark, append <code>&amp;img_index=4</code> instead. Replace an existing index if one is present.</p>
+    <h2>Verify the clip before saving</h2>
+    <p>Paste the link into Drift and check the preview and duration. A photo slide has no video stream to export. If Instagram only exposes part of the carousel and the preview doesn’t match, use the original clip from your camera roll or request it from the creator.</p>
+    <p>For a standalone Reel, skip the index and follow the <a href="/blog/instagram-reels-to-mp4/">mobile MP4 guide</a>.</p>`,
+  },
+  {
+    slug: "tiktok-link-not-working",
+    category: "TikTok",
+    title: "Why won’t my TikTok link download?",
+    intro:
+      "Fix a TikTok short link that opens the app, points to a profile or fails to load a video preview in Drift.",
+    platform: "TikTok",
+    body: `<h2>Check where the short link opens</h2>
+    <p>TikTok often shares addresses that start with vm.tiktok.com, vt.tiktok.com or tiktok.com/t/. Drift accepts these links. If one fails, open it in a browser. When the video appears, copy the full address with the creator’s handle and a numeric video ID after <code>/video/</code>.</p>
+    <h2>Remove the second link</h2>
+    <p>A message from a friend might include the creator’s profile and a clip in the same sentence. Paste only the video address so Drift can identify one post. A profile, a sound page and a photo slideshow each need different handling and cannot be used as a video link here.</p>
+    <h2>Does the video play when signed out?</h2>
+    <p>Open the address in a private browser window. If the creator removed the post or limited its audience, ask them for a copy. Even a publicly playable post can temporarily fail if TikTok limits requests from the download server. Try again later.</p>
+    <h2>What if the preview already loaded?</h2>
+    <p>If the prepared file expired, prepare it again and press Download within ten minutes. If you only need a voice recording, you can also <a href="/blog/tiktok-to-mp3/">save the clip’s audio as MP3</a>.</p>`,
+  },
+  {
+    slug: "mp4-vs-webm-vs-mkv",
+    category: "Video",
+    title: "MP4 vs WebM vs MKV — which video format should you save?",
+    intro:
+      "Choose a video format for phone playback, browser publishing or desktop viewing and learn why the same resolution can produce different file sizes.",
+    format: "mp4",
+    body: `<h2>For a phone or a shared folder, try MP4 first</h2>
+    <p>If you’re sending a family recording to several people, an MP4 containing H.264 video and AAC audio plays on a wide range of devices. Test a short clip on the oldest device you expect to use. An MP4 filename alone doesn’t tell you which codecs are inside.</p>
+    <h2>For a website, test WebM in your target browsers</h2>
+    <p>WebM can pair VP9 video with Opus audio. For a looping product demo, compare an MP4 and a WebM at the same dimensions. Check loading time on a mobile connection and inspect fine text during motion. If your visitors use a wide range of devices, offer an MP4 fallback.</p>
+    <h2>For desktop playback, consider MKV</h2>
+    <p>Matroska can hold several audio tracks and subtitles. A player such as VLC can open many combinations. Saving a clip as MKV won’t create subtitles or language tracks that were missing from the download.</p>
+    <h2>Which file will be smallest?</h2>
+    <p>Duration and average bitrate give a better estimate than the extension. At a combined 4 megabits per second, a two-minute clip takes about 60 MB. Halving the bitrate brings that to about 30 MB. For a lecture where the slides don’t matter, <a href="/blog/mp3-vs-mp4/">keeping only the audio</a> can save much more space.</p>`,
+  },
+  {
     slug: "mp3-bitrate",
     category: "Audio",
     title: "128, 192 or 320 kbps? Choosing an MP3 bitrate",
@@ -104,15 +196,16 @@ const tools = {
     "Available streams depend on the original upload and YouTube’s processing. Drift lists compatible MP4 options with audio. A separate audio track can take a little longer to combine with the picture.",
   ],
 };
-const cards = posts
-  .map(
-    (p) =>
-      `<a class="story" href="/blog/${p.slug}/"><span>${p.category} ↗</span><h3>${p.title}</h3></a>`,
-  )
-  .join("");
+const cards = (items) =>
+  items
+    .map(
+      (p) =>
+        `<a class="story" href="/blog/${p.slug}/"><span>${p.category} ↗</span><h3>${p.title}</h3></a>`,
+    )
+    .join("");
 const links =
   '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/instagram-downloader/">Instagram Downloader</a><a href="/blog/">Blog</a></nav>';
-const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards}</div></div>`;
+const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards(posts.slice(0, 3))}</div></div>`;
 const blog = "/blog/";
 export const pages = {
   "/instagram-downloader/": [
@@ -140,8 +233,8 @@ export const pages = {
 
   [blog]: [
     "Drift blog — Audio and video guides",
-    "Learn how to choose MP3 bitrates, compare MP4 resolutions and save vertical Shorts for offline playback.",
-    `<div class="reading"><h1>The Drift <em>blog.</em></h1><p>Practical guides to video, sound and file sizes.</p></div><div class="stories">${cards}</div>`,
+    "Learn to save Instagram Reels, troubleshoot TikTok links, select one YouTube video and choose audio and video formats.",
+    `<div class="reading"><h1>The Drift <em>blog.</em></h1><p>Practical guides to video, sound and file sizes.</p></div><div class="stories">${cards(posts)}</div>`,
   ],
 };
 for (const [
@@ -158,7 +251,7 @@ for (const p of posts) {
   pages[blog + p.slug + "/"] = [
     p.title + " | Drift",
     p.intro,
-    `<div class="reading"><a href="/blog/">← Drift blog</a><h1>${p.title}</h1><p class="lead">${p.intro}</p>${p.body}<a class="cta" href="/youtube-to-${p.format}/">Open the ${p.format.toUpperCase()} downloader →</a></div>`,
+    `<div class="reading"><a href="/blog/">← Drift blog</a><h1>${p.title}</h1><p class="lead">${p.intro}</p>${p.body}<a class="cta" href="${p.platform ? "/" + p.platform.toLowerCase() + "-downloader/" : "/youtube-to-" + p.format + "/"}">Open the ${p.platform || p.format.toUpperCase()} downloader →</a></div>`,
   ];
 }
 export function render(html, path) {
@@ -175,5 +268,18 @@ export function render(html, path) {
         '<article class="learn">' + page[2] + "</article>",
       );
   } else html = html.replace("</article>", more + "</article>");
+  if (path.startsWith(blog) && path !== blog && page) {
+    const data = {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: page[0].replace(/ \| Drift$/, ""),
+      description: page[1],
+      inLanguage: "en",
+    };
+    html = html.replace(
+      "</head>",
+      `<script type="application/ld+json">${JSON.stringify(data)}</script></head>`,
+    );
+  }
   return html.replace("</body>", links + "</body>");
 }
