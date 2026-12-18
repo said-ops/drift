@@ -518,64 +518,67 @@
   background: #211e1c;
   border-radius: 18px;
   color: #fff9f3;
-  gap: 6px;
   --muted: #d6ccc5;
 }
-.sound-cut .cut-head {
-  margin-bottom: 4px;
-}
-.sound-cut .markers {
-  position: relative;
-  height: 32px;
-}
-.sound-cut .markers label {
-  display: flex;
-  align-items: center;
-  position: absolute;
-  width: 102px;
-  gap: 2px;
-  background: var(--handle, #ff6529);
-  color: #24130c;
-  padding: 0 7px;
-  height: 32px;
-  border-radius: 7px 7px 0 0;
-  font-size: 12px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.markers input {
-  width: 0;
-  height: 28px;
-  text-align: right;
-  font-size: 13px;
-  appearance: textfield;
-  color: inherit;
-  font-weight: 750;
-}
-.markers input::-webkit-inner-spin-button {
-  appearance: none;
-}
+/* One range selector for both trimmers: a slim rail, 20px grips with
+   20px of extra touch area outside them, and stamps under the handles.
+   Only the strip differs, filmstrip for video and waveform for audio. */
 .sound-cut .rail {
-  margin: -6px 21px 0;
-  background: #181513;
-  border-radius: 0;
+  height: clamp(52px, 15vw, 76px);
+  margin: 0 21px;
+  background: #111422;
+  border-radius: 8px;
+}
+.sound-cut .rail .kept {
+  border-width: 2px;
+  border-color: var(--accent);
 }
 .sound-cut .rail input[type="range"] {
-  width: calc(100% + 21px);
-  left: -21px;
+  width: calc(100% + 40px);
+  left: -40px;
 }
 .sound-cut .rail input[type="range"]:last-child {
   left: 0;
 }
+.sound-cut .rail input[type="range"]:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 3px var(--accent));
+}
 .sound-cut .rail input[type="range"]::-webkit-slider-thumb {
-  background-color: var(--handle, #ff6529);
-  border-radius: 0 0 6px 6px;
+  box-sizing: border-box;
+  width: 40px;
+  height: clamp(52px, 15vw, 76px);
+  border: 0 solid transparent;
+  border-left-width: 20px;
+  border-radius: 30px 0 0 30px / 10px 0 0 10px;
+  background:
+    linear-gradient(white, white) 40% center/2px 16px no-repeat,
+    linear-gradient(white, white) 65% center/2px 16px no-repeat,
+    var(--accent);
+  background-clip: padding-box;
+  box-shadow: none;
 }
-.sound-cut .ruler {
-  margin: 0 21px;
+.sound-cut .rail input[type="range"]:last-child::-webkit-slider-thumb {
+  border-width: 0 20px 0 0;
+  border-radius: 0 30px 30px 0 / 0 10px 10px 0;
 }
-.sound-cut .kept {
-  border-color: var(--handle, #ff6529);
+.sound-cut .rail input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 40px;
+  height: clamp(52px, 15vw, 76px);
+  border: 0 solid transparent;
+  border-left-width: 20px;
+  border-radius: 30px 0 0 30px / 10px 0 0 10px;
+  background:
+    linear-gradient(white, white) 40% center/2px 16px no-repeat,
+    linear-gradient(white, white) 65% center/2px 16px no-repeat,
+    var(--accent);
+  background-clip: padding-box;
+  box-shadow: none;
+}
+.sound-cut .rail input[type="range"]:last-child::-moz-range-thumb {
+  border-width: 0 20px 0 0;
+  border-radius: 0 30px 30px 0 / 0 10px 10px 0;
 }
 .audio-bar {
   display: flex;
@@ -657,10 +660,6 @@
 .desk[data-pointer] .sound-desk :focus-visible {
   outline: none;
 }
-.sound-desk .markers input:focus-visible {
-  outline-color: #211e1c;
-  outline-offset: -3px;
-}
 
 html:not(.dark) .editor {
   --handle: #4844d9;
@@ -681,7 +680,7 @@ html:not(.dark) .audio-bar span {
 html:not(.dark) .audio-bar b {
   color: var(--ink);
 }
-html:not(.dark) :is(.audio-bar .listen, .sound-cut .markers label) {
+html:not(.dark) .audio-bar .listen {
   color: white;
 }
 html:not(.dark) .editor .rail {
@@ -690,14 +689,7 @@ html:not(.dark) .editor .rail {
 html:not(.dark) .sound-cut .rail canvas.waveform {
   filter: hue-rotate(226deg) brightness(0.69);
 }
-html:not(.dark) .sound-cut .markers input:focus-visible {
-  outline-color: white;
-}
-.editor .markers input {
-  font-size: 12px;
-  letter-spacing: -0.02em;
-}
-.editor .markers input[aria-invalid="true"] {
+.editor .time-entries input[aria-invalid="true"] {
   text-decoration: underline wavy;
 }
 
@@ -753,69 +745,6 @@ html:not(.dark) .sound-cut .markers input:focus-visible {
 }
 .video-desk .cut-head button {
   min-height: 36px;
-}
-.video-desk .timeline .rail {
-  height: clamp(52px, 15vw, 76px);
-  margin: 0 21px;
-  background: #111422;
-  border-radius: 8px;
-}
-.video-desk .rail .kept {
-  border-width: 2px;
-  border-color: var(--accent);
-}
-.video-desk .ruler {
-  font-size: 11px;
-  margin-top: -4px;
-}
-.video-desk .rail input[type="range"] {
-  width: calc(100% + 40px);
-  left: -40px;
-}
-.video-desk .rail input[type="range"]:last-child {
-  left: 0;
-}
-.video-desk .rail input[type="range"]:focus-visible {
-  outline: none;
-}
-.video-desk .rail input[type="range"]:focus-visible {
-  filter: drop-shadow(0 0 3px var(--accent));
-}
-.video-desk .rail input[type="range"]::-webkit-slider-thumb {
-  box-sizing: border-box;
-  width: 40px;
-  height: clamp(52px, 15vw, 76px);
-  border: 0 solid transparent;
-  border-left-width: 20px;
-  border-radius: 30px 0 0 30px / 10px 0 0 10px;
-  background:
-    linear-gradient(white, white) 40% center/2px 16px no-repeat,
-    linear-gradient(white, white) 65% center/2px 16px no-repeat,
-    var(--accent);
-  background-clip: padding-box;
-  box-shadow: none;
-}
-.video-desk .rail input[type="range"]:last-child::-webkit-slider-thumb {
-  border-width: 0 20px 0 0;
-  border-radius: 0 30px 30px 0 / 0 10px 10px 0;
-}
-.video-desk .rail input[type="range"]::-moz-range-thumb {
-  box-sizing: border-box;
-  width: 40px;
-  height: clamp(52px, 15vw, 76px);
-  border: 0 solid transparent;
-  border-left-width: 20px;
-  border-radius: 30px 0 0 30px / 10px 0 0 10px;
-  background:
-    linear-gradient(white, white) 40% center/2px 16px no-repeat,
-    linear-gradient(white, white) 65% center/2px 16px no-repeat,
-    var(--accent);
-  background-clip: padding-box;
-  box-shadow: none;
-}
-.video-desk .rail input[type="range"]:last-child::-moz-range-thumb {
-  border-width: 0 20px 0 0;
-  border-radius: 0 30px 30px 0 / 0 10px 10px 0;
 }
 .video-desk .choices div {
   padding: 4px;

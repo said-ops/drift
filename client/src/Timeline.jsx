@@ -2,7 +2,7 @@ import { AudioBar } from "./AudioBar.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
 
-import { timestamp, parseTime } from "./time.js";
+import { timestamp, parseTime, clampTrim, trimPercent } from "./time.js";
 
 function TimeInput({ id, value, move, duration }) {
   const [draft, setDraft] = useState(null);
@@ -161,7 +161,6 @@ export default function Timeline({
   busy,
 }) {
   const trimmer = !gif;
-  const videoCut = trimmer && !trim;
   const { duration } = meta;
   const [playing, set] = useState(false);
   const rail = useRef(),
@@ -206,31 +205,14 @@ export default function Timeline({
     move("end", gif ? Math.min(duration, 5) : duration);
     move("start", 0);
   }
-  const pct = (v) => Math.min(100, Math.max(0, (v / duration) * 100)) + "%";
-  const left = pct(start),
-    right = pct(end);
+  const left = trimPercent(start, duration),
+    right = trimPercent(end, duration);
+  // Only the GIF editor types exact times. Both trimmers use the shared
+  // range selector, with timestamps that follow its handles.
   const times = (
-    <div className={trimmer ? "markers" : "time-entries"}>
+    <div className="time-entries">
       {["start", "end"].map((k) => (
-        <label
-          key={k}
-          style={
-            trimmer
-              ? {
-                  left:
-                    k === "start"
-                      ? "clamp(0px,calc(min(" +
-                        left +
-                        ", " +
-                        right +
-                        " - 104px) - 52px),calc(100% - 208px))"
-                      : "clamp(104px,calc(" +
-                        right +
-                        " - 52px),calc(100% - 104px))",
-                }
-              : undefined
-          }
-        >
+        <label key={k}>
           {k === "start" ? "Start" : "End"}
           <TimeInput id={k} value={s[k]} move={move} duration={duration} />
         </label>
@@ -250,7 +232,6 @@ export default function Timeline({
           Reset
         </button>
       </div>
-      {trim && times}
       <div
         className="rail"
         ref={rail}
@@ -277,22 +258,13 @@ export default function Timeline({
             max={duration}
             step=".01"
             value={Number(s[k])}
-            onChange={(e) => {
-              const value = +e.target.value;
-              move(
-                k,
-                Number(
-                  (k === "start"
-                    ? Math.max(0, Math.min(value, end - 0.01))
-                    : Math.min(duration, Math.max(value, start + 0.01))
-                  ).toFixed(2),
-                ),
-              );
-            }}
+            onChange={(e) =>
+              move(k, clampTrim(k, +e.target.value, start, end, duration))
+            }
           />
         ))}
       </div>
-      {videoCut ? (
+      {trimmer ? (
         <div
           className="trim-stamps"
           style={{ "--start": left, "--end": right }}

@@ -18,3 +18,18 @@ export function parseTime(text) {
     Number(match[3]?.padEnd(2, "0") || 0) / 100
   );
 }
+
+// Both trimmers share one range selector: handles stay inside the file,
+// keep a hundredth between them, and report clamped rail positions.
+export function clampTrim(key, value, start, end, duration) {
+  return Number(
+    (key === "start"
+      ? Math.max(0, Math.min(value, end - 0.01))
+      : Math.min(duration, Math.max(value, start + 0.01))
+    ).toFixed(2),
+  );
+}
+
+export function trimPercent(value, duration) {
+  return Math.min(100, Math.max(0, (value / duration) * 100)) + "%";
+}

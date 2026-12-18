@@ -32,7 +32,7 @@ export const editors = [
     "audio-trimmer",
     "Audio trimmer",
     "Cut a recording down to the part you want to keep.",
-    "Drag the handles on the waveform or enter the times in seconds, then listen to the selection. Add a short fade to soften abrupt cuts. Your excerpt is saved as MP3, leaving the original recording intact.",
+    "Drag the handles on the waveform and watch the timestamps under them, then listen to the selection. Add a short fade to soften abrupt cuts. Your excerpt is saved as MP3, leaving the original recording intact.",
   ],
   [
     "resize",
