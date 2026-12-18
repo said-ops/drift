@@ -5,6 +5,10 @@ import {
   Minimize2,
   Scaling,
   Scissors,
+  Merge,
+  Slice,
+  ArrowLeftRight,
+  Gauge,
 } from "lucide-react";
 
 export const toolIcons = {
@@ -14,4 +18,8 @@ export const toolIcons = {
   gif: Clapperboard,
   trim: AudioLines,
   extract: FileMusic,
+  merge: Merge,
+  split: Slice,
+  convert: ArrowLeftRight,
+  speed: Gauge,
 };

@@ -6,7 +6,7 @@ import { editors } from "../client/src/editors.js";
 
 const tools = Object.entries(pages).filter(([p]) => !p.startsWith("/blog"));
 test("every tool page has a title and description a search result can show", () => {
-  assert.equal(tools.length, 7);
+  assert.equal(tools.length, 11);
   for (const [path, [title, desc]] of tools) {
     assert.ok(title.length <= 60, path + " title " + title.length);
     assert.ok(
@@ -37,6 +37,21 @@ test("tool copy never claims what Drift does not do", () => {
   );
   assert.match(pages["/video-compressor/"][2], /no target-size box/);
   assert.match(pages["/video-resizer/"][2], /720 by 1280/);
+  // Merge and split exist now, so no page may still deny them, and their
+  // real limits stay stated.
+  for (const [path, page] of tools)
+    assert.doesNotMatch(
+      page.join(" "),
+      /does not join|no video merger|cannot merge/i,
+      path,
+    );
+  assert.match(pages["/video-merge/"][2], /ten clips.*100 MB together/is);
+  assert.match(pages["/video-split/"][2], /ten is the maximum/);
+  assert.match(
+    pages["/video-converter/"][2],
+    /cannot preview it, Drift cannot convert it/,
+  );
+  assert.match(pages["/video-speed/"][2], /cannot invent frames/);
   assert.match(
     pages["/audio-trimmer/"][2],
     /M4R file, which Drift does not make/,
@@ -57,6 +72,10 @@ test("related search words sit on the page that does that job", () => {
     "/video-to-gif/": /GIF maker|MP4 to GIF/i,
     "/mp4-to-mp3/": /extract audio|video to MP3/i,
     "/youtube-transcript/": /transcript.*captions.*SRT.*VTT/is,
+    "/video-merge/": /merge.*join.*combine/is,
+    "/video-split/": /split.*equal parts/is,
+    "/video-converter/": /convert.*MP4.*MOV.*MKV.*WebM/is,
+    "/video-speed/": /slow motion.*speed up/is,
   };
   for (const [path, pattern] of Object.entries(wanted))
     assert.match(pages[path].join(" "), pattern, path);
@@ -122,7 +141,7 @@ test("the homepage links every tool without inventing claims", () => {
   assert.match(html, /Free Online Video Editor Tools, No Upload/);
   assert.match(html, /One file, a few small jobs/);
   // Privacy is simple now, and stated plainly.
-  assert.match(html, /six editors never upload your file/);
+  assert.match(html, /ten editors never upload your file/);
   assert.match(html, /transcript tool is the one exception/);
   assert.match(html, /What you save at the end/);
   // Homepage cards carry each editor's real limit.

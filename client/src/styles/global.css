@@ -845,7 +845,7 @@ section,
 }
 #tools-list:not([hidden]) {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.2fr 1fr 1fr;
   gap: 16px;
   position: absolute;
   top: 100%;
@@ -856,7 +856,8 @@ section,
   border: 1px solid var(--line);
   box-shadow: 0 14px 42px #180b0021;
   border-radius: 18px;
-  width: 470px;
+  width: 640px;
+  max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 96px);
   overflow: auto;
   animation: tools-in 0.16s ease-out;
@@ -1310,7 +1311,7 @@ html:not(.dark) .brand img {
 }
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.8fr repeat(4, 1fr);
+  grid-template-columns: 1.8fr repeat(5, 1fr);
   gap: 34px 28px;
 }
 .footer-brand .brand {

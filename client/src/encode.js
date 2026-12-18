@@ -2,8 +2,13 @@ import { FFmpeg } from "@ffmpeg/ffmpeg";
 import core from "@ffmpeg/core?url";
 import wasm from "@ffmpeg/core/wasm?url";
 
-export { command } from "./export-options.js";
-export async function encode(file, args, duration, signal, update) {
+export { command, mergeCommand } from "./export-options.js";
+
+// One engine for the whole job: several inputs for a merge, several
+// encodes for a split, without loading the WASM again between parts.
+// Progress is measured against the total output duration, so part three
+// of ten does not restart the bar.
+export async function encodeMany(inputs, jobs, duration, signal, update) {
   const ff = new FFmpeg();
   const stop = () => ff.terminate();
   signal.throwIfAborted();
@@ -12,27 +17,53 @@ export async function encode(file, args, duration, signal, update) {
     const abs = (url) => new URL(url, location.href).href;
     await ff.load({ coreURL: abs(core), wasmURL: abs(wasm) });
     update(0);
-    const data = await file.arrayBuffer();
-    signal.throwIfAborted();
-    await ff.writeFile("input", new Uint8Array(data));
-    let silent = false;
+    for (const { name, file } of inputs) {
+      await ff.writeFile(name, new Uint8Array(await file.arrayBuffer()));
+      signal.throwIfAborted();
+    }
+    let silent = false,
+      done = 0;
     ff.on("log", ({ message }) => {
       if (message.includes("matches no streams")) silent = true;
     });
     ff.on("progress", ({ time }) =>
-      update(Math.min(99, Math.max(0, Math.floor(time / 10000 / duration)))),
+      update(
+        Math.min(
+          99,
+          Math.max(0, Math.floor(((done + time / 1e6) / duration) * 100)),
+        ),
+      ),
     );
-    if (await ff.exec(args))
-      throw Error(
-        silent
-          ? "No audio track found. Choose a video with sound."
-          : "Could not process this file. Try a shorter clip or a different encoding.",
-      );
-    const bytes = await ff.readFile(args.at(-1));
-    if (!bytes.length) throw Error("Empty result. Choose a longer selection.");
-    return bytes;
+    const outputs = [];
+    for (const { args, seconds } of jobs) {
+      signal.throwIfAborted();
+      if (await ff.exec(args))
+        throw Error(
+          silent
+            ? "No audio track found. Choose a video with sound."
+            : "Could not process this file. Try a shorter clip or a different encoding.",
+        );
+      const bytes = await ff.readFile(args.at(-1));
+      if (!bytes.length)
+        throw Error("Empty result. Choose a longer selection.");
+      outputs.push(bytes);
+      done += seconds;
+      update(Math.min(99, Math.floor((done / duration) * 100)));
+    }
+    return outputs;
   } finally {
     signal.removeEventListener("abort", stop);
     stop();
   }
+}
+
+export async function encode(file, args, duration, signal, update) {
+  const [bytes] = await encodeMany(
+    [{ name: "input", file }],
+    [{ args, seconds: duration }],
+    duration,
+    signal,
+    update,
+  );
+  return bytes;
 }

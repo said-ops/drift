@@ -5,10 +5,10 @@ const posts = [
   {
     slug: "mp4-vs-webm-vs-mkv",
     category: "Video",
-    title: "MP4 vs WebM vs MKV, and why Drift exports MP4",
+    title: "MP4 vs WebM vs MKV, and which one to export",
     intro:
-      "Three containers, different homes. What each one is good for, why the same resolution can produce very different file sizes, and why an editor in a browser writes MP4.",
-    tool: ["/video-compressor/", "Open the video compressor"],
+      "Three containers, different homes. What each one is good for, why the same resolution can produce very different file sizes, and why WebM is slow to encode in a browser tab.",
+    tool: ["/video-converter/", "Open the video converter"],
     body: `<h2>For a phone or a shared folder, try MP4 first</h2>
     <p>If you are sending a family recording to several people, an MP4 containing H.264 video and AAC audio plays on a wide range of devices. Test a short clip on the oldest device you expect to use. An MP4 filename alone does not tell you which codecs are inside, which is why two MP4 files can behave differently.</p>
     <h2>For a website, test WebM in your target browsers</h2>
@@ -18,7 +18,7 @@ const posts = [
     <h2>Which file will be smallest?</h2>
     <p>Duration and average bitrate give a better estimate than the extension. At a combined 4 megabits per second, a two-minute clip takes about 60 MB. Halving the bitrate brings that to about 30 MB. For a lecture where the slides do not matter, <a href="/blog/mp3-vs-mp4/">keeping only the audio</a> can save much more space.</p>
     <h2>What Drift reads and writes</h2>
-    <p>The editors open a file your browser can play, up to 100 MB, and write MP4. That is a deliberate limit rather than a missing feature: MP4 is the file the next phone, TV, editor or chat app is most likely to accept, and encoding happens on your device, where a slow format is your battery paying for it. If a recording will not open here, check whether your browser plays it at all before blaming the extension.</p>`,
+    <p>The editors open a file your browser can play, up to 100 MB, and write MP4 by default, because MP4 is the file the next phone, TV, editor or chat app is most likely to accept. The <a href="/video-converter/">video converter</a> also writes MOV, MKV and WebM. Encoding happens on your device, where a slow format is your battery paying for it: WebM is VP8 here rather than VP9, and it is still the slowest export on the site, so keep those clips short. If a recording will not open here, check whether your browser plays it at all before blaming the extension.</p>`,
   },
   {
     slug: "mp3-bitrate",
@@ -90,7 +90,7 @@ const editorLinksFor = (ids) =>
 export const footer = `<footer class="site-footer">
 <div class="footer-grid">
 <div class="footer-brand"><a class="brand" href="/"><img src="/drift.svg" width="48" height="40" alt="">Drift</a>
-<p>Trim, compress and resize video, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
+<p>Trim, merge, split, compress and convert video, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
 ${editorGroups.map(([title, ids]) => column(title, editorLinksFor(ids))).join("")}
 ${column("Text", [["/youtube-transcript/", "YouTube transcript"]])}
 ${column("Drift", [
@@ -139,7 +139,7 @@ for (const tool of editors) {
   pages[tool.path] = [
     copy.title,
     copy.desc,
-    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Preview the result and select Download to save your copy.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div>${copy.body}<details><summary>Where does my file go?</summary><p>Your file stays in this tab. Drift downloads the processing engine on first use (about 10 MB compressed). Save the result before leaving the page. For limited device memory, try shorter clips.</p></details>${editorLinks(tool)}`,
+    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Then save your copy before leaving the page.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div>${copy.body}<details><summary>Where does my file go?</summary><p>Your file stays in this tab. Drift downloads the processing engine on first use (about 10 MB compressed). Save the result before leaving the page. For limited device memory, try shorter clips.</p></details>${editorLinks(tool)}`,
   ];
 }
 for (const p of posts) {

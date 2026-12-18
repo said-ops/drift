@@ -47,6 +47,38 @@ export const editors = [
     "Fit keeps the whole frame and fills empty space with black. Fill crops the center to cover the canvas. Check the edges of the preview before exporting to avoid cutting off captions.",
     "9:16 at 720 by 1280, 1:1 at 1080 by 1080, or 16:9 at 1280 by 720. Fit with black bars, or crop the centre.",
   ],
+  [
+    "merge",
+    "video-merge",
+    "Merge videos",
+    "Join clips end to end into one MP4.",
+    "Add two to ten clips, put them in order, and Drift joins them end to end. The first clip sets the frame size: the rest are scaled to fit inside it with black bars, never stretched, and everything plays at 30 frames per second. A silent clip keeps its place with silence. There are no transitions, titles or music tracks, just the clips in your order.",
+    "Two to ten clips, 100 MB together. The first clip sets the frame, the rest fit inside it. No transitions.",
+  ],
+  [
+    "split",
+    "video-split",
+    "Split video",
+    "Cut one video into equal parts.",
+    "Choose two to ten parts and read every time range before you export. The parts are encoded again rather than copied, so each one starts where the range says instead of at the nearest keyframe. Save the MP4 files one by one. For one chosen moment rather than equal pieces, the video trimmer is the right tool.",
+    "Two to ten equal MP4 parts, cut exactly where shown. Saved one by one, no zip.",
+  ],
+  [
+    "convert",
+    "video-converter",
+    "Video converter",
+    "Convert a video to MP4, MOV, MKV or WebM.",
+    "Open a video your browser can play and write it as MP4, MOV, MKV or WebM, at the original frame size with the sound when there is any. MP4 plays in the most places. WebM suits a website and is the slowest to encode in a browser tab, so keep those clips short. Converting cannot add detail the source never had.",
+    "MP4, MOV, MKV or WebM from a playable file. WebM is slow in a tab, keep it short.",
+  ],
+  [
+    "speed",
+    "video-speed",
+    "Video speed changer",
+    "Slow a video down or speed it up.",
+    "Pick a speed from quarter to four times and watch the preview at that speed before you export. Voices keep their pitch, so speech stays recognisable instead of turning into chipmunks, and you can drop the sound entirely. Slow motion cannot invent frames: a normal recording at quarter speed moves in small steps.",
+    "0.25x to 4x, pitch preserved, previewed live. Slow motion adds no new frames.",
+  ],
 ].map(([id, slug, title, intro, guide, detail]) => ({
   id,
   path: "/" + slug + "/",
@@ -60,6 +92,7 @@ export const editors = [
 // One grouping for the menu and the footer, so they can never disagree
 // about where a tool lives.
 export const editorGroups = [
-  ["Edit video", ["cut", "compress", "resize", "gif"]],
+  ["Edit video", ["cut", "merge", "split", "speed", "resize", "gif"]],
+  ["Size and format", ["compress", "convert"]],
   ["Audio", ["trim", "extract"]],
 ];

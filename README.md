@@ -1,6 +1,6 @@
 # Drift
 
-Free video and audio tools that run in the browser. Trim, compress and resize video, make a GIF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. A playable file up to 100 MB stays on the visitor's device. The one server job is the YouTube transcript tool, which reads the caption tracks of a public video.
+Free video and audio tools that run in the browser. Trim, merge, split, compress, convert and resize video, change its speed, make a GIF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. A playable file up to 100 MB stays on the visitor's device. The one server job is the YouTube transcript tool, which reads the caption tracks of a public video.
 
 Only use content you own or have permission to use.
 
@@ -37,7 +37,7 @@ The transcript tool needs outbound access to YouTube. Private, live and sign-in 
 
 ## Structure
 
-- client/src contains the React UI, the six browser editors and the transcript page.
+- client/src contains the React UI, the ten browser editors and the transcript page.
 - server/src contains Express, the caption endpoints and static serving. No media is fetched, converted or stored there.
 - content contains the generated SEO pages, homepage sections, footer and blog guides.
 - .agents/skills contains the Drift frontend and UI review skills.
@@ -52,6 +52,10 @@ Editing depends on the visitor's device, which is why files stop at 100 MB and a
 - Video to GIF: up to 10 seconds, 240 to 480 pixels wide, silent and looping.
 - Audio trimmer: one interval on a waveform, looping on release, optional fade, saved as MP3. No M4R.
 - MP4 to MP3: the whole soundtrack at 128, 192 or 320 kbps.
+- Merge videos: two to ten clips, 100 MB together, joined end to end at 30 fps. The first clip sets the frame, the rest fit inside it with black bars, silent clips get silence. No transitions.
+- Split video: two to ten equal MP4 parts, re-encoded so cuts land exactly where shown, saved one by one.
+- Video converter: a playable file to MP4, MOV, MKV or WebM (VP8, slow in a tab) at the original frame size.
+- Video speed changer: 0.25x to 4x with pitch preserved and a live preview. Slow motion adds no new frames.
 
 FFmpeg WASM and mediabunny do the work in the tab. The processing engine downloads on first use, about 10 MB compressed.
 

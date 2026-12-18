@@ -14,12 +14,17 @@ const settings = {
   size: "720x1280",
 };
 test("each editor has a distinct landing page and local export", () => {
-  assert.equal(new Set(editors.map((t) => t.path)).size, 6);
+  assert.equal(new Set(editors.map((t) => t.path)).size, 10);
   for (const tool of editors) {
     const page = pages[tool.path];
     assert.ok(page[0].toLowerCase().includes(tool.title.toLowerCase()));
     assert.match(page[2], /id="guide"/);
-    const args = command(tool.id, settings, 2);
+    if (tool.id === "merge" || tool.id === "split") continue;
+    const args = command(
+      tool.id,
+      { ...settings, format: "MP4", speed: 2, quality: "Balanced" },
+      2,
+    );
     assert.equal(args[args.indexOf("-i") + 1], "input");
     assert.match(args.at(-1), /^out\.(mp3|gif|mp4)$/);
   }
@@ -74,4 +79,82 @@ test("fast fallback caps frame rate only for compact compression presets", () =>
     assert.ok(args.includes("ultrafast"));
     assert.equal(args.includes("-fpsmax"), max <= 1280);
   }
+});
+
+import {
+  atempoChain,
+  maxParts,
+  mergeCommand,
+  splitParts,
+} from "./export-options.js";
+test("merge keeps the first frame, pads the rest and silences the silent", () => {
+  const args = mergeCommand([
+    { width: 426, height: 239, duration: 3, hasAudio: true },
+    { width: 320, height: 240, duration: 2.5, hasAudio: false },
+    { width: 1280, height: 720, duration: 4, hasAudio: true },
+  ]);
+  const graph = args[args.indexOf("-filter_complex") + 1];
+  // Odd heights become even, and every clip lands in the first frame.
+  assert.match(graph, /scale=426:240:force_original_aspect_ratio=decrease/);
+  assert.equal((graph.match(/pad=426:240/g) || []).length, 3);
+  assert.match(graph, /setsar=1,fps=30/);
+  assert.match(
+    graph,
+    /anullsrc=channel_layout=stereo:sample_rate=48000,atrim=0:2\.5\[a1\]/,
+  );
+  assert.match(graph, /\[0:a:0\].*apad,atrim=0:3\[a0\]/);
+  assert.match(graph, /\[v0\]\[a0\]\[v1\]\[a1\]\[v2\]\[a2\]concat=n=3:v=1:a=1/);
+  assert.deepEqual(
+    args.filter((a) => a.startsWith("input")),
+    ["input0", "input1", "input2"],
+  );
+  assert.equal(args.at(-1), "out.mp4");
+});
+test("split parts share boundaries and the last one ends the file", () => {
+  assert.deepEqual(splitParts(10, 3), [
+    { index: 1, start: 0, end: 3.33 },
+    { index: 2, start: 3.33, end: 6.67 },
+    { index: 3, start: 6.67, end: 10 },
+  ]);
+  assert.equal(splitParts(600, 99).length, 10);
+  // No part under half a second, however many were asked for.
+  assert.equal(maxParts(2.4), 4);
+  assert.equal(splitParts(2.4, 10).length, 4);
+  assert.equal(maxParts(0.8), 1);
+  const args = command(
+    "split",
+    { part: { index: 2, start: 3.33, end: 6.67 } },
+    10,
+  );
+  assert.equal(args[args.indexOf("-ss") + 1], "3.33");
+  assert.equal(args[args.indexOf("-t") + 1], "3.34");
+  assert.ok(args.includes("libx264"));
+  assert.equal(args.at(-1), "part-2.mp4");
+});
+test("the converter writes each format with a codec that belongs in it", () => {
+  for (const format of ["MP4", "MOV", "MKV"]) {
+    const args = command("convert", { format, quality: "Balanced" }, 5);
+    assert.ok(args.includes("libx264"), format);
+    assert.ok(args.includes("aac"), format);
+    assert.equal(args.at(-1), "out." + format.toLowerCase());
+    assert.equal(args.includes("+faststart"), format !== "MKV");
+  }
+  const webm = command("convert", { format: "WebM", quality: "Compact" }, 5);
+  assert.ok(webm.includes("libvpx"));
+  assert.ok(!webm.includes("libvpx-vp9"));
+  assert.ok(webm.includes("libopus"));
+  assert.equal(webm[webm.indexOf("-crf") + 1], "32");
+  assert.equal(webm.at(-1), "out.webm");
+});
+test("speed preserves pitch, chaining atempo below half speed", () => {
+  assert.equal(atempoChain(0.25), "atempo=0.5,atempo=0.5");
+  assert.equal(atempoChain(0.5), "atempo=0.5");
+  assert.equal(atempoChain(4), "atempo=4");
+  const slow = command("speed", { speed: 0.25, mute: false }, 8);
+  assert.match(slow[slow.indexOf("-vf") + 1], /setpts=PTS\/0\.25/);
+  assert.equal(slow[slow.indexOf("-af") + 1], "atempo=0.5,atempo=0.5");
+  assert.ok(slow.includes("0:a:0?"));
+  const muted = command("speed", { speed: 2, mute: true }, 8);
+  assert.ok(muted.includes("-an"));
+  assert.ok(!muted.includes("-af"));
 });

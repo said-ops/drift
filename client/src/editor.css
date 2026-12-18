@@ -825,3 +825,83 @@ html:not(.dark) .sound-cut .rail canvas.waveform {
     calc(var(--right-label) - 69px)
   );
 }
+
+/* Merge clips and split parts: rows that shrink instead of leaving the
+   card, whatever a phone calls its recordings. */
+.clip-list,
+.part-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.clip-list li,
+.part-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.editor .clip-list img {
+  width: 72px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: none;
+  background: #100f0f;
+}
+.clip-list li > span:nth-child(2),
+.part-list li > span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.clip-list b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clip-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.clip-actions button {
+  padding: 7px;
+  border-radius: 8px;
+}
+.clip-actions button:disabled {
+  opacity: 0.3;
+}
+.part-list a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  flex: none;
+}
+.choices div {
+  flex-wrap: wrap;
+}
+.choices button {
+  flex: 1 1 auto;
+  padding-inline: 10px;
+}
+@media (max-width: 480px) {
+  .editor .clip-list img {
+    width: 52px;
+    height: 36px;
+  }
+  .clip-list li,
+  .part-list li {
+    gap: 8px;
+    padding: 7px 8px;
+  }
+}

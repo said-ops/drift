@@ -1,6 +1,7 @@
 import { AudioResult } from "./AudioBar.jsx";
 import Timeline from "./Timeline.jsx";
-import { compressionPlan } from "./export-options.js";
+import { compressionPlan, splitParts, maxParts } from "./export-options.js";
+import { timestamp } from "./time.js";
 import { useEffect, useRef, useState } from "react";
 import {
   FileVideo,
@@ -17,9 +18,9 @@ const levels = [
   { name: "Balanced", max: 1280, crf: 29, bpp: 2.3, ratio: 0.55 },
   { name: "Sharper", max: 1920, crf: 24, bpp: 3.3, ratio: 0.8 },
 ];
-const bytes = (n) =>
+export const bytes = (n) =>
   n < 1e6 ? Math.ceil(n / 1000) + " KB" : (n / 1e6).toFixed(1) + " MB";
-const clock = (n) =>
+export const clock = (n) =>
   Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
 function useURL(blob) {
   const [url, set] = useState("");
@@ -42,7 +43,7 @@ export default function Editor({ tool }) {
     trimmer = trim || id === "cut",
     clip = trimmer || gif,
     audio = trim || id === "extract";
-  const ext = audio ? "mp3" : gif ? "gif" : "mp4";
+
   const Player = trim ? "audio" : "video",
     Output = audio ? "audio" : gif ? "img" : "video",
     Icon = id === "compress" ? Minimize2 : clip ? Scissors : FileVideo;
@@ -57,12 +58,33 @@ export default function Editor({ tool }) {
     player = useRef(),
     job = useRef(),
     preview = useRef(false);
+  const [pieces, setPieces] = useState(null);
   const src = useURL(file),
     out = useURL(result),
     busy = progress !== null;
+  const ext = audio
+    ? "mp3"
+    : gif
+      ? "gif"
+      : id === "convert"
+        ? (s.format || "MP4").toLowerCase()
+        : "mp4";
+  const [pieceURLs, setPieceURLs] = useState([]);
+  useEffect(() => {
+    const urls = (pieces || []).map((piece) => URL.createObjectURL(piece.blob));
+    setPieceURLs(urls);
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, [pieces]);
+  // The preview runs at the chosen speed, pitch preserved by the browser,
+  // so the export holds no surprises.
+  useEffect(() => {
+    if (id === "speed" && player.current && s.speed)
+      player.current.playbackRate = s.speed;
+  }, [id, s.speed, meta]);
   useEffect(() => () => job.current?.abort(), []);
   function clear() {
     save(null);
+    setPieces(null);
     fail("");
     preview.current = false;
   }
@@ -97,7 +119,11 @@ export default function Editor({ tool }) {
       fps: 12,
       rate: 192,
       fade: false,
-      quality: "High",
+      quality: id === "convert" ? "Balanced" : "High",
+      parts: 3,
+      format: "MP4",
+      speed: 2,
+      mute: false,
       size: "720x1280",
       fit: "Fit",
       level: levels[1],
@@ -105,13 +131,14 @@ export default function Editor({ tool }) {
   }
   const duration = clip ? s.end - s.start : meta?.duration;
   const invalid =
-    clip &&
-    (s.start === "" ||
-      s.end === "" ||
-      s.start < 0 ||
-      s.end > meta?.duration ||
-      duration <= 0 ||
-      (gif && duration > 10));
+    (clip &&
+      (s.start === "" ||
+        s.end === "" ||
+        s.start < 0 ||
+        s.end > meta?.duration ||
+        duration <= 0 ||
+        (gif && duration > 10))) ||
+    (id === "split" && meta && maxParts(meta.duration) < 2);
   const plan =
     meta && id === "compress"
       ? compressionPlan(meta, file.size, s.level)
@@ -143,17 +170,49 @@ export default function Editor({ tool }) {
         }
         report(-1);
       }
-      const { encode, command } = await import("./encode.js");
+      const { encode, encodeMany, command } = await import("./encode.js");
+      if (id === "split") {
+        const parts = splitParts(meta.duration, s.parts);
+        const outputs = await encodeMany(
+          [{ name: "input", file }],
+          parts.map((part) => ({
+            args: command("split", { ...s, part }, meta.duration),
+            seconds: part.end - part.start,
+          })),
+          meta.duration,
+          controller.signal,
+          report,
+        );
+        setPieces(
+          parts.map((part, i) => ({
+            ...part,
+            blob: new Blob([outputs[i]], { type: "video/mp4" }),
+          })),
+        );
+        return;
+      }
+      // Speed progress is measured in output seconds: four times faster
+      // is a quarter as much video to write.
+      const written = id === "speed" ? duration / s.speed : duration;
       const data = await encode(
         file,
         command(id, { ...s, plan }, duration),
-        duration,
+        written,
         controller.signal,
         report,
       );
       save(
         new Blob([data], {
-          type: audio ? "audio/mpeg" : gif ? "image/gif" : "video/mp4",
+          type: audio
+            ? "audio/mpeg"
+            : gif
+              ? "image/gif"
+              : {
+                  mp4: "video/mp4",
+                  mov: "video/quicktime",
+                  mkv: "video/x-matroska",
+                  webm: "video/webm",
+                }[ext],
         }),
       );
     } catch (e) {
@@ -187,7 +246,8 @@ export default function Editor({ tool }) {
       </div>
     );
   }
-  const name = file?.name.replace(/\.[^.]+$/, "") + "-" + id + "." + ext;
+  const base = file?.name.replace(/\.[^.]+$/, "");
+  const name = base + "-" + (id === "speed" ? s.speed + "x" : id) + "." + ext;
   const words = title.split(" "),
     last = words.pop();
   return (
@@ -336,7 +396,11 @@ export default function Editor({ tool }) {
                     }
                   }}
                   onTimeUpdate={(e) => {
-                    if (!trimmer && preview.current && e.target.currentTime >= s.end) {
+                    if (
+                      !trimmer &&
+                      preview.current &&
+                      e.target.currentTime >= s.end
+                    ) {
                       e.target.pause();
                       preview.current = false;
                     }
@@ -352,11 +416,45 @@ export default function Editor({ tool }) {
             </div>
             {meta ? (
               <div className="controls">
-                {result && out ? (
+                {pieces ? (
+                  <>
+                    <h2 role="status">{pieces.length} parts ready</h2>
+                    <ol className="part-list">
+                      {pieces.map((piece, i) => (
+                        <li key={piece.index}>
+                          <span>
+                            <b>Part {piece.index}</b>
+                            <small>
+                              {timestamp(piece.start)} to {timestamp(piece.end)}
+                              {" · "}
+                              {bytes(piece.blob.size)}
+                            </small>
+                          </span>
+                          <a
+                            download={base + "-part-" + piece.index + ".mp4"}
+                            href={pieceURLs[i]}
+                          >
+                            <Download size={16} /> Save
+                          </a>
+                        </li>
+                      ))}
+                    </ol>
+                    <small>
+                      Save each part before leaving the page. Nothing is kept
+                      anywhere else.
+                    </small>
+                    <button onClick={clear}>Adjust settings</button>
+                  </>
+                ) : result && out ? (
                   <>
                     <h2 role="status">Ready to save</h2>
                     {trimmer ? (
                       <AudioResult video={!trim} src={out} />
+                    ) : ext === "mkv" || ext === "mov" ? (
+                      <p>
+                        This browser may not preview {ext.toUpperCase()}, so
+                        there is no player here. The file itself is ready.
+                      </p>
                     ) : (
                       <Output
                         controls={!gif}
@@ -520,6 +618,92 @@ export default function Editor({ tool }) {
                           </small>
                         </div>
                       )}
+
+                      {id === "split" &&
+                        (maxParts(meta.duration) < 2 ? (
+                          <p>This video is too short to split.</p>
+                        ) : (
+                          <>
+                            {choices(
+                              "Equal parts",
+                              "parts",
+                              Array.from(
+                                { length: maxParts(meta.duration) - 1 },
+                                (_, i) => i + 2,
+                              ),
+                            )}
+                            <ol className="part-list">
+                              {splitParts(meta.duration, s.parts).map(
+                                (part) => (
+                                  <li key={part.index}>
+                                    <span>
+                                      <b>Part {part.index}</b>
+                                      <small>
+                                        {timestamp(part.start)} to{" "}
+                                        {timestamp(part.end)}
+                                      </small>
+                                    </span>
+                                  </li>
+                                ),
+                              )}
+                            </ol>
+                            <small>
+                              Encoded again, so each part starts exactly where
+                              shown, not at the nearest keyframe.
+                            </small>
+                          </>
+                        ))}
+                      {id === "convert" && (
+                        <>
+                          {choices("Convert to", "format", [
+                            "MP4",
+                            "MOV",
+                            "MKV",
+                            "WebM",
+                          ])}
+                          {choices("Export quality", "quality", [
+                            "Compact",
+                            "Balanced",
+                            "High",
+                          ])}
+                          <small>
+                            {s.format === "WebM"
+                              ? "WebM for a website. It is the slowest format in a browser tab, so keep the clip short."
+                              : s.format === "MKV"
+                                ? "MKV for desktop players like VLC. Phones and chat apps often refuse it."
+                                : s.format === "MOV"
+                                  ? "MOV for Apple editors and players."
+                                  : "MP4 plays in the most places."}{" "}
+                            Same frame size, sound included when there is any.
+                          </small>
+                        </>
+                      )}
+                      {id === "speed" && (
+                        <>
+                          {choices(
+                            "Speed",
+                            "speed",
+                            [0.25, 0.5, 0.75, 1.25, 1.5, 2, 3, 4],
+                            (v) => v + "x",
+                          )}
+                          <small>
+                            {clock(meta.duration)} becomes{" "}
+                            {clock(meta.duration / s.speed)}. The preview
+                            already plays at {s.speed}x, with voices at their
+                            own pitch.
+                            {s.speed < 1 &&
+                              " Slow motion adds no new frames, so a normal recording moves in small steps."}
+                          </small>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={s.mute}
+                              onChange={(e) => change("mute", e.target.checked)}
+                            />{" "}
+                            Remove the sound
+                          </label>
+                        </>
+                      )}
                     </fieldset>
                     <button
                       aria-live="polite"
@@ -547,7 +731,9 @@ export default function Editor({ tool }) {
                         )
                       ) : (
                         <>
-                          Export {ext.toUpperCase()}
+                          {id === "split"
+                            ? "Export " + s.parts + " parts"
+                            : "Export " + ext.toUpperCase()}
                           <ArrowRight size={18} />
                         </>
                       )}

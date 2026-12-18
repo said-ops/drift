@@ -1,4 +1,5 @@
 import Editor from "./Editor.jsx";
+import Merge from "./Merge.jsx";
 import Home from "./Home.jsx";
 import Transcript from "./Transcript.jsx";
 import { editors } from "./editors.js";
@@ -31,7 +32,7 @@ export default function App({ path }) {
       {tool && (
         <>
           <Waves />
-          <Editor tool={tool} />
+          {tool.id === "merge" ? <Merge tool={tool} /> : <Editor tool={tool} />}
         </>
       )}
       {path === "/youtube-transcript/" && (
