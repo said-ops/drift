@@ -1,19 +1,21 @@
+import Timeline from "./Timeline.jsx";
+import { compressionPlan } from "./export-options.js";
 import { useEffect, useRef, useState } from "react";
 import {
   FileVideo,
-  FileAudio,
   ArrowUp,
   Download,
   ShieldCheck,
-  Play,
+  Scissors,
+  Minimize2,
   X,
   ArrowRight,
 } from "lucide-react";
 import "./editor.css";
 const levels = [
-  { name: "Smaller", max: 854, crf: 32 },
-  { name: "Balanced", max: 1280, crf: 27 },
-  { name: "Sharper", max: 1920, crf: 23 },
+  { name: "Smaller", max: 854, crf: 33, bpp: 1.5, ratio: 0.32 },
+  { name: "Balanced", max: 1280, crf: 29, bpp: 2.3, ratio: 0.55 },
+  { name: "Sharper", max: 1920, crf: 24, bpp: 3.3, ratio: 0.8 },
 ];
 const bytes = (n) =>
   n < 1e6 ? Math.ceil(n / 1000) + " KB" : (n / 1e6).toFixed(1) + " MB";
@@ -37,12 +39,12 @@ export default function Editor({ tool }) {
   const trim = id === "trim",
     gif = id === "gif",
     resize = id === "resize",
-    clip = trim || gif,
+    clip = trim || gif || id === "cut",
     audio = trim || id === "extract";
   const ext = audio ? "mp3" : gif ? "gif" : "mp4";
   const Player = trim ? "audio" : "video",
     Output = audio ? "audio" : gif ? "img" : "video",
-    Icon = trim ? FileAudio : FileVideo;
+    Icon = id === "compress" ? Minimize2 : clip ? Scissors : FileVideo;
   const [file, setFile] = useState(),
     [result, save] = useState(),
     [error, fail] = useState(""),
@@ -104,6 +106,10 @@ export default function Editor({ tool }) {
       s.end > meta?.duration ||
       duration <= 0 ||
       (gif && duration > 10));
+  const plan =
+    meta && id === "compress"
+      ? compressionPlan(meta, file.size, s.level)
+      : null;
   async function run() {
     player.current.pause();
     clear();
@@ -111,10 +117,25 @@ export default function Editor({ tool }) {
     job.current = controller;
     report(-1);
     try {
+      if (plan && window.VideoEncoder) {
+        const { fastVideo } = await import("./fast-video.js");
+        const buffer = await fastVideo(
+          file,
+          plan,
+          controller.signal,
+          report,
+        ).catch(() => null);
+        controller.signal.throwIfAborted();
+        if (buffer?.byteLength) {
+          save(new Blob([buffer], { type: "video/mp4" }));
+          return;
+        }
+        report(-1);
+      }
       const { encode, command } = await import("./encode.js");
       const data = await encode(
         file,
-        command(id, s, duration),
+        command(id, { ...s, plan }, duration),
         duration,
         controller.signal,
         report,
@@ -189,6 +210,19 @@ export default function Editor({ tool }) {
             select(e.dataTransfer.files[0]);
           }}
         >
+          {(clip || id === "compress") && (
+            <span aria-hidden="true" className="signal-art">
+              {Array.from({ length: 45 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    height:
+                      6 + Math.abs(Math.cos(i * 0.4) * Math.sin(i * 0.95)) * 48,
+                  }}
+                />
+              ))}
+            </span>
+          )}
           <span className="stack">
             <Icon size={36} />
           </span>
@@ -223,7 +257,7 @@ export default function Editor({ tool }) {
               <X />
             </button>
           </div>
-          <div className="workarea">
+          <div className={"workarea " + (clip && !result ? "cut-layout" : "")}>
             <div className="viewer">
               <div
                 className={resize ? "screen framed" : "screen"}
@@ -299,66 +333,21 @@ export default function Editor({ tool }) {
                   <>
                     <fieldset disabled={busy}>
                       {clip && (
-                        <>
-                          <b>
-                            Selection ·{" "}
-                            {invalid
-                              ? "Check times"
-                              : duration.toFixed(2) + " s"}
-                          </b>
-                          {["start", "end"].map((k) => (
-                            <div className="cut" key={k}>
-                              <label htmlFor={k}>{k} (s)</label>
-                              {["range", "number"].map((type) => (
-                                <input
-                                  key={type}
-                                  type={type}
-                                  id={type === "number" ? k : undefined}
-                                  aria-label={k + " seconds " + type}
-                                  min="0"
-                                  max={meta.duration}
-                                  step="0.01"
-                                  value={s[k]}
-                                  onChange={(e) => {
-                                    const v =
-                                      e.target.value === ""
-                                        ? ""
-                                        : +e.target.value;
-                                    change(k, v);
-                                    if (
-                                      v !== "" &&
-                                      v >= 0 &&
-                                      v <= meta.duration
-                                    )
-                                      player.current.currentTime = v;
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          ))}
-                          {invalid ? (
-                            <small role="alert">
-                              Select a valid range within the file
-                              {gif ? " of up to 10 seconds" : ""}.
-                            </small>
-                          ) : (
-                            <button
-                              className="sample"
-                              onClick={() => {
-                                preview.current = true;
-                                player.current.currentTime = s.start;
-                                player.current
-                                  .play()
-                                  .catch(() =>
-                                    fail("Press play in the preview."),
-                                  );
-                              }}
-                            >
-                              <Play size={14} />
-                              Play selection
-                            </button>
-                          )}
-                        </>
+                        <Timeline
+                          {...{
+                            file,
+                            src,
+                            trim,
+                            player,
+                            meta,
+                            s,
+                            change,
+                            preview,
+                            invalid,
+                            gif,
+                            busy,
+                          }}
+                        />
                       )}
                       {trim && (
                         <label>
@@ -417,25 +406,62 @@ export default function Editor({ tool }) {
                           </small>
                         </>
                       )}
-                      {id === "compress" && (
-                        <>
-                          {choices(
-                            "Compression",
-                            "level",
-                            levels,
-                            (v) => v.name,
-                          )}
+                      {plan && (
+                        <div className="compression">
+                          <div className="size-comparison">
+                            <span>
+                              Original<strong>{bytes(file.size)}</strong>
+                            </span>
+                            <ArrowRight />
+                            <span>
+                              Target
+                              <strong>
+                                ≈{" "}
+                                {bytes(
+                                  ((plan.bitrate + 128000) * duration) / 8,
+                                )}
+                              </strong>
+                            </span>
+                          </div>
+                          {levels.map((v, i) => (
+                            <button
+                              key={v.name}
+                              aria-pressed={s.level === v}
+                              onClick={() => change("level", v)}
+                            >
+                              <span className="quality-bars">
+                                {[0, 1, 2].map((n) => (
+                                  <i
+                                    key={n}
+                                    style={{
+                                      height: 8 + n * 6,
+                                      opacity: n <= i ? 1 : 0.24,
+                                    }}
+                                  />
+                                ))}
+                              </span>
+                              <span>
+                                <b>{v.name}</b>
+                                <small>
+                                  {
+                                    [
+                                      "Quick sharing",
+                                      "Everyday viewing",
+                                      "More detail",
+                                    ][i]
+                                  }
+                                </small>
+                              </span>
+                              <small>
+                                {compressionPlan(meta, file.size, v).width} ×{" "}
+                                {compressionPlan(meta, file.size, v).height}
+                              </small>
+                            </button>
+                          ))}
                           <small>
-                            Longest edge up to {s.level.max}px ·{" "}
-                            {
-                              [
-                                "For quick sharing",
-                                "For everyday viewing",
-                                "For finer details",
-                              ][levels.indexOf(s.level)]
-                            }
+                            Target size varies by encoder and audio track
                           </small>
-                        </>
+                        </div>
                       )}
                     </fieldset>
                     <button

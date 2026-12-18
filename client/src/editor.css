@@ -285,3 +285,241 @@
     font-size: 12px;
   }
 }
+.signal-art {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(78%, 390px);
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 25%,
+    transparent 41% 59%,
+    #000 75%,
+    transparent
+  );
+}
+.signal-art i {
+  flex: 1;
+  background: var(--accent);
+  border-radius: 5px;
+  opacity: 0.65;
+}
+.editor .dropzone {
+  position: relative;
+}
+.compression,
+.timeline {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.compression button,
+.size-comparison,
+.cut-head,
+.time-entries,
+.ruler {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.size-comparison {
+  padding: 4px 2px 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.size-comparison strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(17px, 3vw, 24px);
+  letter-spacing: -0.045em;
+}
+.size-comparison span:last-child {
+  text-align: right;
+}
+.size-comparison span:last-child strong,
+.quality-bars {
+  color: var(--accent);
+}
+.compression button {
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  text-align: left;
+}
+.compression button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.compression button small {
+  display: block;
+  font-size: 12px;
+}
+.compression button > small {
+  margin-left: auto;
+}
+.quality-bars {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  margin-right: 4px;
+}
+.quality-bars i {
+  width: 4px;
+  background: currentColor;
+  border-radius: 3px;
+}
+.editor .cut-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.cut-layout .viewer {
+  gap: 6px;
+}
+.cut-layout .viewer .screen {
+  max-width: 640px;
+}
+.cut-layout .viewer video {
+  max-height: 265px;
+}
+.cut-layout .controls {
+  max-width: 760px;
+  margin: auto;
+  width: 100%;
+}
+.cut-layout .screen:has(audio) {
+  padding: 0;
+  background: none;
+}
+.cut-head strong,
+.time-entries input,
+.ruler {
+  font-variant-numeric: tabular-nums;
+}
+.cut-head button {
+  font-size: 14px;
+  color: var(--muted);
+}
+.rail {
+  position: relative;
+  background: #211e1c;
+  border-radius: 12px;
+  height: 88px;
+  cursor: crosshair;
+  isolation: isolate;
+}
+.rail canvas,
+.rail .kept,
+.rail .playhead,
+.timeline input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.rail canvas {
+  mask-image: linear-gradient(
+    90deg,
+    #0004 var(--from),
+    black var(--from) var(--to),
+    #0004 var(--to)
+  );
+}
+.ticks {
+  background: repeating-linear-gradient(
+    90deg,
+    #ff713d 0 2px,
+    transparent 2px 9px
+  );
+}
+.rail .kept {
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  border-block: 3px solid #ff590d;
+  border-radius: 0;
+}
+.rail .playhead {
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 4px #000;
+}
+.timeline input[type="range"] {
+  appearance: none;
+  background: none;
+  margin: 0;
+  touch-action: none;
+}
+.timeline input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 21px;
+  height: 88px;
+  pointer-events: auto;
+  cursor: ew-resize;
+  background: linear-gradient(white, white) center / 3px 24px no-repeat #ff590d;
+  border-radius: 7px;
+  box-shadow: 0 2px 6px #0004;
+}
+.timeline input[type="range"]::-moz-range-thumb {
+  width: 21px;
+  height: 88px;
+  pointer-events: auto;
+  cursor: ew-resize;
+  background: #ff590d;
+  border: 0;
+  border-radius: 7px;
+}
+.timeline input[type="range"]:focus-visible {
+  z-index: 1;
+}
+.ruler {
+  color: var(--muted);
+  font-size: 12px;
+}
+.time-entries label {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.time-entries input {
+  font-size: 16px;
+  text-align: right;
+  width: 100%;
+  font-weight: 650;
+}
+.timeline .sample {
+  background: var(--ink);
+  color: var(--panel);
+}
+.timeline small {
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .time-entries label {
+    padding: 2px 5px;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .time-entries input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+  .compression button {
+    padding: 9px;
+  }
+  .editor .cut-layout .viewer video {
+    max-height: 195px;
+  }
+}

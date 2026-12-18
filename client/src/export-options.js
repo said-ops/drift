@@ -1,6 +1,6 @@
 export function command(id, s, duration) {
   const { start, end, width, fps, rate, fade, size, fit, level } = s;
-  const clip = id === "trim" || id === "gif";
+  const clip = id === "trim" || id === "gif" || id === "cut";
   const input = [
     "-protocol_whitelist",
     "file,data",
@@ -35,6 +35,27 @@ export function command(id, s, duration) {
       "0",
       "out.gif",
     ];
+  if (id === "cut")
+    return [
+      ...input,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a:0?",
+      "-vf",
+      "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "superfast",
+      "-crf",
+      "20",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "out.mp4",
+    ];
   const box = size.replace("x", ":");
   const filter =
     id === "resize"
@@ -51,9 +72,10 @@ export function command(id, s, duration) {
     "-c:v",
     "libx264",
     "-preset",
-    "veryfast",
-    "-crf",
-    String(id === "resize" ? 22 : level.crf),
+    id === "compress" ? "superfast" : "veryfast",
+    ...(id === "compress" && s.plan
+      ? ["-b:v", String(s.plan.bitrate)]
+      : ["-crf", String(id === "resize" ? 22 : level.crf)]),
     "-pix_fmt",
     "yuv420p",
     "-c:a",
@@ -64,4 +86,19 @@ export function command(id, s, duration) {
     "+faststart",
     "out.mp4",
   ];
+}
+
+export function compressionPlan(meta, fileSize, level) {
+  const scale = Math.min(1, level.max / Math.max(meta.width, meta.height));
+  const even = (n) => Math.max(2, Math.round((n * scale) / 2) * 2);
+  const width = even(meta.width),
+    height = even(meta.height);
+  const source = (fileSize * 8) / meta.duration;
+  const bitrate = Math.round(
+    Math.max(
+      75000,
+      Math.min(width * height * level.bpp, source * level.ratio - 128000),
+    ),
+  );
+  return { width, height, bitrate };
 }

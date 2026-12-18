@@ -1,5 +1,12 @@
 export const editors = [
   [
+    "cut",
+    "video-trimmer",
+    "Video trimmer",
+    "Drag the edges to keep your favorite moment.",
+    "Use the filmstrip to find a scene, then fine-tune the start and end times. Play the selection to check the cut. Export an MP4 with the original frame dimensions and sound when available.",
+  ],
+  [
     "compress",
     "video-compressor",
     "Video compressor",
@@ -25,7 +32,7 @@ export const editors = [
     "audio-trimmer",
     "Audio trimmer",
     "Cut a recording down to the part you want to keep.",
-    "Set the start and end in seconds, then listen to the selection. Add a short fade to soften abrupt cuts. Your excerpt is saved as MP3, leaving the original recording intact.",
+    "Drag the handles on the waveform or enter the times in seconds, then listen to the selection. Add a short fade to soften abrupt cuts. Your excerpt is saved as MP3, leaving the original recording intact.",
   ],
   [
     "resize",
