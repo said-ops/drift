@@ -559,6 +559,15 @@ a {
 .quality-guide h2 {
   margin-top: 0;
 }
+/* Tool pages stack two tinted guides; without this they read as one slab. */
+.quality-guide + .quality-guide {
+  margin-top: 20px;
+}
+/* The editors' closing file question sits after the FAQ, at its width. */
+.learn > details {
+  max-width: 850px;
+  margin-inline: auto;
+}
 .faq {
   margin: 55px auto 0;
   max-width: 850px;
