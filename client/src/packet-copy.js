@@ -46,43 +46,50 @@ export async function isAvc(file) {
   }
 }
 
-// Fast path for compatible clips and for muted speed changes. Leave mixed
-// layouts, edits with gaps and tracks requiring padding to the render path.
-export async function copyClips(clips, signal, progress, mutedSpeed) {
+// Short AAC tails are common at video frame boundaries. Keep each clip's
+// absolute offset so a small tail difference never accumulates across joins.
+export function needsAudioPadding(startDelta, endDelta) {
+  return Math.abs(startDelta) > 0.04 || endDelta < -0.1 || endDelta > 0.04;
+}
+
+// Copy compatible video even when the soundtrack needs a separate mix.
+export async function copyClips(
+  clips,
+  signal,
+  progress,
+  mutedSpeed,
+  createMixer,
+) {
   const inputs = [],
     parts = [];
   let output;
   try {
-    let total = 0;
+    let total = 0,
+      mix = false;
     for (const clip of clips) {
       signal.throwIfAborted();
       const input = openInput(clip.file);
       inputs.push(input);
       const v = await input.getPrimaryVideoTrack();
       const a = mutedSpeed ? null : await input.getPrimaryAudioTrack();
-      if (
-        !v ||
-        (await v.getCodec()) !== "avc" ||
-        (await v.getFlip()) ||
-        (a && (await a.getCodec()) !== "aac")
-      )
-        return;
+      if (!v || (await v.getCodec()) !== "avc" || (await v.getFlip())) return;
       const rotation = await v.getRotation();
       const vc = await v.getDecoderConfig(),
         ac = await a?.getDecoderConfig();
       if (!vc || (a && !ac) || vc.codedWidth % 2 || vc.codedHeight % 2) return;
       const first = parts[0];
-      if (
-        first &&
-        (rotation !== first.rotation ||
-          !sameConfig(first.vc, vc) ||
-          !!a !== !!first.a ||
-          (a && !sameConfig(first.ac, ac)))
-      )
+      if (first && (rotation !== first.rotation || !sameConfig(first.vc, vc)))
         return;
+      // Audio layout, missing sound and priming offsets should not
+      // force decoding and re-encoding thousands of compatible frames.
+      if (first && (!!a !== !!first.a || (a && !sameConfig(first.ac, ac))))
+        mix = true;
+      if (a && (await a.getCodec()) !== "aac") mix = true;
       const start = await v.getFirstTimestamp(),
         end = await v.computeDuration();
       if (
+        start < -0.001 ||
+        start > 0.04 ||
         !(end > start) ||
         (
           await new EncodedPacketSink(v).getFirstPacket({
@@ -93,10 +100,12 @@ export async function copyClips(clips, signal, progress, mutedSpeed) {
         return;
       if (
         a &&
-        (Math.abs((await a.getFirstTimestamp()) - start) > 0.04 ||
-          Math.abs((await a.computeDuration()) - end) > 0.04)
+        needsAudioPadding(
+          (await a.getFirstTimestamp()) - start,
+          (await a.computeDuration()) - end,
+        )
       )
-        return;
+        mix = true;
       parts.push({ v, a, vc, ac, start, end, rotation, offset: total });
       total += end - start;
     }
@@ -104,7 +113,17 @@ export async function copyClips(clips, signal, progress, mutedSpeed) {
     output = new Output({ format: new Mp4OutputFormat(), target });
     const video = new EncodedVideoPacketSource("avc");
     output.addVideoTrack(video, { rotation: parts[0].rotation });
-    const audio = parts[0].a && new EncodedAudioPacketSource("aac");
+    if (
+      mix &&
+      (!createMixer ||
+        !(await Promise.all(parts.map((p) => p.a?.canDecode() ?? true))).every(
+          Boolean,
+        ))
+    )
+      return;
+    const mixer = mix ? await createMixer(output, signal) : null;
+    const audio =
+      !mix && parts[0].a ? new EncodedAudioPacketSource("aac") : null;
     if (audio) output.addAudioTrack(audio);
     await output.start();
     const speed = mutedSpeed || 1;
@@ -135,10 +154,16 @@ export async function copyClips(clips, signal, progress, mutedSpeed) {
           }
         }
       }
-      await Promise.all([pump(v, video, vc), audio && pump(a, audio, ac)]);
+      await Promise.all([
+        pump(v, video, vc),
+        mixer
+          ? mixer.addClip(a, start, offset, end - start)
+          : audio && pump(a, audio, ac),
+      ]);
     }
     video.close();
     audio?.close();
+    mixer?.close();
     await output.finalize();
     return target.buffer;
   } catch (e) {

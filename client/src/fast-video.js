@@ -242,24 +242,17 @@ export async function fastMutedSpeed(file, speed, signal, progress) {
 // the result is. Returns undefined when this browser or a track
 // cannot do it, and the caller decides if the WASM fallback is safe.
 export async function fastMerge(clips, signal, progress) {
-  const copied = await copyClips(clips, signal, progress);
+  const copied = await copyClips(clips, signal, progress, null, createMixer);
   if (copied?.byteLength) return copied;
   const mb = await import("mediabunny");
-  const {
-    VideoSampleSink,
-    VideoSampleSource,
-    AudioSampleSink,
-    AudioSampleSource,
-    AudioSample,
-    canEncodeVideo,
-  } = mb;
+  const { VideoSampleSink, VideoSampleSource, canEncodeVideo } = mb;
   const even = (n) => Math.max(2, Math.ceil(n / 2) * 2);
   const width = even(clips[0].width),
     height = even(clips[0].height);
   if (!(await canEncodeVideo("avc", { width, height }).catch(() => false)))
     return;
   const sound = clips.some((c) => c.hasAudio);
-  if (sound) await ensureAac();
+
   const total = clips.reduce((n, c) => n + c.duration, 0);
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat(), target });
@@ -271,16 +264,105 @@ export async function fastMerge(clips, signal, progress) {
     keyFrameInterval: 2,
   });
   output.addVideoTrack(video);
-  const audio =
-    sound &&
-    new AudioSampleSource({
-      codec: "aac",
-      quality: QUALITY_HIGH,
-      transform: { sampleRate: 48000, numberOfChannels: 2 },
-    });
-  if (audio) output.addAudioTrack(audio);
-  let offset = 0,
-    heard = 0;
+  const mixer = sound ? await createMixer(output, signal) : null;
+  let offset = 0;
+  try {
+    await output.start();
+    for (const clip of clips) {
+      signal.throwIfAborted();
+      const input = openInput(clip.file);
+      try {
+        const track = await input.getPrimaryVideoTrack();
+        const ears = sound ? await input.getPrimaryAudioTrack() : null;
+        if (
+          !track ||
+          !(await track.canDecode()) ||
+          (ears && !(await ears.canDecode()))
+        ) {
+          console.warn("Native merge cannot decode", clip.file.name, !!track);
+          await output.cancel().catch(() => {});
+          return;
+        }
+        // One zero point per clip, so its sound and picture keep the
+        // sync they arrived with.
+        const first = Math.max(0, await input.getFirstTimestamp());
+        const span = clip.duration;
+        const frames = async () => {
+          const sink = new VideoSampleSink(track);
+          let last = -1;
+          for await (const frame of sink.samples(first)) {
+            let fitted;
+            try {
+              signal.throwIfAborted();
+              if (
+                frame.timestamp + frame.duration <= first ||
+                frame.timestamp >= first + span
+              )
+                continue;
+              const at = offset + Math.max(0, frame.timestamp - first);
+              if (at <= last) continue;
+              last = at;
+              if (
+                frame.codedWidth !== width ||
+                frame.codedHeight !== height ||
+                frame.displayWidth !== width ||
+                frame.displayHeight !== height ||
+                frame.rotation ||
+                frame.flip
+              ) {
+                fitted = await frame.transform({
+                  width,
+                  height,
+                  fit: "contain",
+                  alpha: "discard",
+                });
+              }
+              const sample = fitted ?? frame;
+              sample.setTimestamp(at);
+              if (!sample.duration) sample.setDuration(1 / 30);
+              await video.add(sample);
+              progress(Math.min(99, Math.floor((at / total) * 100)));
+            } finally {
+              fitted?.close();
+              frame.close();
+            }
+          }
+        };
+        // Together, not one after the other: the writer interleaves
+        // them instead of buffering a whole clip of picture.
+        await Promise.all([
+          frames(),
+          mixer?.addClip(ears, first, offset, span),
+        ]);
+        offset += span;
+      } finally {
+        input.dispose();
+      }
+    }
+    video.close();
+    mixer?.close();
+    await output.finalize();
+    return target.buffer;
+  } catch (e) {
+    await output.cancel().catch(() => {});
+    if (signal.aborted) throw e;
+    console.warn("Native merge unavailable:", e);
+    return;
+  }
+}
+
+// Both packet-copy and rendered merges use the same audio timeline.
+async function createMixer(output, signal) {
+  await ensureAac();
+  const { AudioSampleSink, AudioSampleSource, AudioSample } =
+    await import("mediabunny");
+  const audio = new AudioSampleSource({
+    codec: "aac",
+    quality: QUALITY_HIGH,
+    transform: { sampleRate: 48000, numberOfChannels: 2 },
+  });
+  output.addAudioTrack(audio);
+  let heard = 0;
   // The encoder wants one set of audio parameters for the whole file,
   // and clips arrive mono, stereo, 44.1 or 48 kHz. Everything becomes
   // stereo 48 kHz here, linear interpolation, a sample at a time.
@@ -333,99 +415,29 @@ export async function fastMerge(clips, signal, progress) {
       heard += frames / 48000;
     }
   }
-  try {
-    await output.start();
-    for (const clip of clips) {
-      signal.throwIfAborted();
-      const input = openInput(clip.file);
-      try {
-        const track = await input.getPrimaryVideoTrack();
-        const ears = sound ? await input.getPrimaryAudioTrack() : null;
+  const addClip = async (ears, first, offset, span) => {
+    if (ears) {
+      for await (const sample of new AudioSampleSink(ears).samples()) {
+        signal.throwIfAborted();
+        const at = offset + Math.max(0, sample.timestamp - first);
         if (
-          !track ||
-          !(await track.canDecode()) ||
-          (ears && !(await ears.canDecode()))
+          sample.timestamp + sample.duration <= first ||
+          at >= offset + span ||
+          at + sample.duration <= heard
         ) {
-          console.warn("Native merge cannot decode", clip.file.name, !!track);
-          await output.cancel().catch(() => {});
-          return;
+          sample.close();
+          continue;
         }
-        // One zero point per clip, so its sound and picture keep the
-        // sync they arrived with.
-        const first = await input.getFirstTimestamp();
-        const span = clip.duration;
-        const frames = async () => {
-          const sink = new VideoSampleSink(track);
-          let last = -1;
-          for await (const frame of sink.samples()) {
-            let fitted;
-            try {
-              signal.throwIfAborted();
-              const at = offset + Math.max(0, frame.timestamp - first);
-              if (at <= last) continue;
-              last = at;
-              if (
-                frame.codedWidth !== width ||
-                frame.codedHeight !== height ||
-                frame.displayWidth !== width ||
-                frame.displayHeight !== height ||
-                frame.rotation ||
-                frame.flip
-              ) {
-                fitted = await frame.transform({
-                  width,
-                  height,
-                  fit: "contain",
-                  alpha: "discard",
-                });
-              }
-              const sample = fitted ?? frame;
-              sample.setTimestamp(at);
-              if (!sample.duration) sample.setDuration(1 / 30);
-              await video.add(sample);
-              progress(Math.min(99, Math.floor((at / total) * 100)));
-            } finally {
-              fitted?.close();
-              frame.close();
-            }
-          }
-        };
-        const voices = async () => {
-          if (!audio) return;
-          if (ears) {
-            for await (const sample of new AudioSampleSink(ears).samples()) {
-              signal.throwIfAborted();
-              const at = offset + Math.max(0, sample.timestamp - first);
-              if (at + sample.duration <= heard) {
-                sample.close();
-                continue;
-              }
-              await silence(at);
-              const even = stereo(sample);
-              even.setTimestamp(Math.max(at, heard));
-              heard = even.timestamp + even.duration;
-              await audio.add(even);
-              even.close();
-            }
-          }
-          await silence(offset + span);
-        };
-        // Together, not one after the other: the writer interleaves
-        // them instead of buffering a whole clip of picture.
-        await Promise.all([frames(), voices()]);
-        offset += span;
-      } finally {
-        input.dispose();
+        await silence(at);
+        const even = stereo(sample);
+        even.setTimestamp(Math.max(at, heard));
+        heard = even.timestamp + even.duration;
+        await audio.add(even);
+        even.close();
       }
     }
-    video.close();
-    audio?.close();
-    await output.finalize();
-    return target.buffer;
-  } catch (e) {
-    await output.cancel().catch(() => {});
-    if (signal.aborted) throw e;
-    console.warn("Native merge unavailable:", e);
-    return;
-  }
+    await silence(offset + span);
+  };
+
+  return { addClip, close: () => audio.close() };
 }

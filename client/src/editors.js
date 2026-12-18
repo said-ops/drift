@@ -60,8 +60,8 @@ export const editors = [
     "video-split",
     "Split video",
     "Cut one video into equal parts.",
-    "Slide to two to ten parts, see the whole video as one bar, and tap any piece to watch it before you export. Your browser's own video engine does the cutting, so a long recording stays quick; a cut can land a frame or two either side of the mark. Save the MP4 files one by one. For one chosen moment rather than equal pieces, the video trimmer is the right tool.",
-    "Two to ten equal MP4 parts, previewed piece by piece. Saved one by one, no zip.",
+    "Slide to two to ten parts, see the whole video as one bar, and tap any piece to watch it before you export. Fast split uses nearby keyframes and may shift the cuts by a few seconds. It starts on for compatible videos at least a minute long. Turn it off for equal parts. Save the MP4 files one by one. For one chosen moment rather than equal pieces, the video trimmer is the right tool.",
+    "Two to ten MP4 parts, previewed piece by piece. Saved one by one, no zip.",
   ],
   [
     "convert",

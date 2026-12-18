@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sameConfig, copyClips } from "./packet-copy.js";
+import { sameConfig, copyClips, needsAudioPadding } from "./packet-copy.js";
 import { alignParts, splitParts, copySpeedCommand } from "./export-options.js";
 
 test("packet copying requires matching video and audio configuration bytes", () => {
@@ -71,4 +71,11 @@ test("packet speed changes scale both clocks and the final frame, preserving aud
     assert.match(args[args.indexOf("-af") + 1], /^atempo=/);
     assert.ok(args.includes("0:a:0?"));
   }
+});
+
+test("short audio tails keep the copy path while larger gaps need a mix", () => {
+  assert.equal(needsAudioPadding(-0.023, -0.071), false);
+  assert.equal(needsAudioPadding(0.1, 0), true);
+  assert.equal(needsAudioPadding(0, -0.15), true);
+  assert.equal(needsAudioPadding(0, 0.15), true);
 });

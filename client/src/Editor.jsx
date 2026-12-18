@@ -104,7 +104,7 @@ export default function Editor({ tool }) {
     } else clear();
     settings((old) => ({
       ...old,
-      ...(k === "parts" && { aligned: null }),
+      ...(k === "parts" && { cuts: undefined }),
       [k]: v,
     }));
   }
@@ -131,7 +131,8 @@ export default function Editor({ tool }) {
       fps: 12,
       rate: 192,
       fade: false,
-      quality: id === "convert" ? "Balanced" : "High",
+      quality: "High",
+      fastSplit: d >= 60,
       parts: 3,
       format: "MP4",
       speed: 2,
@@ -141,6 +142,44 @@ export default function Editor({ tool }) {
       level: levels[1],
     });
   }
+  // Analyze each selection once, before enabling export. Preview and
+  // export always use the same cuts, even if the user clicks immediately.
+  useEffect(() => {
+    if (
+      id !== "split" ||
+      !file ||
+      !meta ||
+      maxParts(meta.duration) < 2 ||
+      s.cuts !== undefined
+    )
+      return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      let cuts = null;
+      try {
+        const { suggestCuts } = await import("./split-video.js");
+        cuts = await suggestCuts(
+          file,
+          meta.duration,
+          s.parts,
+          controller.signal,
+        );
+      } catch {
+        /* Keep equal parts for unsupported containers. */
+      }
+      if (!controller.signal.aborted) settings((old) => ({ ...old, cuts }));
+    }, 100);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [id, file, meta, s.parts, s.cuts]);
+  const analyzing =
+    id === "split" &&
+    meta &&
+    maxParts(meta.duration) >= 2 &&
+    s.cuts === undefined;
+  const aligned = s.fastSplit ? s.cuts : null;
   const duration = clip ? s.end - s.start : meta?.duration;
   const invalid =
     (clip &&
@@ -182,10 +221,7 @@ export default function Editor({ tool }) {
         }
         report(-1);
       }
-      if (
-        (id === "convert" || (id === "speed" && s.mute)) &&
-        window.VideoEncoder
-      ) {
+      if (id === "convert" || (id === "speed" && s.mute)) {
         // The browser engine first: it streams, so a long conversion
         // or muted speed change never holds the whole input and
         // output in FFmpeg WASM memory. Speed with sound keeps the
@@ -228,7 +264,7 @@ export default function Editor({ tool }) {
           controller.signal,
           report,
           setStage,
-          s.aligned,
+          aligned,
         );
         controller.signal.throwIfAborted();
         setPieces(parts);
@@ -693,8 +729,8 @@ export default function Editor({ tool }) {
                               parts: s.parts,
                               change,
                               player,
-                              file,
-                              aligned: s.aligned,
+                              suggestion: s.cuts,
+                              aligned,
                             }}
                           />
                         ))}
@@ -719,7 +755,9 @@ export default function Editor({ tool }) {
                                 : s.format === "MOV"
                                   ? "MOV for Apple editors and players."
                                   : "MP4 plays in the most places."}{" "}
-                            Same frame size, sound included when there is any.
+                            {s.quality === "High"
+                              ? "High reuses compatible video without re-encoding."
+                              : "Changing quality re-encodes the entire video."}
                           </small>
                         </>
                       )}
@@ -753,7 +791,7 @@ export default function Editor({ tool }) {
                     <button
                       aria-live="polite"
                       className="primary"
-                      disabled={busy || invalid}
+                      disabled={busy || invalid || !!analyzing}
                       onClick={run}
                       style={
                         progress >= 0 && busy
@@ -777,7 +815,9 @@ export default function Editor({ tool }) {
                       ) : (
                         <>
                           {id === "split"
-                            ? "Export " + s.parts + " parts"
+                            ? analyzing
+                              ? "Checking cut points…"
+                              : "Export " + s.parts + " parts"
                             : "Export " + ext.toUpperCase()}
                           <ArrowRight size={18} />
                         </>

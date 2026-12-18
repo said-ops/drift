@@ -11,34 +11,12 @@ export default function SplitBar({
   parts,
   change,
   player,
-  file,
+  suggestion,
   aligned,
 }) {
   const most = maxParts(meta.duration);
   const exact = splitParts(meta.duration, parts);
   const list = aligned || exact;
-  const [suggestion, suggest] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const { suggestCuts } = await import("./split-video.js");
-        const cuts = await suggestCuts(
-          file,
-          meta.duration,
-          parts,
-          controller.signal,
-        );
-        if (!controller.signal.aborted) suggest(cuts);
-      } catch {
-        /* Exact splitting remains available. */
-      }
-    }, 200);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [file, meta.duration, parts]);
   const [picked, pick] = useState(1);
   const stopAt = useRef(null);
   const part = list.find((p) => p.index === picked) || list[0];
@@ -63,7 +41,7 @@ export default function SplitBar({
     pick(1);
     const count = Math.max(2, Math.min(most, n));
     if (count === parts) return;
-    suggest(null);
+
     change("parts", count);
   }
   function preview(p) {
@@ -162,7 +140,7 @@ export default function SplitBar({
         </button>
       </div>
 
-      {(suggestion || aligned) && (
+      {suggestion && (
         <label className="quick-split">
           <input
             type="checkbox"
@@ -170,7 +148,7 @@ export default function SplitBar({
             onChange={(e) => {
               player.current?.pause();
               stopAt.current = null;
-              change("aligned", e.target.checked ? suggestion : null);
+              change("fastSplit", e.target.checked);
             }}
           />
           <span>
@@ -178,11 +156,9 @@ export default function SplitBar({
             <small>
               Use nearby keyframes. Cut times may move by up to{" "}
               {Math.max(
-                ...(suggestion || aligned).map((p, i) =>
-                  Math.abs(p.start - exact[i].start),
-                ),
+                ...suggestion.map((p, i) => Math.abs(p.start - exact[i].start)),
               ).toFixed(2)}
-              s. Tap a part to preview.
+              s. Turn off for equal parts.
             </small>
           </span>
         </label>
@@ -192,10 +168,6 @@ export default function SplitBar({
         {timestamp(part.start)} to {timestamp(part.end)}. Tap any piece to watch
         it.
       </p>
-      <small>
-        Cut with your browser's own video engine, so a long recording stays
-        quick. A cut can land a frame or two either side of the mark.
-      </small>
     </div>
   );
 }
