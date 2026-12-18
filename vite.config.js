@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { createServer, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -43,7 +44,13 @@ function staticPages() {
         }
       });
     },
-    async writeBundle({ dir }) {
+    async writeBundle({ dir }, bundle) {
+      for (const name of Object.keys(bundle)) {
+        if (name.endsWith(".wasm")) {
+          const file = join(dir, name);
+          writeFileSync(file + ".gz", gzipSync(readFileSync(file)));
+        }
+      }
       const renderer = await createServer({
         configFile: false,
         cacheDir: "../node_modules/.vite-prerender",
@@ -96,6 +103,7 @@ function staticPages() {
 }
 export default defineConfig({
   root: "client",
+  optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/core"] },
   appType: "mpa",
   plugins: [react(), tailwindcss(), staticPages()],
   server: { proxy: { "/api": "http://127.0.0.1:3000" } },

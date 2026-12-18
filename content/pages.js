@@ -1,3 +1,4 @@
+import { editors } from "../client/src/editors.js";
 const posts = [
   {
     slug: "instagram-reels-to-mp4",
@@ -237,6 +238,22 @@ export const pages = {
     `<div class="reading"><h1>The Drift <em>blog.</em></h1><p>Practical guides to video, sound and file sizes.</p></div><div class="stories">${cards(posts)}</div>`,
   ],
 };
+const editorLinks = (current) =>
+  `<div class="more"><h2>More media tools</h2><div class="stories">${editors
+    .filter((t) => t !== current)
+    .map(
+      (t) =>
+        `<a class="story" href="${t.path}"><span>On your device ↗</span><h3>${t.title}</h3></a>`,
+    )
+    .join("")}</div></div>`;
+for (const tool of editors) {
+  pages[tool.path] = [
+    tool.title + " online | Drift",
+    tool.intro +
+      " Process files privately in your browser and preview the result before downloading.",
+    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Preview the result and select Download to save your copy.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div><details><summary>Where does my file go?</summary><p>Your file stays in this tab. Drift downloads the processing engine on first use (about 10 MB compressed). Save the result before leaving the page. For limited device memory, try shorter clips.</p></details>${editorLinks(tool)}`,
+  ];
+}
 for (const [
   format,
   [title, desc, heading, steps, question, answer],
@@ -267,7 +284,7 @@ export function render(html, path) {
         /<article class="learn">[\s\S]*?<\/article>/,
         '<article class="learn">' + page[2] + "</article>",
       );
-  } else html = html.replace("</article>", more + "</article>");
+  } else html = html.replace("</article>", editorLinks() + more + "</article>");
   if (path.startsWith(blog) && path !== blog && page) {
     const data = {
       "@context": "https://schema.org",

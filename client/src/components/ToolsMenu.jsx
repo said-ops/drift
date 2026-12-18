@@ -1,3 +1,5 @@
+import { editors } from "../editors.js";
+import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { ChevronDown, Film, Music2, Camera } from "lucide-react";
 import { videoFormats, audioFormats } from "../formats.js";
@@ -59,6 +61,16 @@ export default function ToolsMenu({ mobileOpen }) {
         Our Tools <ChevronDown size={16} />
       </button>
       <div id="tools-list" hidden={!visible} onClick={() => set("closed")}>
+        <div className="local-tools">
+          <strong>
+            <SlidersHorizontal size={16} /> Edit files
+          </strong>
+          {editors.map((t) => (
+            <a key={t.id} href={t.path}>
+              {t.title}
+            </a>
+          ))}
+        </div>
         {[
           [videoFormats, Film, "Video"],
           [audioFormats, Music2, "Audio"],

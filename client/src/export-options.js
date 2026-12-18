@@ -1,0 +1,67 @@
+export function command(id, s, duration) {
+  const { start, end, width, fps, rate, fade, size, fit, level } = s;
+  const clip = id === "trim" || id === "gif";
+  const input = [
+    "-protocol_whitelist",
+    "file,data",
+    ...(clip ? ["-ss", String(start)] : []),
+    "-i",
+    "input",
+    ...(clip ? ["-t", String(duration)] : []),
+  ];
+  if (id === "extract" || id === "trim") {
+    const f = Math.min(0.25, duration / 2);
+    return [
+      ...input,
+      "-map",
+      "0:a:0",
+      ...(id === "trim" && fade
+        ? ["-af", `afade=t=in:d=${f},afade=t=out:st=${duration - f}:d=${f}`]
+        : []),
+      "-c:a",
+      "libmp3lame",
+      "-b:a",
+      rate + "k",
+      "out.mp3",
+    ];
+  }
+  if (id === "gif")
+    return [
+      ...input,
+      "-an",
+      "-vf",
+      `trim=duration=${duration},fps=${fps},scale=${width}:640:force_original_aspect_ratio=decrease:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer`,
+      "-loop",
+      "0",
+      "out.gif",
+    ];
+  const box = size.replace("x", ":");
+  const filter =
+    id === "resize"
+      ? `scale=${box}:force_original_aspect_ratio=${fit === "Fit" ? "decrease" : "increase"}:force_divisible_by=2,${fit === "Fit" ? "pad=" + box + ":(ow-iw)/2:(oh-ih)/2" : "crop=" + box},setsar=1`
+      : `scale=w='min(iw,${level.max})':h='min(ih,${level.max})':force_original_aspect_ratio=decrease:force_divisible_by=2`;
+  return [
+    ...input,
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a:0?",
+    "-vf",
+    filter,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    String(id === "resize" ? 22 : level.crf),
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-movflags",
+    "+faststart",
+    "out.mp4",
+  ];
+}

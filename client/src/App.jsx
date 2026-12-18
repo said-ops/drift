@@ -1,3 +1,5 @@
+import Editor from "./Editor.jsx";
+import { editors } from "./editors.js";
 import { formatFromPath, videoFormats, audioFormats } from "./formats.js";
 import { useState, useRef, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -63,6 +65,7 @@ export default function App({ path }) {
       : service === "TikTok"
         ? "TikTok videos"
         : "YouTube videos and Shorts";
+  const tool = editors.find((t) => t.path === path);
   const blog = path.startsWith("/blog");
   const [format, setFormat] = useState(formatFromPath(path));
   const [bitrate, setBitrate] = useState(192);
@@ -177,7 +180,13 @@ export default function App({ path }) {
   return (
     <div className="page">
       <Navigation blog={blog} />
-      {!blog && (
+      {tool && (
+        <>
+          <Waves />
+          <Editor tool={tool} />
+        </>
+      )}
+      {!tool && !blog && (
         <>
           <Waves />
           <main>
