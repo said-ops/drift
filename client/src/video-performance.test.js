@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { sameConfig, copyClips } from "./packet-copy.js";
+import { alignParts, splitParts, copySpeedCommand } from "./export-options.js";
+
+test("packet copying requires matching video and audio configuration bytes", () => {
+  const config = {
+    codec: "avc1.640028",
+    codedWidth: 1920,
+    codedHeight: 1080,
+    description: new Uint8Array([1, 2, 3]),
+  };
+  assert.ok(
+    sameConfig(config, {
+      ...config,
+      description: new Uint8Array([0, 1, 2, 3]).subarray(1),
+    }),
+  );
+  for (const changed of [
+    { codedWidth: 1280 },
+    { description: new Uint8Array([1, 2, 4]) },
+    { description: null },
+    { codec: "avc1.42001f" },
+  ])
+    assert.equal(sameConfig(config, { ...config, ...changed }), false);
+  const a = {
+    codec: "mp4a.40.2",
+    sampleRate: 48000,
+    numberOfChannels: 2,
+    description: new Uint8Array([17, 144]),
+  };
+  assert.equal(sameConfig(a, { ...a, numberOfChannels: 1 }), false);
+  assert.equal(sameConfig(a, { ...a, sampleRate: 44100 }), false);
+});
+test("an aborted merge stops before reading a clip", async () => {
+  await assert.rejects(
+    copyClips([{}], AbortSignal.abort(), () => {}),
+    { name: "AbortError" },
+  );
+});
+test("fast split uses shared boundaries without mutating equal parts", () => {
+  const exact = splitParts(102, 3);
+  const fast = alignParts(exact, [
+    [33, 36],
+    [66, 69],
+  ]);
+  assert.deepEqual(
+    fast.map((p) => [p.start, p.end]),
+    [
+      [0, 33],
+      [33, 69],
+      [69, 102],
+    ],
+  );
+  assert.deepEqual(
+    exact.map((p) => p.end),
+    [34, 68, 102],
+  );
+  assert.equal(alignParts(exact, [[25, 44], [67.99999999]]), null);
+  assert.equal(alignParts(splitParts(1, 2), [[0.49]]), null);
+  assert.equal(alignParts(exact, [[undefined], [NaN]]), null);
+});
+test("packet speed changes scale both clocks and the final frame, preserving audio pitch", () => {
+  for (const speed of [0.25, 0.5, 0.75, 1.25, 1.5, 2, 3, 4]) {
+    const args = copySpeedCommand(speed);
+    assert.equal(args[args.indexOf("-c:v") + 1], "copy");
+    assert.equal(
+      args[args.indexOf("-bsf:v") + 1],
+      `setts=pts=PTS/${speed}:dts=DTS/${speed}:duration=DURATION/${speed}`,
+    );
+    assert.match(args[args.indexOf("-af") + 1], /^atempo=/);
+    assert.ok(args.includes("0:a:0?"));
+  }
+});

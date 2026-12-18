@@ -6,9 +6,39 @@ import { friendly, timestamp } from "./time.js";
 // One bar is the whole video. Slide to choose how many pieces, tap a
 // piece to watch just that piece. No wall of number buttons, no tall
 // list of cards saying the same thing ten times.
-export default function SplitBar({ meta, parts, change, player }) {
+export default function SplitBar({
+  meta,
+  parts,
+  change,
+  player,
+  file,
+  aligned,
+}) {
   const most = maxParts(meta.duration);
-  const list = splitParts(meta.duration, parts);
+  const exact = splitParts(meta.duration, parts);
+  const list = aligned || exact;
+  const [suggestion, suggest] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const { suggestCuts } = await import("./split-video.js");
+        const cuts = await suggestCuts(
+          file,
+          meta.duration,
+          parts,
+          controller.signal,
+        );
+        if (!controller.signal.aborted) suggest(cuts);
+      } catch {
+        /* Exact splitting remains available. */
+      }
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [file, meta.duration, parts]);
   const [picked, pick] = useState(1);
   const stopAt = useRef(null);
   const part = list.find((p) => p.index === picked) || list[0];
@@ -31,7 +61,10 @@ export default function SplitBar({ meta, parts, change, player }) {
   function set(n) {
     stopAt.current = null;
     pick(1);
-    change("parts", Math.max(2, Math.min(most, n)));
+    const count = Math.max(2, Math.min(most, n));
+    if (count === parts) return;
+    suggest(null);
+    change("parts", count);
   }
   function preview(p) {
     pick(p.index);
@@ -129,6 +162,31 @@ export default function SplitBar({ meta, parts, change, player }) {
         </button>
       </div>
 
+      {(suggestion || aligned) && (
+        <label className="quick-split">
+          <input
+            type="checkbox"
+            checked={!!aligned}
+            onChange={(e) => {
+              player.current?.pause();
+              stopAt.current = null;
+              change("aligned", e.target.checked ? suggestion : null);
+            }}
+          />
+          <span>
+            Fast split{" "}
+            <small>
+              Use nearby keyframes. Cut times may move by up to{" "}
+              {Math.max(
+                ...(suggestion || aligned).map((p, i) =>
+                  Math.abs(p.start - exact[i].start),
+                ),
+              ).toFixed(2)}
+              s. Tap a part to preview.
+            </small>
+          </span>
+        </label>
+      )}
       <p className="split-note">
         <Play size={14} aria-hidden="true" /> Part {part.index} ·{" "}
         {timestamp(part.start)} to {timestamp(part.end)}. Tap any piece to watch

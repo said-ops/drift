@@ -1099,3 +1099,17 @@ html:not(.dark) .sound-cut .rail canvas.waveform {
     border-radius: 8px;
   }
 }
+.quick-split {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 700;
+}
+.quick-split input {
+  flex: none;
+  margin-top: 3px;
+}
+.quick-split small {
+  display: block;
+  font-weight: 500;
+}

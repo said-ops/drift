@@ -2,7 +2,11 @@ import { AudioResult } from "./AudioBar.jsx";
 import Timeline from "./Timeline.jsx";
 import SplitBar from "./SplitBar.jsx";
 import { useErrorToast } from "./Toast.jsx";
-import { compressionPlan, splitParts, maxParts } from "./export-options.js";
+import {
+  compressionPlan,
+  copySpeedCommand,
+  maxParts,
+} from "./export-options.js";
 import { timestamp } from "./time.js";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -98,7 +102,11 @@ export default function Editor({ tool }) {
       save(null);
       fail("");
     } else clear();
-    settings((old) => ({ ...old, [k]: v }));
+    settings((old) => ({
+      ...old,
+      ...(k === "parts" && { aligned: null }),
+      [k]: v,
+    }));
   }
   function select(f) {
     if (busy || !f) return;
@@ -182,12 +190,18 @@ export default function Editor({ tool }) {
         // or muted speed change never holds the whole input and
         // output in FFmpeg WASM memory. Speed with sound keeps the
         // WASM path, where atempo preserves pitch.
-        const { fastConvert, fastMutedSpeed } = await import(
-          "./fast-video.js"
-        );
-        const buffer = await (id === "convert"
-          ? fastConvert(file, s.format, s.quality, meta, controller.signal, report)
-          : fastMutedSpeed(file, s.speed, controller.signal, report)
+        const { fastConvert, fastMutedSpeed } = await import("./fast-video.js");
+        const buffer = await (
+          id === "convert"
+            ? fastConvert(
+                file,
+                s.format,
+                s.quality,
+                meta,
+                controller.signal,
+                report,
+              )
+            : fastMutedSpeed(file, s.speed, controller.signal, report)
         ).catch(() => null);
         controller.signal.throwIfAborted();
         if (buffer?.byteLength) {
@@ -206,50 +220,41 @@ export default function Editor({ tool }) {
         report(-1);
       }
       if (id === "split") {
-        // The browser's own engine first, one part at a time, exactly
-        // like a trim. Re-encoding five minutes in FFmpeg WASM while
-        // holding the input and every output in its memory is how a
-        // 4:57 video died here; WASM is only the fallback now, and
-        // then for one part at a time too.
-        const parts = splitParts(meta.duration, s.parts);
-        const { fastVideo } = await import("./fast-video.js");
-        const blobs = [];
-        for (const part of parts) {
-          controller.signal.throwIfAborted();
-          setStage("Part " + part.index + " of " + parts.length + " · ");
-          const share = (p) =>
-            report(
-              Math.min(
-                99,
-                Math.floor(((part.index - 1 + p / 100) / parts.length) * 100),
-              ),
-            );
-          share(0);
-          let buffer = await fastVideo(file, null, controller.signal, share, {
-            start: part.start,
-            end: part.end,
-            quality: "High",
-          }).catch(() => null);
-          controller.signal.throwIfAborted();
-          if (!buffer?.byteLength) {
-            const { encode, command } = await import("./encode.js");
-            buffer = await encode(
-              file,
-              command("split", { ...s, part }, meta.duration),
-              part.end - part.start,
-              controller.signal,
-              share,
-            );
-          }
-          blobs.push(new Blob([buffer], { type: "video/mp4" }));
-        }
-        setPieces(parts.map((part, i) => ({ ...part, blob: blobs[i] })));
+        const { splitVideo } = await import("./split-video.js");
+        const parts = await splitVideo(
+          file,
+          meta,
+          s.parts,
+          controller.signal,
+          report,
+          setStage,
+          s.aligned,
+        );
+        controller.signal.throwIfAborted();
+        setPieces(parts);
         return;
       }
       const { encode, command } = await import("./encode.js");
       // Speed progress is measured in output seconds: four times faster
       // is a quarter as much video to write.
       const written = id === "speed" ? duration / s.speed : duration;
+      if (id === "speed" && !s.mute) {
+        const { isAvc } = await import("./packet-copy.js");
+        if (await isAvc(file).catch(() => false)) {
+          const copied = await encode(
+            file,
+            copySpeedCommand(s.speed),
+            written,
+            controller.signal,
+            report,
+          ).catch(() => null);
+          controller.signal.throwIfAborted();
+          if (copied?.length) {
+            save(new Blob([copied], { type: "video/mp4" }));
+            return;
+          }
+        }
+      }
       const data = await encode(
         file,
         command(id, { ...s, plan }, duration),
@@ -683,7 +688,14 @@ export default function Editor({ tool }) {
                           <p>This video is too short to split.</p>
                         ) : (
                           <SplitBar
-                            {...{ meta, parts: s.parts, change, player }}
+                            {...{
+                              meta,
+                              parts: s.parts,
+                              change,
+                              player,
+                              file,
+                              aligned: s.aligned,
+                            }}
                           />
                         ))}
                       {id === "convert" && (

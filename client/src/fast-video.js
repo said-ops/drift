@@ -1,9 +1,9 @@
+import { copyClips, openInput } from "./packet-copy.js";
 import {
   Input,
+  EncodedPacketSink,
   Output,
-  BlobSource,
   BufferTarget,
-  ALL_FORMATS,
   Mp4OutputFormat,
   MovOutputFormat,
   MkvOutputFormat,
@@ -20,14 +20,15 @@ import { convertPlan } from "./export-options.js";
 // engine cannot take the job whole; the caller falls back to FFmpeg
 // WASM. Never silently drop an unsupported track.
 async function convert(file, format, options, signal, progress) {
-  const input = new Input({
-    source: new BlobSource(file),
-    formats: ALL_FORMATS,
-  });
+  const input = file instanceof Input ? file : openInput(file);
   const target = new BufferTarget();
   const output = new Output({ format, target });
   try {
     signal.throwIfAborted();
+    if (options.audio?.codec === "aac") {
+      const audio = await input.getPrimaryAudioTrack();
+      if (audio && (await audio.getCodec()) !== "aac") await ensureAac();
+    }
     const conversion = await Conversion.init({
       input,
       output,
@@ -52,52 +53,99 @@ async function convert(file, format, options, signal, progress) {
       signal.removeEventListener("abort", cancel);
     }
   } finally {
-    input.dispose();
+    if (input !== file) input.dispose();
   }
+}
+
+let aacReady;
+async function ensureAac() {
+  const { canEncodeAudio } = await import("mediabunny");
+  if (await canEncodeAudio("aac")) return;
+  aacReady ??= import("@mediabunny/aac-encoder").then((m) =>
+    m.registerAacEncoder(),
+  );
+  await aacReady;
 }
 
 // Prefer the browser's native codecs.
 export async function fastVideo(file, plan, signal, progress, cut) {
-  const video = { codec: "avc" };
-  if (cut) {
-    // Preserve compressed frames at clean cuts. Re-encode off-keyframe starts.
-    if (cut.quality !== "High")
-      video.quality =
-        cut.quality === "Compact" ? QUALITY_LOW : QUALITY_MEDIUM;
-  } else {
-    const { capFrames, ...dimensions } = plan;
-    Object.assign(video, dimensions, { fit: "fill", forceTranscode: true });
-    if (capFrames) {
-      const input = new Input({
-        source: new BlobSource(file),
-        formats: ALL_FORMATS,
+  const input = file instanceof Input ? file : openInput(file);
+  try {
+    const video = { codec: "avc" };
+    if (cut) {
+      if (cut.quality !== "High")
+        video.quality =
+          cut.quality === "Compact" ? QUALITY_LOW : QUALITY_MEDIUM;
+      else if (cut.start > 0) {
+        // A shrink-copy with no keyframe left in the selection can
+        // otherwise finalize an apparently valid audio-only MP4.
+        const track = await input.getPrimaryVideoTrack();
+        const key = await new EncodedPacketSink(track).getKeyPacket(cut.start, {
+          verifyKeyPackets: true,
+        });
+        if (!key || Math.abs(key.timestamp - cut.start) > 0.000001)
+          video.forceTranscode = true;
+      }
+    } else {
+      const { capFrames, width, height, bitrate } = plan;
+      Object.assign(video, {
+        width,
+        height,
+        bitrate,
+        fit: "fill",
+        forceTranscode: true,
       });
-      try {
+      if (capFrames) {
         const track = await input.getPrimaryVideoTrack();
         const stats = await track.computePacketStats(60);
-        if (stats.averagePacketRate > 31) video.frameRate = 30;
-      } finally {
-        input.dispose();
+        if (stats.averagePacketRate > 31) {
+          video.frameRate = 30;
+          // Conversion normally scales every decoded frame before decimation.
+          // Defer scaling to the post-rate hook for ordinary square-pixel video.
+          const w = await track.getCodedWidth(),
+            h = await track.getCodedHeight();
+          if (
+            (w !== width || h !== height) &&
+            !(await track.getRotation()) &&
+            !(await track.getFlip()) &&
+            w === (await track.getDisplayWidth()) &&
+            h === (await track.getDisplayHeight())
+          ) {
+            delete video.width;
+            delete video.height;
+            video.processedWidth = width;
+            video.processedHeight = height;
+            video.process = (sample) =>
+              sample.transform({
+                width,
+                height,
+                fit: "fill",
+                alpha: "discard",
+              });
+          }
+        }
       }
     }
+    return await convert(
+      input,
+      new Mp4OutputFormat(),
+      {
+        video,
+        ...(cut && {
+          trim: { start: cut.start, end: cut.end },
+          copy: {
+            boundaryPolicy: "shrink",
+            boundaryTolerance: Math.min(0.025, (cut.end - cut.start) / 4),
+          },
+        }),
+        audio: { codec: "aac" },
+      },
+      signal,
+      progress,
+    );
+  } finally {
+    if (input !== file) input.dispose();
   }
-  return convert(
-    file,
-    new Mp4OutputFormat(),
-    {
-      video,
-      ...(cut && {
-        trim: { start: cut.start, end: cut.end },
-        copy: {
-          boundaryPolicy: "shrink",
-          boundaryTolerance: Math.min(0.025, (cut.end - cut.start) / 4),
-        },
-      }),
-      audio: { codec: "aac" },
-    },
-    signal,
-    progress,
-  );
 }
 
 const containers = {
@@ -109,10 +157,17 @@ const containers = {
 
 // The converter through the browser engine: it writes all four
 // containers and streams, so a long file never sits whole in WASM
-// memory beside its own output. Re-encode at the chosen quality,
-// like the WASM command, so Compact still means smaller. Odd frame
+// memory beside its own output. High can preserve compatible streams;
+// Compact and Balanced still encode to their quality targets. Odd frame
 // sizes pad to even, the way the WASM pad filter does.
-export async function fastConvert(file, format, quality, meta, signal, progress) {
+export async function fastConvert(
+  file,
+  format,
+  quality,
+  meta,
+  signal,
+  progress,
+) {
   const plan = convertPlan(format, quality);
   const even = (n) => Math.max(2, Math.ceil(n / 2) * 2);
   const odd = meta && (meta.width % 2 || meta.height % 2);
@@ -122,16 +177,20 @@ export async function fastConvert(file, format, quality, meta, signal, progress)
     {
       video: {
         codec: plan.video,
-        quality: new Quality(plan.quality),
-        forceTranscode: true,
+        ...(quality !== "High" && {
+          quality: new Quality(plan.quality),
+          forceTranscode: true,
+        }),
         ...(odd && {
           width: even(meta.width),
           height: even(meta.height),
           fit: "contain",
         }),
       },
-      audio: { codec: plan.audio, forceTranscode: true },
-      copy: false,
+      // Matroska cannot represent negative AAC priming timestamps.
+      // Shift both tracks together by at most one short preroll.
+      ...(plan.format === "MKV" && { copy: { shiftTolerance: 0.05 } }),
+      audio: { codec: plan.audio },
     },
     signal,
     progress,
@@ -143,10 +202,9 @@ export async function fastConvert(file, format, quality, meta, signal, progress)
 // FFmpeg (atempo), because a hand-rolled stretcher here would trade
 // the memory trap for worse voices and drifting sync.
 export async function fastMutedSpeed(file, speed, signal, progress) {
-  const input = new Input({
-    source: new BlobSource(file),
-    formats: ALL_FORMATS,
-  });
+  const copied = await copyClips([{ file }], signal, progress, speed);
+  if (copied?.byteLength) return copied;
+  const input = openInput(file);
   let first = 0;
   try {
     const track = await input.getPrimaryVideoTrack();
@@ -184,51 +242,63 @@ export async function fastMutedSpeed(file, speed, signal, progress) {
 // the result is. Returns undefined when this browser or a track
 // cannot do it, and the caller decides if the WASM fallback is safe.
 export async function fastMerge(clips, signal, progress) {
+  const copied = await copyClips(clips, signal, progress);
+  if (copied?.byteLength) return copied;
   const mb = await import("mediabunny");
   const {
-    CanvasSink, CanvasSource, AudioSampleSink, AudioSampleSource,
-    AudioSample, canEncodeVideo, canEncodeAudio,
+    VideoSampleSink,
+    VideoSampleSource,
+    AudioSampleSink,
+    AudioSampleSource,
+    AudioSample,
+    canEncodeVideo,
   } = mb;
   const even = (n) => Math.max(2, Math.ceil(n / 2) * 2);
-  const width = even(clips[0].width), height = even(clips[0].height);
+  const width = even(clips[0].width),
+    height = even(clips[0].height);
   if (!(await canEncodeVideo("avc", { width, height }).catch(() => false)))
     return;
   const sound = clips.some((c) => c.hasAudio);
-  if (sound && !(await canEncodeAudio("aac").catch(() => false))) {
-    // Linux Chrome and some others ship WebCodecs without AAC encode.
-    // The extension is lazy: browsers that have AAC never download it.
-    const { registerAacEncoder } = await import("@mediabunny/aac-encoder");
-    registerAacEncoder();
-  }
+  if (sound) await ensureAac();
   const total = clips.reduce((n, c) => n + c.duration, 0);
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat(), target });
-  const canvas = document.createElement("canvas");
-  canvas.width = width; canvas.height = height;
-  const paint = canvas.getContext("2d");
-  const video = new CanvasSource(canvas, {
-    codec: "avc", quality: QUALITY_HIGH, keyFrameInterval: 2,
+  // Pass matching frames straight to the encoder. Different sizes and
+  // rotations need one fitted render, without an intermediate canvas.
+  const video = new VideoSampleSource({
+    codec: "avc",
+    quality: QUALITY_HIGH,
+    keyFrameInterval: 2,
   });
   output.addVideoTrack(video);
-  const audio = sound && new AudioSampleSource({
-    codec: "aac",
-    quality: QUALITY_HIGH,
-    transform: { sampleRate: 48000, numberOfChannels: 2 },
-  });
+  const audio =
+    sound &&
+    new AudioSampleSource({
+      codec: "aac",
+      quality: QUALITY_HIGH,
+      transform: { sampleRate: 48000, numberOfChannels: 2 },
+    });
   if (audio) output.addAudioTrack(audio);
-  let offset = 0, heard = 0;
+  let offset = 0,
+    heard = 0;
   // The encoder wants one set of audio parameters for the whole file,
   // and clips arrive mono, stereo, 44.1 or 48 kHz. Everything becomes
   // stereo 48 kHz here, linear interpolation, a sample at a time.
   function stereo(sample) {
-    const ch = sample.numberOfChannels, rate = sample.sampleRate;
+    const ch = sample.numberOfChannels,
+      rate = sample.sampleRate;
     if (ch === 2 && rate === 48000) return sample;
     const from = new Float32Array(sample.numberOfFrames * ch);
     sample.copyTo(from, { planeIndex: 0, format: "f32" });
-    const frames = Math.max(1, Math.round(sample.numberOfFrames * 48000 / rate));
+    const frames = Math.max(
+      1,
+      Math.round((sample.numberOfFrames * 48000) / rate),
+    );
     const out = new Float32Array(frames * 2);
     for (let i = 0; i < frames; i++) {
-      const at = i * rate / 48000, a = Math.floor(at), f = at - a;
+      const at = (i * rate) / 48000,
+        a = Math.floor(at),
+        f = at - a;
       const b = Math.min(sample.numberOfFrames - 1, a + 1);
       for (let c = 0; c < 2; c++) {
         const k = Math.min(c, ch - 1);
@@ -236,8 +306,11 @@ export async function fastMerge(clips, signal, progress) {
       }
     }
     const made = new AudioSample({
-      data: out, format: "f32", numberOfChannels: 2,
-      sampleRate: 48000, timestamp: sample.timestamp,
+      data: out,
+      format: "f32",
+      numberOfChannels: 2,
+      sampleRate: 48000,
+      timestamp: sample.timestamp,
     });
     sample.close();
     return made;
@@ -249,8 +322,11 @@ export async function fastMerge(clips, signal, progress) {
       const seconds = Math.min(1, until - heard);
       const frames = Math.round(seconds * 48000);
       const quiet = new AudioSample({
-        data: new Float32Array(frames * 2), format: "f32",
-        numberOfChannels: 2, sampleRate: 48000, timestamp: heard,
+        data: new Float32Array(frames * 2),
+        format: "f32",
+        numberOfChannels: 2,
+        sampleRate: 48000,
+        timestamp: heard,
       });
       await audio.add(quiet);
       quiet.close();
@@ -261,14 +337,15 @@ export async function fastMerge(clips, signal, progress) {
     await output.start();
     for (const clip of clips) {
       signal.throwIfAborted();
-      const input = new Input({
-        source: new BlobSource(clip.file), formats: ALL_FORMATS,
-      });
+      const input = openInput(clip.file);
       try {
         const track = await input.getPrimaryVideoTrack();
         const ears = sound ? await input.getPrimaryAudioTrack() : null;
-        if (!track || !(await track.canDecode()) ||
-            (ears && !(await ears.canDecode()))) {
+        if (
+          !track ||
+          !(await track.canDecode()) ||
+          (ears && !(await ears.canDecode()))
+        ) {
           console.warn("Native merge cannot decode", clip.file.name, !!track);
           await output.cancel().catch(() => {});
           return;
@@ -278,20 +355,39 @@ export async function fastMerge(clips, signal, progress) {
         const first = await input.getFirstTimestamp();
         const span = clip.duration;
         const frames = async () => {
-          const sink = new CanvasSink(track, {
-            width, height, fit: "contain", poolSize: 2,
-          });
+          const sink = new VideoSampleSink(track);
           let last = -1;
-          for await (const frame of sink.canvases()) {
-            signal.throwIfAborted();
-            const at = offset + Math.max(0, frame.timestamp - first);
-            if (at <= last) continue;
-            last = at;
-            paint.fillStyle = "#000";
-            paint.fillRect(0, 0, width, height);
-            paint.drawImage(frame.canvas, 0, 0);
-            await video.add(at, frame.duration || 1 / 30);
-            progress(Math.min(99, Math.floor((at / total) * 100)));
+          for await (const frame of sink.samples()) {
+            let fitted;
+            try {
+              signal.throwIfAborted();
+              const at = offset + Math.max(0, frame.timestamp - first);
+              if (at <= last) continue;
+              last = at;
+              if (
+                frame.codedWidth !== width ||
+                frame.codedHeight !== height ||
+                frame.displayWidth !== width ||
+                frame.displayHeight !== height ||
+                frame.rotation ||
+                frame.flip
+              ) {
+                fitted = await frame.transform({
+                  width,
+                  height,
+                  fit: "contain",
+                  alpha: "discard",
+                });
+              }
+              const sample = fitted ?? frame;
+              sample.setTimestamp(at);
+              if (!sample.duration) sample.setDuration(1 / 30);
+              await video.add(sample);
+              progress(Math.min(99, Math.floor((at / total) * 100)));
+            } finally {
+              fitted?.close();
+              frame.close();
+            }
           }
         };
         const voices = async () => {
@@ -300,7 +396,10 @@ export async function fastMerge(clips, signal, progress) {
             for await (const sample of new AudioSampleSink(ears).samples()) {
               signal.throwIfAborted();
               const at = offset + Math.max(0, sample.timestamp - first);
-              if (at + sample.duration <= heard) { sample.close(); continue; }
+              if (at + sample.duration <= heard) {
+                sample.close();
+                continue;
+              }
               await silence(at);
               const even = stereo(sample);
               even.setTimestamp(Math.max(at, heard));
@@ -319,7 +418,8 @@ export async function fastMerge(clips, signal, progress) {
         input.dispose();
       }
     }
-    video.close(); audio?.close();
+    video.close();
+    audio?.close();
     await output.finalize();
     return target.buffer;
   } catch (e) {

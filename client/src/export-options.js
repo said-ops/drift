@@ -67,7 +67,7 @@ export function command(id, s, duration) {
 
   if (id === "split") {
     // Fallback only: the browser engine cuts parts normally. One part
-    // per load, a sane CRF and no faststart, because ultrafast CRF 22
+    // per command, a sane CRF and no faststart, because ultrafast CRF 22
     // plus a faststart copy of five 720p minutes is what ran the WASM
     // heap dry.
     const part = s.part;
@@ -314,9 +314,8 @@ export function convertPlan(format, quality) {
     format: (format || "MP4").toUpperCase(),
     video: webm ? "vp8" : "avc",
     audio: webm ? "opus" : "aac",
-    quality: { Compact: "low", Balanced: "medium", High: "high" }[
-      quality
-    ] ?? "medium",
+    quality:
+      { Compact: "low", Balanced: "medium", High: "high" }[quality] ?? "medium",
   };
 }
 
@@ -343,4 +342,59 @@ export function wasmMergeTooBig(clips) {
   const seconds = clips.reduce((n, c) => n + c.duration, 0);
   const pixels = clips[0].width * clips[0].height;
   return seconds * pixels > 180 * 1280 * 720 || seconds > 600;
+}
+
+// Scale only video timestamps. Audio uses the original time base so
+// atempo changes its speed exactly once and preserves voice pitch.
+export function copySpeedCommand(speed) {
+  return [
+    "-protocol_whitelist",
+    "file,data",
+    "-i",
+    "input",
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a:0?",
+    "-c:v",
+    "copy",
+    "-bsf:v",
+    `setts=pts=PTS/${speed}:dts=DTS/${speed}:duration=DURATION/${speed}`,
+    "-af",
+    atempoChain(speed),
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "out.mp4",
+  ];
+}
+
+// Never move a boundary by more than a tenth of one part or two seconds.
+// Adjacent parts share the exact same timestamp, including fractional frames.
+export function alignParts(parts, candidates) {
+  const maxShift = Math.min(2, parts.at(-1).end / parts.length / 10);
+  const edges = parts.map((part, i) => {
+    if (i === 0) return 0;
+    let best = part.start,
+      distance = maxShift;
+    for (const time of candidates[i - 1] ?? []) {
+      const delta = Math.abs(time - part.start);
+      if (Number.isFinite(time) && delta <= distance) {
+        distance = delta;
+        best = time;
+      }
+    }
+    return best;
+  });
+  edges.push(parts.at(-1).end);
+  const aligned = parts.map((part, i) => ({
+    ...part,
+    start: edges[i],
+    end: edges[i + 1],
+  }));
+  return aligned.every((p) => p.end - p.start >= 0.5) &&
+    aligned.some((p, i) => Math.abs(p.start - parts[i].start) > 0.000001)
+    ? aligned
+    : null;
 }
