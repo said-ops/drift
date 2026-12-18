@@ -1,7 +1,19 @@
 import { editors } from "../editors.js";
-import { SlidersHorizontal } from "lucide-react";
+
 import { useEffect, useState, useRef } from "react";
-import { ChevronDown, Film, Music2, Camera } from "lucide-react";
+import {
+  ChevronDown,
+  Film,
+  Music2,
+  Camera,
+  Scissors,
+  Minimize2,
+  Scaling,
+  AudioLines,
+  FileMusic,
+  Clapperboard,
+  Download,
+} from "lucide-react";
 import { videoFormats, audioFormats } from "../formats.js";
 
 export default function ToolsMenu({ mobileOpen }) {
@@ -60,40 +72,83 @@ export default function ToolsMenu({ mobileOpen }) {
       >
         Our Tools <ChevronDown size={16} />
       </button>
-      <div id="tools-list" hidden={!visible} onClick={() => set("closed")}>
-        <div className="local-tools">
+      <div
+        id="tools-list"
+        hidden={!visible}
+        onClick={(e) => {
+          if (e.target.closest("a")) set("closed");
+        }}
+      >
+        <div>
           <strong>
-            <SlidersHorizontal size={16} /> Edit files
+            <Download size={16} />
+            Download
           </strong>
-          {editors.map((t) => (
-            <a key={t.id} href={t.path}>
-              {t.title}
-            </a>
+          <a href="/">
+            <Film />
+            All platforms
+          </a>
+          <a href="/tiktok-downloader/">
+            <Music2 />
+            TikTok Downloader
+          </a>
+          <a href="/instagram-downloader/">
+            <Camera />
+            Instagram Downloader
+          </a>
+          {[
+            [videoFormats, "YouTube video"],
+            [audioFormats, "YouTube audio"],
+          ].map(([formats, title]) => (
+            <div className="tool-formats" key={title}>
+              <strong>{title}</strong>
+              <div>
+                {formats.map((format) => (
+                  <a
+                    key={format}
+                    href={"/youtube-to-" + format + "/"}
+                    aria-label={"YouTube to " + format.toUpperCase()}
+                  >
+                    {format.toUpperCase()}
+                  </a>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
-        {[
-          [videoFormats, Film, "Video"],
-          [audioFormats, Music2, "Audio"],
-        ].map(([formats, Icon, title]) => (
-          <div key={title}>
-            <strong>
-              <Icon size={16} />
-              {title}
-            </strong>
-            {formats.map((format) => (
-              <a href={"/youtube-to-" + format + "/"} key={format}>
-                YouTube to {format.toUpperCase()}
-              </a>
-            ))}
-          </div>
-        ))}
-        <a className="social-tool" href="/tiktok-downloader/">
-          <Music2 size={18} /> TikTok Downloader
-        </a>
-        <a className="social-tool" href="/instagram-downloader/">
-          <Camera size={18} />
-          Instagram Downloader
-        </a>
+        <div>
+          {[
+            [
+              "Edit video",
+              [
+                ["cut", Scissors],
+                ["compress", Minimize2],
+                ["resize", Scaling],
+                ["gif", Clapperboard],
+              ],
+            ],
+            [
+              "Audio",
+              [
+                ["trim", AudioLines],
+                ["extract", FileMusic],
+              ],
+            ],
+          ].map(([title, items]) => (
+            <div key={title}>
+              <strong>{title}</strong>
+              {items.map(([id, Icon]) => {
+                const tool = editors.find((t) => t.id === id);
+                return (
+                  <a key={id} href={tool.path}>
+                    <Icon />
+                    {tool.title}
+                  </a>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

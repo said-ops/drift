@@ -215,7 +215,7 @@ export default function Timeline({
         <label
           key={k}
           style={
-            trimmer && !videoCut
+            trimmer
               ? {
                   left:
                     k === "start"
@@ -250,7 +250,7 @@ export default function Timeline({
           Reset
         </button>
       </div>
-      {trimmer && times}
+      {trim && times}
       <div
         className="rail"
         ref={rail}
@@ -292,11 +292,25 @@ export default function Timeline({
           />
         ))}
       </div>
-      <div className="ruler">
-        {[0, 0.5, 1].map((p) => (
-          <span key={p}>{timestamp(p * duration)}</span>
-        ))}
-      </div>
+      {videoCut ? (
+        <div
+          className="trim-stamps"
+          style={{ "--start": left, "--end": right }}
+        >
+          <output aria-live="off" aria-label="Start">
+            {timestamp(start)}
+          </output>
+          <output aria-live="off" aria-label="End">
+            {timestamp(end)}
+          </output>
+        </div>
+      ) : (
+        <div className="ruler">
+          {[0, 0.5, 1].map((p) => (
+            <span key={p}>{timestamp(p * duration)}</span>
+          ))}
+        </div>
+      )}
       {!trimmer && times}
       {invalid ? (
         <small role="alert">

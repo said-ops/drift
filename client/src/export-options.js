@@ -54,7 +54,7 @@ export function command(id, s, duration) {
       "-c:v",
       "libx264",
       "-preset",
-      "superfast",
+      "ultrafast",
       "-crf",
       { Compact: "29", Balanced: "24", High: "20" }[s.quality] ?? "20",
       "-pix_fmt",
@@ -68,7 +68,7 @@ export function command(id, s, duration) {
   const filter =
     id === "resize"
       ? `scale=${box}:force_original_aspect_ratio=${fit === "Fit" ? "decrease" : "increase"}:force_divisible_by=2,${fit === "Fit" ? "pad=" + box + ":(ow-iw)/2:(oh-ih)/2" : "crop=" + box},setsar=1`
-      : `scale=w='min(iw,${level.max})':h='min(ih,${level.max})':force_original_aspect_ratio=decrease:force_divisible_by=2`;
+      : `scale=w='min(iw,${level.max})':h='min(ih,${level.max})':force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear`;
   return [
     ...input,
     "-map",
@@ -80,7 +80,8 @@ export function command(id, s, duration) {
     "-c:v",
     "libx264",
     "-preset",
-    id === "compress" ? "superfast" : "veryfast",
+    id === "compress" ? "ultrafast" : "veryfast",
+    ...(id === "compress" && level.max <= 1280 ? ["-fpsmax", "30"] : []),
     ...(id === "compress" && s.plan
       ? ["-b:v", String(s.plan.bitrate)]
       : ["-crf", String(id === "resize" ? 22 : level.crf)]),

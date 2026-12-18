@@ -64,3 +64,14 @@ test("video trim quality and fades apply to the selected interval", () => {
   assert.match(args[args.indexOf("-af") + 1], /afade=t=out:st=1.25/);
   assert.ok(!command("cut", { ...settings, fade: false }, 1.5).includes("-af"));
 });
+test("fast fallback caps frame rate only for compact compression presets", () => {
+  for (const max of [854, 1280, 1920]) {
+    const args = command(
+      "compress",
+      { ...settings, level: { max, crf: 25 } },
+      20,
+    );
+    assert.ok(args.includes("ultrafast"));
+    assert.equal(args.includes("-fpsmax"), max <= 1280);
+  }
+});

@@ -1,17 +1,3 @@
-#tools-list .local-tools {
-  grid-column: 1/-1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 8px;
-}
-.local-tools strong {
-  grid-column: 1/-1;
-}
-#tools-list:not([hidden]) {
-  max-height: 74dvh;
-  overflow: auto;
-}
 .editor {
   max-width: 940px;
   margin: auto;
@@ -247,9 +233,6 @@
   .cut label {
     font-size: 13px;
     width: 56px;
-  }
-  #tools-list .local-tools {
-    grid-template-columns: 1fr;
   }
 }
 .controls fieldset {
@@ -771,33 +754,6 @@ html:not(.dark) .sound-cut .markers input:focus-visible {
 .video-desk .cut-head button {
   min-height: 36px;
 }
-.video-desk .timeline .markers {
-  order: 2;
-  height: auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.video-desk .timeline.sound-cut .markers label {
-  position: static;
-  width: auto;
-  height: 44px;
-  background: var(--paper);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0 10px;
-}
-.video-desk .markers input {
-  flex: 1;
-  min-width: 0;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
-}
-.video-desk .markers label:focus-within {
-  border-color: var(--accent);
-}
 .video-desk .timeline .rail {
   height: clamp(52px, 15vw, 76px);
   margin: 0 21px;
@@ -902,10 +858,6 @@ html:not(.dark) .sound-cut .markers input:focus-visible {
   .video-desk .audio-bar .listen {
     width: 42px;
   }
-  .video-desk .timeline.sound-cut .markers label {
-    padding: 0 6px;
-    font-size: 11px;
-  }
   .video-desk .controls fieldset {
     gap: 10px;
   }
@@ -913,4 +865,27 @@ html:not(.dark) .sound-cut .markers input:focus-visible {
 .video-desk fieldset input[type="checkbox"] {
   flex: none;
   margin: 0;
+}
+.trim-stamps {
+  position: relative;
+  margin: -6px 21px 0;
+  height: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  --right-label: clamp(48px, calc(var(--end) - 22px), calc(100% - 43px));
+}
+.trim-stamps output {
+  position: absolute;
+  width: 64px;
+  text-align: center;
+  left: var(--right-label);
+}
+.trim-stamps output:first-child {
+  left: clamp(
+    -21px,
+    calc(var(--start) - 42px),
+    calc(var(--right-label) - 69px)
+  );
 }

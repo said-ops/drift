@@ -124,13 +124,18 @@ export default function Editor({ tool }) {
     job.current = controller;
     report(-1);
     try {
-      if (plan && window.VideoEncoder) {
+      const cut =
+        id === "cut" && !s.fade
+          ? { start: s.start, end: s.end, quality: s.quality }
+          : null;
+      if (cut || (plan && window.VideoEncoder)) {
         const { fastVideo } = await import("./fast-video.js");
         const buffer = await fastVideo(
           file,
-          plan,
+          plan && { ...plan, capFrames: s.level !== levels[2] },
           controller.signal,
           report,
+          cut,
         ).catch(() => null);
         controller.signal.throwIfAborted();
         if (buffer?.byteLength) {
@@ -495,8 +500,8 @@ export default function Editor({ tool }) {
                                 <small>
                                   {
                                     [
-                                      "Quick sharing",
-                                      "Everyday viewing",
+                                      "Quick · up to 30 fps",
+                                      "Everyday · up to 30 fps",
                                       "More detail",
                                     ][i]
                                   }

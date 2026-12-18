@@ -6,10 +6,12 @@ import {
   ALL_FORMATS,
   Mp4OutputFormat,
   Conversion,
+  QUALITY_LOW,
+  QUALITY_MEDIUM,
 } from "mediabunny";
 
 // Prefer the browser's native codecs. Never silently drop an unsupported track.
-export async function fastVideo(file, plan, signal, progress) {
+export async function fastVideo(file, plan, signal, progress, cut) {
   const input = new Input({
     source: new BlobSource(file),
     formats: ALL_FORMATS,
@@ -18,11 +20,33 @@ export async function fastVideo(file, plan, signal, progress) {
   const output = new Output({ format: new Mp4OutputFormat(), target });
   try {
     signal.throwIfAborted();
+    const video = { codec: "avc" };
+    if (cut) {
+      // Preserve compressed frames at clean cuts. Re-encode off-keyframe starts.
+      if (cut.quality !== "High")
+        video.quality =
+          cut.quality === "Compact" ? QUALITY_LOW : QUALITY_MEDIUM;
+    } else {
+      const { capFrames, ...dimensions } = plan;
+      Object.assign(video, dimensions, { fit: "fill", forceTranscode: true });
+      if (capFrames) {
+        const track = await input.getPrimaryVideoTrack();
+        const stats = await track.computePacketStats(60);
+        if (stats.averagePacketRate > 31) video.frameRate = 30;
+      }
+    }
     const conversion = await Conversion.init({
       input,
       output,
       tracks: "primary",
-      video: { codec: "avc", fit: "fill", ...plan, forceTranscode: true },
+      video,
+      ...(cut && {
+        trim: { start: cut.start, end: cut.end },
+        copy: {
+          boundaryPolicy: "shrink",
+          boundaryTolerance: Math.min(0.025, (cut.end - cut.start) / 4),
+        },
+      }),
       audio: { codec: "aac" },
       showWarnings: false,
     });
