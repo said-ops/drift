@@ -1,4 +1,4 @@
-// Moving a trim handle pauses the file while it drags, so the waveform
+// Moving a trim handle pauses the file while it drags, so the preview
 // does not stutter through every position. Letting go plays the selection
 // from its start, without reaching for the play button each time. A handle
 // that was only touched, or a reset, stays silent.
@@ -24,7 +24,7 @@ export function handleAutoplay() {
   };
 }
 
-// The audio selection loops instead of stopping at its end handle, so a
+// A trim selection loops instead of stopping at its end handle, so a
 // cut can be judged over and over. Pausing still stops it, and reaching
 // the real end of the file starts the interval again.
 export function loopSelection(player, start, end) {

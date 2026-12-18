@@ -31,7 +31,7 @@ test("a handle that never moved, or was already released, stays silent", () => {
   assert.equal(autoplay.release(player, preview), false);
   autoplay.moved(0);
   assert.equal(autoplay.release(player, preview), true);
-  // A stray keyup after the drag must not restart the audio.
+  // A stray keyup after the drag must not restart the preview.
   assert.equal(autoplay.release(player, preview), false);
   assert.equal(player.plays, 1);
   assert.equal(player.currentTime, 0);
@@ -48,7 +48,7 @@ test("a refused play clears the preview flag", async () => {
   assert.equal(preview.current, false);
 });
 
-test("the audio interval loops at its end handle, and only while playing", () => {
+test("a trim interval loops at its end handle, and only while playing", () => {
   const player = { ...fake(), paused: false, ended: false, currentTime: 28.07 };
   assert.equal(loopSelection(player, 18.1, 28.07), true);
   assert.equal(player.currentTime, 18.1);

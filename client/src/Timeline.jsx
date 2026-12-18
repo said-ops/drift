@@ -183,9 +183,9 @@ export default function Timeline({
     function tick() {
       cursor.current.style.left =
         Math.min(100, (m.currentTime / duration) * 100) + "%";
-      // Audio loops its interval; video and GIF previews stop at the end.
-      if (trim) loopSelection(m, start, end);
-      else if ((trimmer || preview.current) && m.currentTime >= end && !m.paused) {
+      // Both trimmers loop their interval; a GIF preview stops at the end.
+      if (trimmer) loopSelection(m, start, end);
+      else if (preview.current && m.currentTime >= end && !m.paused) {
         m.pause();
         preview.current = false;
       }
@@ -206,7 +206,7 @@ export default function Timeline({
       for (const e of ["play", "pause", "seeked", "ended"])
         m.removeEventListener(e, sync);
     };
-  }, [duration, start, end, player, preview, trim, trimmer]);
+  }, [duration, start, end, player, preview, trimmer]);
   function move(k, v) {
     const m = player.current;
     m.pause();
@@ -214,7 +214,7 @@ export default function Timeline({
     const seek = trimmer && k === "end" ? start : v;
     if (seek !== "" && seek >= 0 && seek <= duration) m.currentTime = seek;
   }
-  // Audio only: letting go of a handle plays the selection from its start.
+  // Letting go of a trim handle plays the selection from its start.
   const release = () => autoplay.current.release(player.current, preview);
   // Slide the whole selection, keeping its length. The handles still resize
   // it; this only changes where the interval sits in the file.
@@ -224,7 +224,7 @@ export default function Timeline({
     change("start", a);
     change("end", b);
     player.current.currentTime = a;
-    if (trim) autoplay.current.moved(a);
+    autoplay.current.moved(a);
     return a;
   }
   const intervalProps = trimmer && {
@@ -339,7 +339,8 @@ export default function Timeline({
             onChange={(e) => {
               const value = clampTrim(k, +e.target.value, start, end, duration);
               move(k, value);
-              if (trim) autoplay.current.moved(k === "start" ? value : start);
+              if (trimmer)
+                autoplay.current.moved(k === "start" ? value : start);
             }}
             onPointerUp={release}
             onKeyUp={release}

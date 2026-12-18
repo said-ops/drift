@@ -4,7 +4,7 @@ export const editors = [
     "video-trimmer",
     "Video trimmer",
     "Drag the edges to keep your favorite moment.",
-    "Use the filmstrip to find a scene, fine-tune the start and end times, or drag the selection itself to slide it without changing its length. Play the selection to check the cut. Export an MP4 with the original frame dimensions and sound when available.",
+    "Use the filmstrip to find a scene, fine-tune the start and end times, or drag the selection itself to slide it without changing its length. Letting go plays the clip from its start on a loop, so you can judge the cut as it repeats. Export an MP4 with the original frame dimensions and sound when available.",
   ],
   [
     "compress",
