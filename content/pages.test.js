@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pages, faqData } from "./pages.js";
+import { pages, faqData, indexingHead } from "./pages.js";
 
 const tools = Object.entries(pages).filter(([p]) => !p.startsWith("/blog"));
 test("every tool page has a title and description a search result can show", () => {
@@ -59,4 +59,17 @@ test("tool page markup closes what it opens", () => {
         (body.match(new RegExp("</" + tag + ">", "g")) || []).length,
         path + " " + tag,
       );
+});
+
+test("a deployment without SITE_URL stays out of search results", () => {
+  assert.equal(
+    indexingHead(null, "/video-trimmer/"),
+    '<meta name="robots" content="noindex, nofollow">',
+  );
+  const live = indexingHead("https://example.com", "/video-trimmer/");
+  assert.equal(
+    live,
+    '<link rel="canonical" href="https://example.com/video-trimmer/">',
+  );
+  assert.doesNotMatch(live, /noindex/);
 });

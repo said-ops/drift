@@ -309,6 +309,14 @@ export function faqData(body) {
     ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions }
     : null;
 }
+// A deployment without SITE_URL is a test address, so it stays out of
+// search results. Setting SITE_URL on the real domain is the one switch
+// that makes Drift indexable, with canonicals, sitemap and robots.
+export function indexingHead(origin, path) {
+  return origin
+    ? '<link rel="canonical" href="' + origin + path + '">'
+    : '<meta name="robots" content="noindex, nofollow">';
+}
 export function render(html, path) {
   const page = pages[path];
   if (page) {
