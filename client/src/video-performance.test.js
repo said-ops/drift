@@ -79,3 +79,16 @@ test("short audio tails keep the copy path while larger gaps need a mix", () => 
   assert.equal(needsAudioPadding(0, -0.15), true);
   assert.equal(needsAudioPadding(0, 0.15), true);
 });
+
+test("five-minute videos offer fast split at exact and widely spaced keyframes", () => {
+  const parts = splitParts(300, 3);
+  assert.deepEqual(alignParts(parts, [[100], [200]]), parts);
+  assert.deepEqual(
+    alignParts(parts, [
+      [96, 108],
+      [192, 204],
+    ]).map((p) => p.start),
+    [0, 96, 204],
+  );
+  assert.equal(alignParts(parts, [[90], [210]]), null);
+});

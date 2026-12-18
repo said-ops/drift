@@ -17,6 +17,9 @@ export default function SplitBar({
   const most = maxParts(meta.duration);
   const exact = splitParts(meta.duration, parts);
   const list = aligned || exact;
+  const shift =
+    suggestion &&
+    Math.max(...suggestion.map((p, i) => Math.abs(p.start - exact[i].start)));
   const [picked, pick] = useState(1);
   const stopAt = useRef(null);
   const part = list.find((p) => p.index === picked) || list[0];
@@ -140,29 +143,30 @@ export default function SplitBar({
         </button>
       </div>
 
-      {suggestion && (
-        <label className="quick-split">
-          <input
-            type="checkbox"
-            checked={!!aligned}
-            onChange={(e) => {
-              player.current?.pause();
-              stopAt.current = null;
-              change("fastSplit", e.target.checked);
-            }}
-          />
-          <span>
-            Fast split{" "}
-            <small>
-              Use nearby keyframes. Cut times may move by up to{" "}
-              {Math.max(
-                ...suggestion.map((p, i) => Math.abs(p.start - exact[i].start)),
-              ).toFixed(2)}
-              s. Turn off for equal parts.
-            </small>
-          </span>
-        </label>
-      )}
+      <label className="quick-split">
+        <input
+          type="checkbox"
+          disabled={!suggestion}
+          checked={!!aligned}
+          onChange={(e) => {
+            player.current?.pause();
+            stopAt.current = null;
+            change("fastSplit", e.target.checked);
+          }}
+        />
+        <span>
+          Fast split{" "}
+          <small aria-live="polite">
+            {suggestion === undefined
+              ? "Checking keyframes…"
+              : !suggestion
+                ? "Unavailable for these cuts. Try a different part count or use equal parts."
+                : shift < 0.000001
+                  ? "Equal cuts already line up with keyframes."
+                  : `Cuts can shift by up to ${(Math.ceil(shift * 100) / 100).toFixed(2)} s. Turn off for equal parts.`}
+          </small>
+        </span>
+      </label>
       <p className="split-note">
         <Play size={14} aria-hidden="true" /> Part {part.index} ·{" "}
         {timestamp(part.start)} to {timestamp(part.end)}. Tap any piece to watch

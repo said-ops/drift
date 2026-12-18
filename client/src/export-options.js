@@ -370,13 +370,18 @@ export function copySpeedCommand(speed) {
   ];
 }
 
-// Never move a boundary by more than a tenth of one part or two seconds.
+// Allow wider keyframe spacing on long recordings, capped at 10% of a part.
 // Adjacent parts share the exact same timestamp, including fractional frames.
 export function alignParts(parts, candidates) {
-  const maxShift = Math.min(2, parts.at(-1).end / parts.length / 10);
+  const duration = parts.at(-1).end;
+  const maxShift = Math.min(
+    duration >= 240 ? 5 : 2,
+    duration / parts.length / 10,
+  );
+  let matched = 0;
   const edges = parts.map((part, i) => {
     if (i === 0) return 0;
-    let best = part.start,
+    let best,
       distance = maxShift;
     for (const time of candidates[i - 1] ?? []) {
       const delta = Math.abs(time - part.start);
@@ -385,7 +390,8 @@ export function alignParts(parts, candidates) {
         best = time;
       }
     }
-    return best;
+    if (best !== undefined) matched++;
+    return best ?? part.start;
   });
   edges.push(parts.at(-1).end);
   const aligned = parts.map((part, i) => ({
@@ -394,7 +400,8 @@ export function alignParts(parts, candidates) {
     end: edges[i + 1],
   }));
   return aligned.every((p) => p.end - p.start >= 0.5) &&
-    aligned.some((p, i) => Math.abs(p.start - parts[i].start) > 0.000001)
+    (matched === parts.length - 1 ||
+      aligned.some((p, i) => Math.abs(p.start - parts[i].start) > 0.000001))
     ? aligned
     : null;
 }
