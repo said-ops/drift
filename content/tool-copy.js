@@ -1,14 +1,16 @@
 // Search-facing copy for the tool pages. Related words people really use
 // (cut, clip, cutter, converter, no upload) belong here only when the tool
-// actually does that job. Limits come from the editors themselves: a 100 MB
+// actually does that job. Limits come from the editors themselves: a 500 MB
 // playable file, the real presets, and no target file size anywhere.
 export const editorCopy = {
+ image:{title:"Image Editor Online | Crop, Resize and Rotate | Drift",desc:"Crop, rotate and resize a photo online. Choose a square, portrait or landscape crop and save a JPEG, PNG or WebP directly in your browser.",
+ body:`<div class="faq"><h2>Editing photos</h2><details><summary>Can I resize without stretching?</summary><p>Yes. Width and height stay linked to the crop. Change the crop shape to adjust the proportions.</p></details><details><summary>Can I keep a transparent background?</summary><p>Choose PNG or WebP to keep transparency. JPEG fills transparent areas with white.</p></details></div>`},
   cut: {
     title: "Video Trimmer and Cutter Online, Free | Drift",
     desc: "Cut a clip from a video online for free. Trim the start and end on a filmstrip, preview the cut and save an MP4. No upload, no watermark, no sign-up.",
     body: `<div class="quality-guide"><h2>Cut, clip or shorten a video</h2><p>Trimmer, cutter and clip maker usually mean the same job: keep one part of a recording and leave the rest behind. Drift keeps a single interval, so it suits trimming the dead air off a screen recording, clipping the best moment from a match, or shortening a video before you send it. Letting go of a handle plays the selected clip from its start on a loop, so the cut can be judged as it repeats. To join clips use <a href="/video-merge/">merge videos</a>, and for equal pieces the <a href="/video-split/">video splitter</a>.</p><p>The export is an MP4 at the original frame size, with the sound when the source has any. Compact, Balanced and High trade file size against detail, and an optional fade softens the first and last moment. To make the finished clip vertical, open the <a href="/video-resizer/">video resizer</a> next. To shrink it further, use the <a href="/video-compressor/">video compressor</a>.</p></div>
  <div class="faq"><h2>Video cutter questions</h2>
- <details><summary>How do I trim a video without uploading it?</summary><p>Choose a video your browser can play, up to 100 MB, and drag the handles on the filmstrip. Cutting happens in this tab, so the file is never uploaded and no account is needed.</p></details>
+ <details><summary>How do I trim a video without uploading it?</summary><p>Choose a video your browser can play, up to 500 MB, and drag the handles on the filmstrip. Cutting happens in this tab, so the file is never uploaded and no account is needed.</p></details>
  <details><summary>Can I cut out the middle or merge clips?</summary><p>The trimmer exports one continuous clip. To remove a middle, export the part before it and the part after it, then join them with merge videos. There is still no timeline.</p></details>
  <details><summary>Does trimming reduce quality?</summary><p>The picture is encoded again, so High keeps the most detail and Compact makes the smallest file. The frame size stays the same and Drift adds no watermark.</p></details></div>`,
   },
@@ -19,12 +21,12 @@ export const editorCopy = {
  <div class="faq"><h2>Video compressor questions</h2>
  <details><summary>Can I compress a video to an exact size in MB?</summary><p>No. There is no target-size box. Pick a level, read the estimated size, export, and check the finished file. The real size varies with the encoder and the audio track.</p></details>
  <details><summary>Why did my compressed video get bigger?</summary><p>A clip that was already compressed hard can grow when encoded again. Drift says so after the export. Try Smaller, or keep the original if it already fits.</p></details>
- <details><summary>Is my video uploaded to a server?</summary><p>No. Compression runs in your browser on a playable file up to 100 MB, with no sign-up and no watermark on the MP4.</p></details></div>`,
+ <details><summary>Is my video uploaded to a server?</summary><p>No. Compression runs in your browser on a playable file up to 500 MB, with no sign-up and no watermark on the MP4.</p></details></div>`,
   },
   extract: {
     title: "MP4 to MP3 Converter Online, Free | Drift",
     desc: "Extract audio from a video and convert it to MP3 at 128, 192 or 320 kbps. Free in your browser, with no upload, no sign-up and nothing to install.",
-    body: `<div class="quality-guide"><h2>Extract the audio, keep only the sound</h2><p>A video to MP3 converter drops the picture and writes the soundtrack as a listening file. That is the right tool for a lecture, an interview, a rehearsal or a screen recording where nobody needs the screen. Drift converts the whole first audio track of a playable video up to 100 MB.</p><p>Want one song or one answer rather than the full recording? Convert first, then cut the part you need in the <a href="/audio-trimmer/">audio trimmer and MP3 cutter</a>.</p></div>
+    body: `<div class="quality-guide"><h2>Extract the audio, keep only the sound</h2><p>A video to MP3 converter drops the picture and writes the soundtrack as a listening file. That is the right tool for a lecture, an interview, a rehearsal or a screen recording where nobody needs the screen. Drift converts the whole first audio track of a playable video up to 500 MB.</p><p>Want one song or one answer rather than the full recording? Convert first, then cut the part you need in the <a href="/audio-trimmer/">audio trimmer and MP3 cutter</a>.</p></div>
  <div class="faq"><h2>MP4 to MP3 questions</h2>
  <details><summary>Which MP3 bitrate should I choose?</summary><p>128 kbps for speech, 192 kbps for most listening, 320 kbps to add as little extra compression as MP3 allows. A higher rate cannot restore detail the video never had.</p></details>
  <details><summary>Can I convert MOV or WebM video to MP3?</summary><p>If your browser can play the file, Drift can usually read its soundtrack. MP4 and WebM are the safest bets. A silent video has no audio track to extract.</p></details>
@@ -32,10 +34,10 @@ export const editorCopy = {
   },
   gif: {
     title: "Video to GIF Maker Online, Free | Drift",
-    desc: "Make a looping animated GIF from an MP4 or other playable video. Trim up to 10 seconds, pick width and frame rate. No upload, watermark or sign-up.",
+    desc: "Make a looping animated GIF from an MP4 or other playable video. Trim up to 20 seconds, pick width and frame rate. No upload, watermark or sign-up.",
     body: `<div class="quality-guide"><h2>An MP4 to GIF converter for chat and docs</h2><p>GIFs earn their place where video will not autoplay: a chat thread, a README, a help page or an email. Pick the moment, and Drift writes a silent animation that loops forever. There is no text, caption or sticker editor here, just the clip itself.</p><p>Size grows fast. Ten seconds at 480 pixels wide and 16 frames per second is a heavy file, while three seconds at 320 pixels and 12 fps stays friendly. If the moment needs sound, it is not a GIF job. <a href="/video-trimmer/">Cut an MP4 clip</a> instead.</p></div>
  <div class="faq"><h2>GIF maker questions</h2>
- <details><summary>How long can the GIF be?</summary><p>Up to 10 seconds from a playable video of 100 MB or less. Widths are 240, 320 or 480 pixels, at 8, 12 or 16 frames per second.</p></details>
+ <details><summary>How long can the GIF be?</summary><p>Up to 20 seconds from a playable video of 500 MB or less. Widths are 240, 320 or 480 pixels, at 8, 12 or 16 frames per second.</p></details>
  <details><summary>Why does my GIF look banded or grainy?</summary><p>GIF holds at most 256 colours, so skies and shadows can show bands. A shorter clip with less camera movement usually looks cleaner and weighs less.</p></details>
  <details><summary>Is there a watermark on the GIF?</summary><p>No watermark, no sign-up and no upload. The video is read and encoded in your browser.</p></details></div>`,
   },
@@ -46,7 +48,7 @@ export const editorCopy = {
  <div class="faq"><h2>Audio cutter questions</h2>
  <details><summary>How do I make a ringtone from a song?</summary><p>Open the recording, drag the waveform handles around the part you want, and listen to the loop before exporting. Short excerpts with a fade rarely startle anyone. Only use music you have the rights to use.</p></details>
  <details><summary>Can I cut a piece out of the middle?</summary><p>Drift keeps one continuous interval. It does not delete a section and join the ends, and there is no audio merger.</p></details>
- <details><summary>What audio files can I trim?</summary><p>A playable audio file up to 100 MB, such as MP3, M4A, WAV or Ogg where your browser supports it. The result is always MP3 and the original stays untouched.</p></details></div>`,
+ <details><summary>What audio files can I trim?</summary><p>A playable audio file up to 500 MB, such as MP3, M4A, WAV or Ogg where your browser supports it. The result is always MP3 and the original stays untouched.</p></details></div>`,
   },
   resize: {
     title: "Video Resizer for TikTok and Reels | Drift",
@@ -55,7 +57,7 @@ export const editorCopy = {
  <div class="faq"><h2>Video resizer questions</h2>
  <details><summary>How do I make a horizontal video vertical?</summary><p>Choose 9:16, then Fit to keep everything with black bars or Fill to crop the centre. A wide group shot rarely survives a centre crop, so look at the preview before exporting.</p></details>
  <details><summary>Does resizing make the file smaller?</summary><p>Not reliably. Resizing changes the shape and encodes the picture again. For a smaller file in the same shape, use the video compressor.</p></details>
- <details><summary>Is the video uploaded?</summary><p>No. A playable file up to 100 MB is reframed in your browser, with no sign-up and no watermark.</p></details></div>`,
+ <details><summary>Is the video uploaded?</summary><p>No. A playable file up to 500 MB is reframed in your browser, with no sign-up and no watermark.</p></details></div>`,
   },
 
   merge: {
@@ -63,7 +65,7 @@ export const editorCopy = {
     desc: "Join two to ten video clips end to end into one MP4, in your order. A free video combiner in your browser, no upload, no watermark, no sign-up.",
     body: `<div class="quality-guide"><h2>Join clips into one video</h2><p>Merge, join and combine usually mean the same small job: several clips, one file, in the right order. Add two to ten recordings, drag them into order, and Drift writes a single MP4. The first clip sets the frame size, so put the shape you want first. The rest are scaled to fit inside it with black bars rather than stretched, each clip keeps its own frame rate, and a silent clip keeps its place with silence.</p><p>There are no transitions, titles, music tracks or timeline here. If a clip needs its dead air gone first, <a href="/video-trimmer/">trim it</a> before merging. If the joined file is too big to send, <a href="/video-compressor/">compress it</a> after.</p></div>
  <div class="faq"><h2>Video merger questions</h2>
- <details><summary>How many videos can I merge?</summary><p>Two to ten clips, up to 100 MB together, because your own device does the encoding. A recent Chrome or Edge merges long clips frame by frame; an older browser is limited to shorter jobs and says so instead of failing.</p></details>
+ <details><summary>How many videos can I merge?</summary><p>Two to ten clips, up to 500 MB together, because your own device does the encoding. A recent Chrome or Edge merges long clips frame by frame; an older browser is limited to shorter jobs and says so instead of failing.</p></details>
  <details><summary>What if my clips are different sizes?</summary><p>The first clip sets the frame. A vertical clip in a horizontal merge keeps its shape with black bars at the sides. Nothing is stretched or cropped.</p></details>
  <details><summary>Are my videos uploaded?</summary><p>No. The clips are read and joined in this tab, with no sign-up and no watermark on the MP4.</p></details></div>`,
   },
@@ -81,7 +83,7 @@ export const editorCopy = {
     desc: "Convert a playable video to MP4, MOV, MKV or WebM at the original frame size, sound included. Free in your browser, no upload or sign-up.",
     body: `<div class="quality-guide"><h2>MP4, MOV, MKV or WebM, honestly</h2><p>MP4 plays on the most phones, TVs, editors and chat apps, so it is the safe default. MOV suits Apple editors. MKV belongs on a desktop with a player like VLC, and phones often refuse it. WebM suits a website. Drift writes VP8 WebM rather than VP9, and your browser's own engine does the writing when it can; on a browser without a native VP8 encoder WebM is the slowest format here, so keep those clips short.</p><p>The frame size stays the same and the sound comes along when there is any. High copies compatible video directly. Balanced and Compact encode it again, which can take longer. For a smaller file in the same shape, the <a href="/video-compressor/">video compressor</a> is the better tool.</p></div>
  <div class="faq"><h2>Video converter questions</h2>
- <details><summary>Which files can I convert?</summary><p>A video your browser can play, up to 100 MB. MP4, MOV and WebM are the safest bets. If the browser cannot preview it, Drift cannot convert it, which rules out most AVI and some HEVC files.</p></details>
+ <details><summary>Which files can I convert?</summary><p>A video your browser can play, up to 500 MB. MP4, MOV and WebM are the safest bets. If the browser cannot preview it, Drift cannot convert it, which rules out most AVI and some HEVC files.</p></details>
  <details><summary>Why can WebM be slower than MP4?</summary><p>Where the browser has no native VP8 encoder, Drift falls back to a software encoder in the tab, and your own device pays for every frame. A short clip is fine. A long one is a coffee break, so MP4 is usually the sensible export.</p></details>
  <details><summary>Can I convert MP4 to MP4?</summary><p>Yes. Choose Balanced or Compact to re-encode the video. It will not make the picture better than the original.</p></details></div>`,
   },

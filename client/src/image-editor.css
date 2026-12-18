@@ -1,0 +1,75 @@
+.photo-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(295px, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.photo-stage {
+  background: repeating-conic-gradient(#20212a 0 25%, #292b34 0 50%) 50% / 24px
+    24px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  min-height: 360px;
+  padding: 18px;
+  min-width: 0;
+}
+.photo-stage canvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 440px;
+}
+.photo-stage .ReactCrop {
+  min-width: 0;
+  max-width: 100%;
+}
+.photo-stage .ReactCrop__drag-handle::after {
+  background: var(--accent);
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.photo-work button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.pixels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.pixels input {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.pixels svg {
+  margin-top: 22px;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .photo-work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .photo-stage {
+    min-height: 180px;
+  }
+  .photo-stage canvas {
+    max-height: 40vh;
+  }
+  .photo-work .choices button {
+    font-size: 12px;
+    min-width: 0;
+    padding: 4px;
+  }
+}

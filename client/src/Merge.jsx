@@ -1,3 +1,4 @@
+import {FILE_LIMIT_MB} from "./export-options.js";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -110,9 +111,9 @@ export default function Merge({ tool }) {
     const room = 10 - clips.length;
     if (files.length > room)
       return fail("Ten clips is the maximum. Remove one first.");
-    if (size + [...files].reduce((n, f) => n + f.size, 0) > 100e6)
+    if (size + [...files].reduce((n, f) => n + f.size, 0) > FILE_LIMIT_MB*1e6)
       return fail(
-        "The clips are over 100 MB together. Your device holds them all at once, so use shorter pieces.",
+        "Choose clips that total 500 MB or less.",
       );
     try {
       const read = [];
@@ -173,7 +174,7 @@ export default function Merge({ tool }) {
       let data = await fastMerge(clips, controller.signal, report).catch(
         (e) => { if (controller.signal.aborted) throw e; },
       );
-      if (!data?.byteLength) {
+      if (!data?.size && !data?.byteLength) {
         if (wasmMergeTooBig(clips))
           throw Error(
             "This browser cannot merge clips this long. Try a recent Chrome or Edge, or shorter pieces.",
@@ -242,7 +243,7 @@ export default function Merge({ tool }) {
             <ArrowUp size={20} /> Choose videos
           </span>
           <span>{drag ? "Drop to open" : "or drag and drop here"}</span>
-          <small>Two to ten clips · 100 MB together</small>
+          <small>Two to ten clips · 500 MB together</small>
         </button>
       ) : (
         <section className="desk">

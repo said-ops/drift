@@ -10,7 +10,7 @@ export default function Home() {
     <main className="home">
       <Headline prefix="Video tools that stay " accent="on your device." />
       <p className="intro">
-        Trim, merge, split, compress, convert and resize video, make a GIF, or
+        Trim, merge, split, compress, convert and resize video, edit a photo, make a GIF, or
         cut audio, free in your browser. Your file is never uploaded.
       </p>
       <ul className="promises">

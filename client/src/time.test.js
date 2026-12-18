@@ -54,3 +54,8 @@ test("the splitter readout speaks like a player, not a stopwatch", () => {
   assert.equal(friendly(2.4 / 4), "0.6s");
   assert.equal(friendly(600), "10:00");
 });
+test("GIF handles cap the interval at 20 seconds and slide as a unit",()=>{
+ assert.equal(clampTrim("end",99,8,10,120,20),28);
+ assert.equal(clampTrim("start",1,12,30,120,20),10);
+ assert.deepEqual(shiftTrim(10,30,99,120),[100,120]);
+});

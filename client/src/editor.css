@@ -1113,3 +1113,21 @@ html:not(.dark) .sound-cut .rail canvas.waveform {
   display: block;
   font-weight: 500;
 }
+
+/* A short GIF can occupy less than a pixel on a long filmstrip. */
+.sound-cut .gif-rail {margin-top:32px}
+.gif-grip {
+  position:absolute;
+  left:50%;
+  top:-34px;
+  transform:translateX(-50%);
+  width:44px;
+  height:32px;
+  display:grid;
+  place-items:center;
+  background:var(--accent);
+  color:var(--panel);
+  font-size:21px;
+  border-radius:10px 10px 3px 3px;
+  touch-action:none;
+}

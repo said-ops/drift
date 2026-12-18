@@ -1,6 +1,6 @@
 // Homepage sections below the tool cards. Limits are stated as they are:
 // no target file size, no 1080 by 1920, no M4R, and a playable file up to
-// 100 MB because the visitor's own device does the encoding.
+// 500 MB because the visitor's own device does the encoding.
 export const homeSections = `<section class="home-section" aria-labelledby="workflows-heading">
 <h2 id="workflows-heading">One file, a few small jobs</h2>
 <p class="section-lead">Most recordings need more than one step. These are the paths people actually take through Drift, and the file stays on your device for every editor step.</p>
@@ -13,7 +13,7 @@ export const homeSections = `<section class="home-section" aria-labelledby="work
 </div>
 </section>
 <div class="quality-guide home-section"><h2>Your file never leaves your device</h2>
-<p>The ten editors never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why files stop at 100 MB. The processing engine downloads on first use, about 10 MB compressed. After that, your recording is nobody's business but yours.</p>
+<p>The eleven editors never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why files stop at 500 MB. The processing engine downloads on first use, about 10 MB compressed. After that, your recording is nobody's business but yours.</p>
 <p>The transcript tool is the one exception, and it holds no file of yours. Drift's server reads the caption tracks of the public YouTube link you paste and sends the text back. There are no accounts anywhere on Drift, and nothing asks for your login or cookies.</p></div>`;
 
 export const exportSection = `<section class="home-section" aria-labelledby="exports-heading">
@@ -23,7 +23,7 @@ export const exportSection = `<section class="home-section" aria-labelledby="exp
 <dt>MP4</dt><dd>Trimmed, merged, split, compressed, resized and speed changed video, with the sound when the source has any. The safe default for phones, TVs, editors and chat.</dd>
 <dt>MOV, MKV, WebM</dt><dd>From the <a href="/video-converter/">video converter</a>. MOV for Apple editors, MKV for desktop players, WebM for a website, slow to encode where the browser has no native VP8 encoder.</dd>
 <dt>MP3</dt><dd>Audio cut from a recording, or the soundtrack of a video, at 128, 192 or 320 kbps.</dd>
-<dt>GIF</dt><dd>A silent looping animation up to 10 seconds, for chat, a README or a help page.</dd>
+<dt>GIF</dt><dd>A silent looping animation up to 20 seconds, for chat, a README or a help page.</dd>
 <dt>TXT, SRT, VTT</dt><dd>A transcript for reading, or subtitles for a player, an editor or the web.</dd>
 </dl>
 <p>Choosing between them? The blog compares <a href="/blog/mp3-vs-mp4/">MP3 and MP4</a>, works through <a href="/blog/mp3-bitrate/">MP3 bitrates</a> with real file sizes, and explains <a href="/blog/mp4-vs-webm-vs-mkv/">MP4, WebM and MKV</a> without pretending one extension is magic.</p>

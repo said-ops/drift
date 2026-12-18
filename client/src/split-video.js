@@ -1,6 +1,6 @@
 import { EncodedPacketSink } from "mediabunny";
 import { fastVideo } from "./fast-video.js";
-import { openInput } from "./packet-copy.js";
+import { canCopySpeed, openInput } from "./packet-copy.js";
 import { command, splitParts, alignParts } from "./export-options.js";
 
 // Only offer the optional fast mode when nearby keyframes exist.
@@ -8,7 +8,7 @@ export async function suggestCuts(file, duration, count, signal) {
   const input = openInput(file);
   try {
     const track = await input.getPrimaryVideoTrack();
-    if (!track || (await track.getCodec()) !== "avc") return null;
+    if (!track || !canCopySpeed(await track.getCodec())) return null;
     const sink = new EncodedPacketSink(track);
     const parts = splitParts(duration, count),
       candidates = [];
@@ -71,10 +71,15 @@ export async function splitVideo(
         null,
         signal,
         (p) => update(part.index - 1, p),
-        { start: part.start, end: part.end, quality: "High" },
+        {
+          start: part.start,
+          end: part.end,
+          quality: "High",
+          preserveCodec: !!aligned,
+        },
       ).catch(() => null);
       signal.throwIfAborted();
-      if (bytes?.byteLength) finish(part, bytes);
+      if (bytes?.size || bytes?.byteLength) finish(part, bytes);
       else pending.push(part);
     }
   } finally {

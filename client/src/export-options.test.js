@@ -14,12 +14,12 @@ const settings = {
   size: "720x1280",
 };
 test("each editor has a distinct landing page and local export", () => {
-  assert.equal(new Set(editors.map((t) => t.path)).size, 10);
+  assert.equal(new Set(editors.map((t) => t.path)).size, 11);
   for (const tool of editors) {
     const page = pages[tool.path];
     assert.ok(page[0].toLowerCase().includes(tool.title.toLowerCase()));
     assert.match(page[2], /id="guide"/);
-    if (tool.id === "merge" || tool.id === "split") continue;
+    if (tool.id === "image" || tool.id === "merge" || tool.id === "split") continue;
     const args = command(
       tool.id,
       { ...settings, format: "MP4", speed: 2, quality: "Balanced" },

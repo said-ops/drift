@@ -5,7 +5,7 @@ import { useErrorToast } from "./Toast.jsx";
 import {
   compressionPlan,
   copySpeedCommand,
-  fileLimitMB,
+  FILE_LIMIT_MB,
   maxParts,
 } from "./export-options.js";
 import { timestamp } from "./time.js";
@@ -112,8 +112,8 @@ export default function Editor({ tool }) {
   function select(f) {
     if (busy || !f) return;
     clear();
-    if (!f.size || f.size > fileLimitMB(id) * 1e6)
-      return fail(`Choose a nonempty file up to ${fileLimitMB(id)} MB.`);
+    if (!f.size || f.size > FILE_LIMIT_MB * 1e6)
+      return fail(`Choose a nonempty file up to ${FILE_LIMIT_MB} MB.`);
     setFile(f);
     read(null);
   }
@@ -189,7 +189,7 @@ export default function Editor({ tool }) {
         s.start < 0 ||
         s.end > meta?.duration ||
         duration <= 0 ||
-        (gif && duration > 10))) ||
+        (gif && duration > 20.000001))) ||
     (id === "split" && meta && maxParts(meta.duration) < 2);
   const plan =
     meta && id === "compress"
@@ -206,17 +206,29 @@ export default function Editor({ tool }) {
         id === "cut" && !s.fade
           ? { start: s.start, end: s.end, quality: s.quality }
           : null;
-      if (cut || (plan && window.VideoEncoder)) {
+      if (gif) {
+        const result = await import("./gif.js")
+          .then((m) => m.makeGif(file, s, controller.signal, report))
+          .catch(() => null);
+        controller.signal.throwIfAborted();
+        if (result?.size) {
+          save(result);
+          return;
+        }
+      }
+      if (cut || resize || (plan && window.VideoEncoder)) {
         const { fastVideo } = await import("./fast-video.js");
         const buffer = await fastVideo(
           file,
-          plan && { ...plan, capFrames: s.level !== levels[2] },
+          resize
+            ? { resize: true, size: s.size, fit: s.fit }
+            : plan && { ...plan, capFrames: s.level !== levels[2] },
           controller.signal,
           report,
           cut,
         ).catch(() => null);
         controller.signal.throwIfAborted();
-        if (buffer?.byteLength) {
+        if (buffer?.size || buffer?.byteLength) {
           save(new Blob([buffer], { type: "video/mp4" }));
           return;
         }
@@ -257,7 +269,7 @@ export default function Editor({ tool }) {
             : fastMutedSpeed(file, s.speed, controller.signal, report)
         ).catch(() => null);
         controller.signal.throwIfAborted();
-        if (buffer?.byteLength) {
+        if (buffer?.size || buffer?.byteLength) {
           save(
             new Blob([buffer], {
               type: {
@@ -425,28 +437,30 @@ export default function Editor({ tool }) {
               : id === "extract"
                 ? "MP4, MOV, WebM"
                 : "MP4, WebM, MOV"}{" "}
-            · Up to {fileLimitMB(id)} MB
+            · Up to {FILE_LIMIT_MB} MB
           </small>
         </button>
       ) : (
         <section
-          className={id === "cut" && !result ? "desk video-desk" : "desk"}
+          className={
+            (id === "cut" || gif) && !result ? "desk video-desk" : "desk"
+          }
           onPointerDownCapture={
-            trimmer
+            clip
               ? (event) => {
                   event.currentTarget.dataset.pointer = "true";
                 }
               : undefined
           }
           onKeyDownCapture={
-            trimmer
+            clip
               ? (event) => {
                   delete event.currentTarget.dataset.pointer;
                 }
               : undefined
           }
           onBlurCapture={
-            trimmer
+            clip
               ? (event) => {
                   if (!event.currentTarget.contains(event.relatedTarget))
                     delete event.currentTarget.dataset.pointer;
@@ -473,16 +487,14 @@ export default function Editor({ tool }) {
           <div
             className={
               "workarea " +
-              (trimmer
+              (clip && !result
                 ? "cut-layout sound-desk"
-                : clip && !result
-                  ? "cut-layout"
-                  : id === "split"
-                    ? "split-layout"
-                    : "")
+                : id === "split"
+                  ? "split-layout"
+                  : "")
             }
           >
-            <div className="viewer" hidden={trim || (trimmer && !!result)}>
+            <div className="viewer" hidden={trim || (clip && !!result)}>
               <div
                 className={resize ? "screen framed" : "screen"}
                 style={
@@ -496,7 +508,9 @@ export default function Editor({ tool }) {
               >
                 <Player
                   ref={player}
-                  controls={!trimmer}
+                  controls={!clip}
+                  disablePictureInPicture={gif}
+                  onContextMenu={gif ? (e) => e.preventDefault() : undefined}
                   playsInline
                   src={src || undefined}
                   style={{
@@ -510,16 +524,6 @@ export default function Editor({ tool }) {
                       fail(
                         "This browser cannot preview that file. Try a different format.",
                       );
-                    }
-                  }}
-                  onTimeUpdate={(e) => {
-                    if (
-                      !trimmer &&
-                      preview.current &&
-                      e.target.currentTime >= s.end
-                    ) {
-                      e.target.pause();
-                      preview.current = false;
                     }
                   }}
                 />

@@ -1,6 +1,6 @@
 # Drift
 
-Free video and audio tools that run in the browser. Trim, merge, split, compress, convert and resize video, change its speed, make a GIF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. A playable file up to 100 MB stays on the visitor's device. The one server job is the YouTube transcript tool, which reads the caption tracks of a public video.
+Free video and audio tools that run in the browser. Trim, merge, split, compress, convert and resize video, change its speed, make a GIF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. A playable file up to 500 MB stays on the visitor's device. The one server job is the YouTube transcript tool, which reads the caption tracks of a public video.
 
 Only use content you own or have permission to use.
 
@@ -37,22 +37,24 @@ The transcript tool needs outbound access to YouTube. Private, live and sign-in 
 
 ## Structure
 
-- client/src contains the React UI, the ten browser editors and the transcript page.
+- client/src contains the React UI, the eleven browser editors and the transcript page.
 - server/src contains Express, the caption endpoints and static serving. No media is fetched, converted or stored there.
 - content contains the generated SEO pages, homepage sections, footer and blog guides.
 - .agents/skills contains the Drift frontend and UI review skills.
 
-Editing depends on the visitor's device, which is why files stop at 100 MB and a long export on a phone may run out of memory. Before public hosting add rate limiting for the caption endpoints and access controls as needed.
+Editing depends on the visitor's device, which is why files stop at 500 MB and a long export on a phone may run out of memory. Before public hosting add rate limiting for the caption endpoints and access controls as needed.
 
 ## Editors
+
+- Image editor: crop, rotate and resize locally and save JPEG, WebP or PNG.
 
 - Video trimmer: one continuous clip as MP4 at the original frame size, with the selection looping while the cut is judged.
 - Video compressor: Smaller, Balanced and Sharper levels with an estimated size. There is no exact target in megabytes.
 - Video resizer: 9:16 at 720 by 1280, 1:1 at 1080 by 1080 or 16:9 at 1280 by 720, Fit with black bars or a centre crop.
-- Video to GIF: up to 10 seconds, 240 to 480 pixels wide, silent and looping.
+- Video to GIF: up to 20 seconds, 240 to 480 pixels wide, silent and looping.
 - Audio trimmer: one interval on a waveform, looping on release, optional fade, saved as MP3. No M4R.
 - MP4 to MP3: the whole soundtrack at 128, 192 or 320 kbps.
-- Merge videos: two to ten clips, 100 MB together, joined end to end at 30 fps. The first clip sets the frame, the rest fit inside it with black bars, silent clips get silence. No transitions.
+- Merge videos: two to ten clips, 500 MB together, joined directly for compatible media, rendered otherwise. The first clip sets the frame, the rest fit inside it with black bars, silent clips get silence. No transitions.
 - Split video: two to ten equal MP4 parts on one visual bar, each piece previewable, cut part by part with the browser's native engine (FFmpeg WASM fallback), saved one by one.
 - Video converter: a playable file to MP4, MOV, MKV or WebM (VP8) at the original frame size, written by the browser's native engine when it supports the format and tracks, FFmpeg WASM fallback.
 - Video speed changer: 0.25x to 4x with pitch preserved and a live preview. Slow motion adds no new frames. Muted exports use the browser's native engine; pitch-preserved sound stays in FFmpeg WASM at CRF 25 with no faststart copy, as does merge, so long exports do not hold a second copy of themselves in WASM memory.

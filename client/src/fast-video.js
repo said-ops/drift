@@ -1,9 +1,8 @@
-import { copyClips, openInput } from "./packet-copy.js";
+import { blobTarget, copyClips, openInput } from "./packet-copy.js";
 import {
   Input,
   EncodedPacketSink,
   Output,
-  BufferTarget,
   Mp4OutputFormat,
   MovOutputFormat,
   MkvOutputFormat,
@@ -21,7 +20,7 @@ import { convertPlan } from "./export-options.js";
 // WASM. Never silently drop an unsupported track.
 async function convert(file, format, options, signal, progress) {
   const input = file instanceof Input ? file : openInput(file);
-  const target = new BufferTarget();
+  const { target, finish } = blobTarget();
   const output = new Output({ format, target });
   try {
     signal.throwIfAborted();
@@ -48,7 +47,7 @@ async function convert(file, format, options, signal, progress) {
     signal.addEventListener("abort", cancel);
     try {
       await conversion.execute();
-      return target.buffer;
+      return finish();
     } finally {
       signal.removeEventListener("abort", cancel);
     }
@@ -73,6 +72,8 @@ export async function fastVideo(file, plan, signal, progress, cut) {
   try {
     const video = { codec: "avc" };
     if (cut) {
+      if (cut.preserveCodec)
+        video.codec = await (await input.getPrimaryVideoTrack()).getCodec();
       if (cut.quality !== "High")
         video.quality =
           cut.quality === "Compact" ? QUALITY_LOW : QUALITY_MEDIUM;
@@ -86,6 +87,13 @@ export async function fastVideo(file, plan, signal, progress, cut) {
         if (!key || Math.abs(key.timestamp - cut.start) > 0.000001)
           video.forceTranscode = true;
       }
+    } else if (plan.resize) {
+      const [width, height] = plan.size.split("x").map(Number);
+      Object.assign(video, {
+        width,
+        height,
+        fit: plan.fit === "Fit" ? "contain" : "cover",
+      });
     } else {
       const { capFrames, width, height, bitrate } = plan;
       Object.assign(video, {
@@ -128,7 +136,7 @@ export async function fastVideo(file, plan, signal, progress, cut) {
     }
     return await convert(
       input,
-      new Mp4OutputFormat(),
+      new Mp4OutputFormat({ fastStart: false }),
       {
         video,
         ...(cut && {
@@ -149,8 +157,8 @@ export async function fastVideo(file, plan, signal, progress, cut) {
 }
 
 const containers = {
-  MP4: () => new Mp4OutputFormat(),
-  MOV: () => new MovOutputFormat(),
+  MP4: () => new Mp4OutputFormat({ fastStart: false }),
+  MOV: () => new MovOutputFormat({ fastStart: false }),
   MKV: () => new MkvOutputFormat(),
   WEBM: () => new WebMOutputFormat(),
 };
@@ -213,7 +221,7 @@ export async function fastMutedSpeed(file, speed, signal, progress) {
   }
   return convert(
     file,
-    new Mp4OutputFormat(),
+    new Mp4OutputFormat({ fastStart: false }),
     {
       video: {
         codec: "avc",
@@ -241,7 +249,7 @@ export async function fastMutedSpeed(file, speed, signal, progress) {
 // cannot do it, and the caller decides if the WASM fallback is safe.
 export async function fastMerge(clips, signal, progress) {
   const copied = await copyClips(clips, signal, progress, null, createMixer);
-  if (copied?.byteLength) return copied;
+  if (copied?.size) return copied;
   const mb = await import("mediabunny");
   const { VideoSampleSink, VideoSampleSource, canEncodeVideo } = mb;
   const even = (n) => Math.max(2, Math.ceil(n / 2) * 2);
@@ -252,8 +260,11 @@ export async function fastMerge(clips, signal, progress) {
   const sound = clips.some((c) => c.hasAudio);
 
   const total = clips.reduce((n, c) => n + c.duration, 0);
-  const target = new BufferTarget();
-  const output = new Output({ format: new Mp4OutputFormat(), target });
+  const { target, finish } = blobTarget();
+  const output = new Output({
+    format: new Mp4OutputFormat({ fastStart: false }),
+    target,
+  });
   // Pass matching frames straight to the encoder. Different sizes and
   // rotations need one fitted render, without an intermediate canvas.
   const video = new VideoSampleSource({
@@ -340,7 +351,7 @@ export async function fastMerge(clips, signal, progress) {
     video.close();
     mixer?.close();
     await output.finalize();
-    return target.buffer;
+    return finish();
   } catch (e) {
     await output.cancel().catch(() => {});
     if (signal.aborted) throw e;

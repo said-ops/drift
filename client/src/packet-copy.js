@@ -3,7 +3,6 @@ import {
   Input,
   BlobSource,
   ALL_FORMATS,
-  BufferTarget,
   StreamTarget,
   Output,
   Mp4OutputFormat,
@@ -19,7 +18,7 @@ export function openInput(file) {
 // A single MP4 sample description must decode every clip. Comparing codec
 // names alone misses profile, reference frame and AAC layout differences.
 export function sameConfig(a, b) {
-  if (!a || !b || !a.description || !b.description) return false;
+  if (!a || !b) return false;
   const keys = [
     "codec",
     "codedWidth",
@@ -30,6 +29,16 @@ export function sameConfig(a, b) {
     "numberOfChannels",
   ];
   if (!keys.every((key) => a[key] === b[key])) return false;
+  // WebCodecs reports VP9 and AV1 sequence information in-band.
+  // Still require matching codec strings, coded and display dimensions.
+  if (!a.description || !b.description)
+    return (
+      !a.description &&
+      !b.description &&
+      !!a.codedWidth &&
+      !!a.codedHeight &&
+      /^(av01|vp09)\./.test(a.codec)
+    );
   const bytes = (d) =>
     ArrayBuffer.isView(d)
       ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength)
@@ -81,23 +90,24 @@ export async function copyClips(
       const v = await input.getPrimaryVideoTrack();
       const a = speedOptions ? null : await input.getPrimaryAudioTrack();
       const codec = await v?.getCodec();
-      if (
-        (speedOptions ? !canCopySpeed(codec) : codec !== "avc") ||
-        (await v.getFlip())
-      )
-        return;
+      if (!canCopySpeed(codec) || (await v.getFlip())) return;
       const rotation = await v.getRotation();
       const vc = await v.getDecoderConfig(),
         ac = await a?.getDecoderConfig();
       if (!vc || (a && !ac) || vc.codedWidth % 2 || vc.codedHeight % 2) return;
       const first = parts[0];
-      if (first && (rotation !== first.rotation || !sameConfig(first.vc, vc)))
+      if (
+        first &&
+        (codec !== first.codec ||
+          rotation !== first.rotation ||
+          !sameConfig(first.vc, vc))
+      )
         return;
       // Audio layout, missing sound and priming offsets should not
       // force decoding and re-encoding thousands of compatible frames.
       if (first && (!!a !== !!first.a || (a && !sameConfig(first.ac, ac))))
         mix = true;
-      if (a && (await a.getCodec()) !== "aac") mix = true;
+      if (a && !["aac", "opus"].includes(await a.getCodec())) mix = true;
       const start = await v.getFirstTimestamp(),
         end = await v.computeDuration();
       if (
@@ -123,10 +133,10 @@ export async function copyClips(
       total += end - start;
     }
     const speed = speedOptions?.speed || 1;
-    const streamed = speedOptions && blobTarget();
-    const target = streamed?.target ?? new BufferTarget();
+    const streamed = blobTarget();
+    const target = streamed.target;
     output = new Output({
-      format: new Mp4OutputFormat(streamed ? { fastStart: false } : {}),
+      format: new Mp4OutputFormat({ fastStart: false }),
       target,
     });
     const video = new EncodedVideoPacketSource(parts[0].codec);
@@ -143,7 +153,9 @@ export async function copyClips(
     const tempo = speedOptions?.audio;
     const audio =
       !mix && (tempo || parts[0].a)
-        ? new EncodedAudioPacketSource("aac")
+        ? new EncodedAudioPacketSource(
+            tempo ? "aac" : await parts[0].a.getCodec(),
+          )
         : null;
     if (audio) output.addAudioTrack(audio);
     await output.start();
@@ -193,7 +205,7 @@ export async function copyClips(
     audio?.close();
     mixer?.close();
     await output.finalize();
-    return streamed ? streamed.finish() : target.buffer;
+    return streamed.finish();
   } catch (e) {
     await output?.cancel().catch(() => {});
     signal.throwIfAborted();
@@ -204,7 +216,7 @@ export async function copyClips(
 
 // MP4 writes the media first and patches its header at finalization.
 // Blob slices keep those patches from copying the whole output buffer.
-function blobTarget() {
+export function blobTarget() {
   let file = new Blob();
   const target = new StreamTarget(
     new WritableStream({

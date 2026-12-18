@@ -8,7 +8,7 @@ import {
 } from "./packet-copy.js";
 import {
   speedAudioCommand,
-  fileLimitMB,
+  FILE_LIMIT_MB,
   alignParts,
   splitParts,
   copySpeedCommand,
@@ -104,9 +104,8 @@ test("five-minute videos offer fast split at exact and widely spaced keyframes",
   assert.equal(alignParts(parts, [[90], [210]]), null);
 });
 
-test("speed accepts large files without changing other tool limits", () => {
-  assert.equal(fileLimitMB("speed"), 500);
-  assert.equal(fileLimitMB("split"), 100);
+test("all editors share a 500 MB file limit", () => {
+  assert.equal(FILE_LIMIT_MB, 500);
 });
 test("speed prepares only pitch-preserved sound, leaving video outside WASM", () => {
   const args = speedAudioCommand(0.25);
@@ -121,4 +120,10 @@ test("speed supports modern MP4 video codecs independently of FFmpeg decoders", 
     assert.equal(canCopySpeed(codec), true);
   for (const codec of [null, undefined, "aac", "unknown"])
     assert.equal(canCopySpeed(codec), false);
+});
+test("in-band video formats require matching properties across clips", () => {
+  const a = { codec: "av01.0.05M.08", codedWidth: 1280, codedHeight: 720 };
+  assert.ok(sameConfig(a, { ...a }));
+  assert.ok(!sameConfig(a, { ...a, codedHeight: 1080 }));
+  assert.ok(!sameConfig(a, { ...a, codec: "vp09.00.31.08" }));
 });

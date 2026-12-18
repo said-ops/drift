@@ -28,8 +28,8 @@ export const editors = [
     "video-to-gif",
     "Video to GIF",
     "Pick a moment and make a silent, endlessly looping GIF.",
-    "Select up to 10 seconds. Lower the frame rate for a smaller animation or raise it for smoother movement. A short loop at 320 pixels wide is a good starting point for chat.",
-    "Up to 10 seconds, 240 to 480 pixels wide. Silent, looping, no text or stickers.",
+    "Select up to 20 seconds. Lower the frame rate for a smaller animation or raise it for smoother movement. A short loop at 320 pixels wide is a good starting point for chat.",
+    "Up to 20 seconds, 240 to 480 pixels wide. Silent, looping, no text or stickers.",
   ],
   [
     "trim",
@@ -53,7 +53,7 @@ export const editors = [
     "Merge videos",
     "Join clips end to end into one MP4.",
     "Add two to ten clips, put them in order, and Drift joins them end to end. The first clip sets the frame size: the rest are scaled to fit inside it with black bars, never stretched, and each clip keeps its own frame rate. A silent clip keeps its place with silence. There are no transitions, titles or music tracks, just the clips in your order.",
-    "Two to ten clips, 100 MB together. The first clip sets the frame, the rest fit inside it. No transitions.",
+    "Two to ten clips, 500 MB together. The first clip sets the frame, the rest fit inside it. No transitions.",
   ],
   [
     "split",
@@ -79,6 +79,7 @@ export const editors = [
     "Pick a speed from quarter to four times and watch the preview at that speed before you export. Voices keep their pitch, so speech stays recognisable instead of turning into chipmunks, and you can drop the sound entirely. Slow motion cannot invent frames: a normal recording at quarter speed moves in small steps.",
     "0.25x to 4x, pitch preserved, previewed live. Slow motion adds no new frames.",
   ],
+  ["image","image-editor","Image editor","Crop, resize and rotate a photo.","Drag the frame over your photo, then set the output width. Choose PNG for transparency, JPEG for photos or WebP for a smaller web image.","Crop to a square, portrait or landscape and save a PNG, JPEG or WebP."],
 ].map(([id, slug, title, intro, guide, detail]) => ({
   id,
   path: "/" + slug + "/",
@@ -93,6 +94,6 @@ export const editors = [
 // about where a tool lives.
 export const editorGroups = [
   ["Edit video", ["cut", "merge", "split", "speed", "resize", "gif"]],
-  ["Size and format", ["compress", "convert"]],
+  ["Size and format", ["compress", "convert","image"]],
   ["Audio", ["trim", "extract"]],
 ];

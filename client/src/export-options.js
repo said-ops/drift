@@ -406,7 +406,7 @@ export function alignParts(parts, candidates) {
     : null;
 }
 
-export const fileLimitMB = (tool) => (tool === "speed" ? 500 : 100);
+export const FILE_LIMIT_MB = 500;
 
 export function speedAudioCommand(speed) {
   return [

@@ -1,0 +1,342 @@
+import { useState, useRef, useEffect } from "react";
+import ReactCrop from "react-image-crop";
+import "react-image-crop/dist/ReactCrop.css";
+import {
+  Upload,
+  Image,
+  RotateCcw,
+  RotateCw,
+  X,
+  Download,
+  Link2,
+  ShieldCheck,
+} from "lucide-react";
+import { FILE_LIMIT_MB } from "./export-options.js";
+import { useErrorToast } from "./Toast.jsx";
+import "./image-editor.css";
+
+const full = { unit: "%", x: 0, y: 0, width: 100, height: 100 };
+const ratios = {
+  Free: undefined,
+  "1:1": 1,
+  "4:5": 4 / 5,
+  "16:9": 16 / 9,
+  "9:16": 9 / 16,
+};
+function paint(canvas, img, turn, w, h, crop) {
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  ctx.scale(
+    canvas.width / ((w * crop.width) / 100),
+    canvas.height / ((h * crop.height) / 100),
+  );
+  ctx.translate(w * (0.5 - crop.x / 100), h * (0.5 - crop.y / 100));
+  ctx.rotate((turn * Math.PI) / 2);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  ctx.restore();
+}
+
+export default function ImageEditor() {
+  const picker = useRef(),
+    preview = useRef();
+  const [photo, setPhoto] = useState(null),
+    [turn, rotate] = useState(0),
+    [crop, setCrop] = useState(full),
+    [shape, setShape] = useState("Free"),
+    [width, setWidth] = useState(null),
+    [format, setFormat] = useState("PNG"),
+    [error, fail] = useState(""),
+    [busy, setBusy] = useState(false);
+  useErrorToast(error);
+  const img = photo?.img,
+    w = turn % 2 ? img?.height : img?.width,
+    h = turn % 2 ? img?.width : img?.height;
+  const sourceWidth = Math.max(1, Math.round((w * crop.width) / 100)),
+    sourceHeight = Math.max(1, Math.round((h * crop.height) / 100));
+  const outW = width ?? sourceWidth,
+    outH = Math.max(1, Math.round((outW * sourceHeight) / sourceWidth));
+  useEffect(() => () => img?.close(), [img]);
+  useEffect(() => {
+    if (!img) return;
+    const canvas = preview.current,
+      scale = Math.min(1, 1400 / w, 1050 / h);
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    paint(canvas, img, turn, w, h, full);
+  }, [img, turn, w, h]);
+  function reset(next = 0) {
+    rotate(next);
+    setCrop(full);
+    setWidth(null);
+    setShape("Free");
+    fail("");
+  }
+  function turnPhoto(right) {
+    rotate((turn + (right ? 1 : 3)) % 4);
+    const { x, y, width, height } = crop;
+    setCrop({
+      unit: "%",
+      x: right ? 100 - y - height : y,
+      y: right ? x : 100 - x - width,
+      width: height,
+      height: width,
+    });
+    setShape({ "16:9": "9:16", "9:16": "16:9", "1:1": "1:1" }[shape] ?? "Free");
+    setWidth((widthValue) => (widthValue === null ? null : outH));
+  }
+  async function open(f) {
+    if (!f || busy) return;
+    if (
+      !f.size ||
+      f.size > FILE_LIMIT_MB * 1e6 ||
+      !/^image\/(jpeg|png|webp)$/.test(f.type)
+    )
+      return fail("Choose a PNG, JPEG or WebP up to 500 MB.");
+    setBusy(true);
+    try {
+      const bitmap = await createImageBitmap(f);
+      reset();
+      setPhoto({ img: bitmap, name: f.name });
+      setFormat(f.type.split("/")[1].toUpperCase());
+    } catch {
+      fail(
+        "This image could not be opened. Try a smaller image or another format.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  function choose(key) {
+    const r = ratios[key];
+    const width = r ? Math.min(100, (100 * r * h) / w) : 100,
+      height = r ? Math.min(100, (100 * w) / h / r) : 100;
+    setShape(key);
+    setCrop({
+      unit: "%",
+      width,
+      height,
+      x: (100 - width) / 2,
+      y: (100 - height) / 2,
+    });
+    setWidth(null);
+  }
+  async function download() {
+    setBusy(true);
+    fail("");
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      if (format === "JPEG") {
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, outW, outH);
+      }
+      paint(canvas, img, turn, w, h, crop);
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/" + format.toLowerCase(), 0.93),
+      );
+      if (!blob) throw Error();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download =
+        photo.name.replace(/\.[^.]+$/, "") +
+        "-edited." +
+        blob.type.split("/")[1];
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } catch {
+      fail("Unable to save this size. Reduce the width and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="editor">
+      <h1>
+        Image <em>editor</em>
+      </h1>
+      <p className="intro">Crop, resize and rotate your photo in one place.</p>
+      <input
+        type="file"
+        hidden
+        ref={picker}
+        accept="image/png,image/jpeg,image/webp"
+        onChange={(e) => {
+          open(e.target.files[0]);
+          e.target.value = "";
+        }}
+      />
+      {!photo ? (
+        <button
+          className="dropzone"
+          disabled={busy}
+          onClick={() => picker.current.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            open(e.dataTransfer.files[0]);
+          }}
+        >
+          <span className="stack">
+            <Image size={36} />
+          </span>
+          <span className="primary">
+            <Upload size={18} />
+            {busy ? "Opening…" : "Choose image"}
+          </span>
+          <span>or drag and drop here</span>
+          <small>JPEG, PNG, WebP · Up to 500 MB</small>
+        </button>
+      ) : (
+        <section className="desk">
+          <div className="filebar">
+            <Image />
+            <strong>{photo.name}</strong>
+            <small>
+              {w} × {h}
+            </small>
+            <button
+              aria-label="Remove image"
+              disabled={busy}
+              onClick={() => {
+                reset();
+                setPhoto(null);
+              }}
+            >
+              <X />
+            </button>
+          </div>
+          <div className="photo-work">
+            <div className="photo-stage">
+              <ReactCrop
+                crop={crop}
+                aspect={ratios[shape]}
+                disabled={busy}
+                keepSelection
+                ruleOfThirds
+                onChange={(_, c) => {
+                  if (c.width && c.height) {
+                    setCrop(c);
+                    setWidth(null);
+                  }
+                }}
+              >
+                <canvas ref={preview} aria-label="Photo crop preview" />
+              </ReactCrop>
+            </div>
+            <fieldset disabled={busy} className="controls">
+              <div className="choices">
+                <strong>Crop</strong>
+                <div>
+                  {Object.keys(ratios).map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={shape === key}
+                      onClick={() => choose(key)}
+                    >
+                      {key}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="choices">
+                <div>
+                  <button
+                    aria-label="Rotate left"
+                    onClick={() => turnPhoto(false)}
+                  >
+                    <RotateCcw size={17} /> Left
+                  </button>
+                  <button
+                    aria-label="Rotate right"
+                    onClick={() => turnPhoto(true)}
+                  >
+                    <RotateCw size={17} /> Right
+                  </button>
+                  <button onClick={() => reset()}>Reset</button>
+                </div>
+              </div>
+              <small>
+                Drag a corner to crop. Drag inside the frame to move it.
+              </small>
+              <div className="pixels">
+                <label>
+                  Width
+                  <input
+                    type="number"
+                    min="1"
+                    value={outW}
+                    onChange={(e) => setWidth(e.target.value)}
+                  />
+                </label>
+                <Link2 size={17} />
+                <label>
+                  Height
+                  <input
+                    type="number"
+                    min="1"
+                    value={outW ? outH : ""}
+                    onChange={(e) =>
+                      setWidth(
+                        e.target.value
+                          ? Math.max(
+                              1,
+                              Math.round(
+                                (e.target.value * sourceWidth) / sourceHeight,
+                              ),
+                            )
+                          : "",
+                      )
+                    }
+                  />
+                </label>
+              </div>
+              <small>Pixels · Proportions locked</small>
+              <div className="choices">
+                <strong>Save as</strong>
+                <div>
+                  {["JPEG", "PNG", "WEBP"].map((f) => (
+                    <button
+                      key={f}
+                      aria-pressed={format === f}
+                      onClick={() => setFormat(f)}
+                    >
+                      {f === "WEBP" ? "WebP" : f}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                className="primary"
+                disabled={
+                  !(
+                    outW > 0 &&
+                    Number.isInteger(+outW) &&
+                    outW * outH <= 64000000 &&
+                    Math.max(outW, outH) <= 16384
+                  )
+                }
+                onClick={download}
+              >
+                <Download size={18} />
+                Download {format}
+              </button>
+              {outW * outH > 64000000 || Math.max(outW, outH) > 16384 ? (
+                <small>
+                  Use up to 64 megapixels and 16,384 pixels per side.
+                </small>
+              ) : null}
+            </fieldset>
+          </div>
+        </section>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <p className="privacy">
+        <ShieldCheck size={18} />
+        Your image stays on your device.
+      </p>
+    </main>
+  );
+}

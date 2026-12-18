@@ -1,3 +1,4 @@
+import { Image } from "lucide-react";
 import {
   AudioLines,
   Clapperboard,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 export const toolIcons = {
+  image: Image,
   cut: Scissors,
   compress: Minimize2,
   resize: Scaling,

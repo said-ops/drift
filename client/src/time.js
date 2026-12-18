@@ -21,11 +21,11 @@ export function parseTime(text) {
 
 // Both trimmers share one range selector: handles stay inside the file,
 // keep a hundredth between them, and report clamped rail positions.
-export function clampTrim(key, value, start, end, duration) {
+export function clampTrim(key, value, start, end, duration, limit = duration) {
   return Number(
     (key === "start"
-      ? Math.max(0, Math.min(value, end - 0.01))
-      : Math.min(duration, Math.max(value, start + 0.01))
+      ? Math.max(0, end - limit, Math.min(value, end - 0.01))
+      : Math.min(duration, start + limit, Math.max(value, start + 0.01))
     ).toFixed(2),
   );
 }
