@@ -75,7 +75,7 @@ export const editorCopy = {
     body: `<div class="quality-guide"><h2>Cut a long video into equal pieces</h2><p>Splitting helps when a recording is too long for an upload limit, a lesson belongs in chapters, or a match should travel in pieces. Slide to two to ten parts and Drift shows the whole video as one bar; tap any piece to watch just that piece, then export each part as its own MP4 with the sound.</p><p>Fast split uses nearby keyframes and may shift the cuts by a few seconds. It starts on for compatible videos at least a minute long. Turn it off for equal parts. For one chosen moment instead of equal pieces, use the <a href="/video-trimmer/">video trimmer</a>. To put pieces back together, use <a href="/video-merge/">merge videos</a>.</p></div>
  <div class="faq"><h2>Video splitter questions</h2>
  <details><summary>Can I split a video into 10 parts?</summary><p>Yes, ten is the maximum, and no part is under half a second. A very short clip offers fewer parts rather than empty files.</p></details>
- <details><summary>Do I get a zip file?</summary><p>No. Each MP4 part has its own save button, with its range and size shown. Save them all before leaving the page.</p></details>
+ <details><summary>Do I get a zip file?</summary><p>Yes, if you want one. Download all saves every part in a single zip, made on your device, and each MP4 part also has its own save button with its range and size shown.</p></details>
  <details><summary>Can I choose my own cut points?</summary><p>Not here. Turn off Fast split to make equal parts. The trimmer cuts one exact interval, as many times as you need.</p></details></div>`,
   },
   convert: {

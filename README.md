@@ -47,8 +47,8 @@ Editing depends on the visitor's device, which is why files stop at 500 MB and a
 ## Editors
 
 - Image editor: crop, rotate and resize locally and save JPEG, WebP or PNG.
-- Photo compressor: up to twenty photos, quality presets or a searched target under 500, 200 or 100 KB, optional long-edge cap, JPEG or WebP. Missed targets are labelled.
-- Photo converter: up to twenty images the browser can decode, to PNG, JPEG or WebP, plus AVIF only where the browser really encodes it. No HEIC in most browsers, animated files keep one frame, metadata removed.
+- Photo compressor: up to twenty photos, quality presets or a searched target under 500, 200 or 100 KB, optional long-edge cap, JPEG or WebP. Missed targets are labelled. The batch downloads as one zip.
+- Photo converter: up to twenty images the browser can decode, to PNG, JPEG or WebP, plus AVIF only where the browser really encodes it. No HEIC in most browsers, animated files keep one frame, metadata removed, one zip for the batch.
 
 - Video trimmer: one continuous clip as MP4 at the original frame size, with the selection looping while the cut is judged.
 - Video compressor: Smaller, Balanced and Sharper levels with an estimated size. There is no exact target in megabytes.
@@ -57,7 +57,7 @@ Editing depends on the visitor's device, which is why files stop at 500 MB and a
 - Audio trimmer: one interval on a waveform, looping on release, optional fade, saved as MP3. No M4R.
 - MP4 to MP3: the whole soundtrack at 128, 192 or 320 kbps.
 - Merge videos: two to ten clips, 500 MB together, joined directly for compatible media, rendered otherwise. The first clip sets the frame, the rest fit inside it with black bars, silent clips get silence. No transitions.
-- Split video: two to ten equal MP4 parts on one visual bar, each piece previewable, cut part by part with the browser's native engine (FFmpeg WASM fallback), saved one by one.
+- Split video: two to ten equal MP4 parts on one visual bar, each piece previewable, cut part by part with the browser's native engine (FFmpeg WASM fallback), downloaded as one zip or saved one by one.
 - Video converter: a playable file to MP4, MOV, MKV or WebM (VP8) at the original frame size, written by the browser's native engine when it supports the format and tracks, FFmpeg WASM fallback.
 - Video speed changer: 0.25x to 4x with pitch preserved and a live preview. Slow motion adds no new frames. Muted exports use the browser's native engine; pitch-preserved sound stays in FFmpeg WASM at CRF 25 with no faststart copy, as does merge, so long exports do not hold a second copy of themselves in WASM memory.
 

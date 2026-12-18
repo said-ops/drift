@@ -9,6 +9,7 @@ import {
   uniqueNames,
 } from "./photos.js";
 import { toast } from "./Toast.jsx";
+import { downloadZip } from "./zip.js";
 import "./image-editor.css";
 
 // The batch photo tools. The image editor crops one photo; these take up
@@ -50,6 +51,7 @@ export default function Photos({ tool }) {
     [background, setBackground] = useState("white"),
     [writable, setWritable] = useState(["JPEG", "PNG", "WebP"]),
     [busy, setBusy] = useState(false),
+    [zipping, setZipping] = useState(null),
     [drag, setDrag] = useState(false);
 
   useEffect(() => {
@@ -176,17 +178,32 @@ export default function Photos({ tool }) {
   const done = items.filter((i) => i.result?.format === chosen);
   const before = done.reduce((n, i) => n + i.file.size, 0),
     after = done.reduce((n, i) => n + i.result.blob.size, 0);
+  // One zip, not twenty downloads and a permission prompt. A single
+  // photo skips the wrapping and saves as itself.
   async function downloadAll() {
-    for (const item of done) {
+    if (done.length === 1) {
       const a = document.createElement("a");
-      a.href = item.result.url;
-      a.download = item.result.name;
+      a.href = done[0].result.url;
+      a.download = done[0].result.name;
       a.click();
-      // Browsers drop downloads fired in the same breath.
-      await new Promise((r) => setTimeout(r, 400));
+      return;
     }
-    if (done.length > 1)
-      toast("Saving one by one. Your browser may ask to allow several downloads.", "success");
+    setZipping(0);
+    try {
+      await downloadZip(
+        done.map((i) => ({ name: i.result.name, blob: i.result.blob })),
+        compress ? "drift-compressed-photos.zip" : "drift-converted-photos.zip",
+        setZipping,
+      );
+    } catch (e) {
+      toast(
+        e instanceof Error && /over 4 GB/.test(e.message)
+          ? e.message
+          : "The zip could not be made. Download the photos individually instead.",
+      );
+    } finally {
+      setZipping(null);
+    }
   }
   const choices = (label, values, value, set, labelOf = (v) => v) => (
     <div className="choices">
@@ -330,9 +347,15 @@ export default function Photos({ tool }) {
                 >
                   <Plus size={17} /> Add photos
                 </button>
-                <button className="primary" disabled={!done.length || busy} onClick={downloadAll}>
+                <button className="primary" disabled={!done.length || busy || zipping !== null} onClick={downloadAll}>
                   <Download size={18} />
-                  {busy ? "Working…" : `Download ${done.length > 1 ? "all " + done.length : chosen}`}
+                  {busy
+                    ? "Working…"
+                    : zipping !== null
+                      ? `Zipping ${zipping}%…`
+                      : done.length > 1
+                        ? `Download all ${done.length} (.zip) · ${formatBytes(after)}`
+                        : `Download ${chosen}`}
                 </button>
               </div>
             </fieldset>

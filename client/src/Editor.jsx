@@ -1,7 +1,8 @@
 import { AudioResult } from "./AudioBar.jsx";
 import Timeline from "./Timeline.jsx";
 import SplitBar from "./SplitBar.jsx";
-import { useErrorToast } from "./Toast.jsx";
+import { toast, useErrorToast } from "./Toast.jsx";
+import { downloadZip } from "./zip.js";
 import {
   compressionPlan,
   copySpeedCommand,
@@ -67,6 +68,7 @@ export default function Editor({ tool }) {
     preview = useRef(false);
   const [pieces, setPieces] = useState(null);
   const [stage, setStage] = useState("");
+  const [zipping, setZipping] = useState(null);
   useErrorToast(error);
   const src = useURL(file),
     out = useURL(result),
@@ -96,6 +98,30 @@ export default function Editor({ tool }) {
     setPieces(null);
     fail("");
     preview.current = false;
+  }
+  // All the split parts as one zip. The parts are stored, not squeezed
+  // again, and the checksum pass streams them, so a large split shows a
+  // percent instead of freezing on a dead button.
+  async function zipPieces() {
+    setZipping(0);
+    try {
+      await downloadZip(
+        pieces.map((piece) => ({
+          name: base + "-part-" + piece.index + ".mp4",
+          blob: piece.blob,
+        })),
+        "drift-split-" + base + ".zip",
+        setZipping,
+      );
+    } catch (e) {
+      toast(
+        e instanceof Error && /over 4 GB/.test(e.message)
+          ? e.message
+          : "The zip could not be made. Save the parts individually instead.",
+      );
+    } finally {
+      setZipping(null);
+    }
   }
   function change(k, v) {
     // Export preferences leave the current selection preview running.
@@ -540,6 +566,16 @@ export default function Editor({ tool }) {
                 {pieces ? (
                   <>
                     <h2 role="status">{pieces.length} parts ready</h2>
+                    <button
+                      className="primary"
+                      disabled={zipping !== null}
+                      onClick={zipPieces}
+                    >
+                      <Download size={18} />
+                      {zipping !== null
+                        ? `Zipping ${zipping}%…`
+                        : `Download all (.zip) · ${bytes(pieces.reduce((n, p) => n + p.blob.size, 0))}`}
+                    </button>
                     <ol className="part-list">
                       {pieces.map((piece, i) => (
                         <li key={piece.index}>
@@ -561,8 +597,8 @@ export default function Editor({ tool }) {
                       ))}
                     </ol>
                     <small>
-                      Save each part before leaving the page. Nothing is kept
-                      anywhere else.
+                      Save the zip, or each part on its own, before leaving
+                      the page. Nothing is kept anywhere else.
                     </small>
                     <button onClick={clear}>Adjust settings</button>
                   </>
