@@ -43,3 +43,13 @@ export function shiftTrim(start, end, delta, duration) {
   );
   return [next, Number((next + length).toFixed(2))];
 }
+
+// "about 1:39 each", not "99.18 seconds": the splitter readout speaks
+// like a player, and short pieces stay in plain seconds.
+export function friendly(seconds) {
+  if (seconds < 10) return Number(seconds.toFixed(1)) + "s";
+  const n = Math.round(seconds);
+  return n < 60
+    ? n + "s"
+    : Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+}

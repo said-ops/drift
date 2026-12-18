@@ -47,6 +47,9 @@ export async function encodeMany(inputs, jobs, duration, signal, update) {
       if (!bytes.length)
         throw Error("Empty result. Choose a longer selection.");
       outputs.push(bytes);
+      // The bytes are out; the copy in WASM memory is not needed, and
+      // on a long job it is the difference between finishing and OOM.
+      await ff.deleteFile(args.at(-1)).catch(() => {});
       done += seconds;
       update(Math.min(99, Math.floor((done / duration) * 100)));
     }

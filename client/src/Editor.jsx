@@ -1,5 +1,6 @@
 import { AudioResult } from "./AudioBar.jsx";
 import Timeline from "./Timeline.jsx";
+import SplitBar from "./SplitBar.jsx";
 import { compressionPlan, splitParts, maxParts } from "./export-options.js";
 import { timestamp } from "./time.js";
 import { useEffect, useRef, useState } from "react";
@@ -59,6 +60,7 @@ export default function Editor({ tool }) {
     job = useRef(),
     preview = useRef(false);
   const [pieces, setPieces] = useState(null);
+  const [stage, setStage] = useState("");
   const src = useURL(file),
     out = useURL(result),
     busy = progress !== null;
@@ -170,27 +172,48 @@ export default function Editor({ tool }) {
         }
         report(-1);
       }
-      const { encode, encodeMany, command } = await import("./encode.js");
       if (id === "split") {
+        // The browser's own engine first, one part at a time, exactly
+        // like a trim. Re-encoding five minutes in FFmpeg WASM while
+        // holding the input and every output in its memory is how a
+        // 4:57 video died here; WASM is only the fallback now, and
+        // then for one part at a time too.
         const parts = splitParts(meta.duration, s.parts);
-        const outputs = await encodeMany(
-          [{ name: "input", file }],
-          parts.map((part) => ({
-            args: command("split", { ...s, part }, meta.duration),
-            seconds: part.end - part.start,
-          })),
-          meta.duration,
-          controller.signal,
-          report,
-        );
-        setPieces(
-          parts.map((part, i) => ({
-            ...part,
-            blob: new Blob([outputs[i]], { type: "video/mp4" }),
-          })),
-        );
+        const { fastVideo } = await import("./fast-video.js");
+        const blobs = [];
+        for (const part of parts) {
+          controller.signal.throwIfAborted();
+          setStage("Part " + part.index + " of " + parts.length + " · ");
+          const share = (p) =>
+            report(
+              Math.min(
+                99,
+                Math.floor(((part.index - 1 + p / 100) / parts.length) * 100),
+              ),
+            );
+          share(0);
+          let buffer = await fastVideo(file, null, controller.signal, share, {
+            start: part.start,
+            end: part.end,
+            quality: "High",
+          }).catch(() => null);
+          controller.signal.throwIfAborted();
+          if (!buffer?.byteLength) {
+            const { encode, command } = await import("./encode.js");
+            buffer = await encode(
+              file,
+              command("split", { ...s, part }, meta.duration),
+              part.end - part.start,
+              controller.signal,
+              share,
+            );
+          }
+          blobs.push(new Blob([buffer], { type: "video/mp4" }));
+        }
+        setPieces(parts.map((part, i) => ({ ...part, blob: blobs[i] })));
         return;
       }
+      const { encode, command } = await import("./encode.js");
       // Speed progress is measured in output seconds: four times faster
       // is a quarter as much video to write.
       const written = id === "speed" ? duration / s.speed : duration;
@@ -225,6 +248,7 @@ export default function Editor({ tool }) {
         );
     } finally {
       report(null);
+      setStage("");
       job.current = null;
     }
   }
@@ -362,7 +386,9 @@ export default function Editor({ tool }) {
                 ? "cut-layout sound-desk"
                 : clip && !result
                   ? "cut-layout"
-                  : "")
+                  : id === "split"
+                    ? "split-layout"
+                    : "")
             }
           >
             <div className="viewer" hidden={trim || (trimmer && !!result)}>
@@ -623,35 +649,9 @@ export default function Editor({ tool }) {
                         (maxParts(meta.duration) < 2 ? (
                           <p>This video is too short to split.</p>
                         ) : (
-                          <>
-                            {choices(
-                              "Equal parts",
-                              "parts",
-                              Array.from(
-                                { length: maxParts(meta.duration) - 1 },
-                                (_, i) => i + 2,
-                              ),
-                            )}
-                            <ol className="part-list">
-                              {splitParts(meta.duration, s.parts).map(
-                                (part) => (
-                                  <li key={part.index}>
-                                    <span>
-                                      <b>Part {part.index}</b>
-                                      <small>
-                                        {timestamp(part.start)} to{" "}
-                                        {timestamp(part.end)}
-                                      </small>
-                                    </span>
-                                  </li>
-                                ),
-                              )}
-                            </ol>
-                            <small>
-                              Encoded again, so each part starts exactly where
-                              shown, not at the nearest keyframe.
-                            </small>
-                          </>
+                          <SplitBar
+                            {...{ meta, parts: s.parts, change, player }}
+                          />
                         ))}
                       {id === "convert" && (
                         <>
@@ -727,7 +727,7 @@ export default function Editor({ tool }) {
                         progress < 0 ? (
                           "Loading editor…"
                         ) : (
-                          "Exporting " + progress + "%"
+                          stage + "Exporting " + progress + "%"
                         )
                       ) : (
                         <>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timestamp, parseTime, clampTrim, trimPercent, shiftTrim } from "./time.js";
+import { timestamp, parseTime, clampTrim, trimPercent, shiftTrim, friendly } from "./time.js";
 test("minutes roll over at sixty seconds and preserve hundredths", () => {
   for (const [time, text] of [
     [59.99, "0:59.99"],
@@ -45,4 +45,12 @@ test("dragging the selection slides the interval without changing its length", (
   assert.deepEqual(shiftTrim(18.1, 28.07, -90, 44.49), [0, 9.97]);
   assert.deepEqual(shiftTrim(0, 44.49, 10, 44.49), [0, 44.49]);
   assert.deepEqual(shiftTrim(18.1, 28.07, 0.006, 44.49), [18.11, 28.08]);
+});
+
+test("the splitter readout speaks like a player, not a stopwatch", () => {
+  assert.equal(friendly(297.53 / 3), "1:39");
+  assert.equal(friendly(297.53 / 10), "30s");
+  assert.equal(friendly(6 / 3), "2s");
+  assert.equal(friendly(2.4 / 4), "0.6s");
+  assert.equal(friendly(600), "10:00");
 });

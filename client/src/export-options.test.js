@@ -130,6 +130,11 @@ test("split parts share boundaries and the last one ends the file", () => {
   assert.equal(args[args.indexOf("-t") + 1], "3.34");
   assert.ok(args.includes("libx264"));
   assert.equal(args.at(-1), "part-2.mp4");
+  // The WASM fallback must stay small in memory: no faststart copy of a
+  // long part, and no ultrafast CRF 22 balloon. That pair killed a
+  // 4:57 split.
+  assert.ok(!args.includes("+faststart"));
+  assert.equal(args[args.indexOf("-crf") + 1], "25");
 });
 test("the converter writes each format with a codec that belongs in it", () => {
   for (const format of ["MP4", "MOV", "MKV"]) {

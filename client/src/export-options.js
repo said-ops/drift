@@ -66,8 +66,10 @@ export function command(id, s, duration) {
   }
 
   if (id === "split") {
-    // Re-encoded, not stream copied: a copy can only cut at keyframes, so
-    // the parts would drift seconds away from the ranges shown.
+    // Fallback only: the browser engine cuts parts normally. One part
+    // per load, a sane CRF and no faststart, because ultrafast CRF 22
+    // plus a faststart copy of five 720p minutes is what ran the WASM
+    // heap dry.
     const part = s.part;
     return [
       "-protocol_whitelist",
@@ -89,15 +91,13 @@ export function command(id, s, duration) {
       "-preset",
       "ultrafast",
       "-crf",
-      "22",
+      "25",
       "-pix_fmt",
       "yuv420p",
       "-c:a",
       "aac",
       "-b:a",
       "128k",
-      "-movflags",
-      "+faststart",
       "part-" + part.index + ".mp4",
     ];
   }

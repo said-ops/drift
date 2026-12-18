@@ -905,3 +905,167 @@ html:not(.dark) .sound-cut .rail canvas.waveform {
     padding: 7px 8px;
   }
 }
+
+/* The splitter: preview pinned to the top, the whole video as one bar
+   of pieces, one slider. The workarea centers its columns by default,
+   which floated the video to the middle as the right side grew. */
+.split-layout {
+  align-items: start;
+}
+@media (min-width: 741px) {
+  .split-layout .viewer {
+    position: sticky;
+    top: 18px;
+  }
+}
+.splitter {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.split-readout {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.split-readout strong {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.split-readout em {
+  font-family: "Fraunces Variable", serif;
+  font-style: italic;
+  color: var(--accent);
+}
+.split-readout span {
+  color: var(--muted);
+  font-weight: 650;
+}
+.split-bar {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  padding-top: 10px;
+  min-width: 0;
+}
+.split-bar button {
+  flex-basis: 0;
+  min-width: 0;
+  height: 58px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) var(--fill), var(--panel));
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 15px;
+  padding: 0;
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.split-bar button:hover {
+  transform: translateY(-3px);
+  color: var(--ink);
+}
+.split-bar button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.split-cut {
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+  color: var(--accent);
+  pointer-events: none;
+}
+.split-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin-top: -6px;
+}
+.split-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.split-slider > button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  padding: 0;
+}
+.split-slider > button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.split-slider input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.split-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+}
+.split-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--panel);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+.split-slider input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+}
+.split-slider input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--panel);
+}
+.split-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.split-note svg {
+  color: var(--accent);
+  flex: none;
+}
+@media (max-width: 480px) {
+  .split-readout strong {
+    font-size: 28px;
+  }
+  .split-bar button {
+    height: 50px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+}

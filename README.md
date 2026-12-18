@@ -53,7 +53,7 @@ Editing depends on the visitor's device, which is why files stop at 100 MB and a
 - Audio trimmer: one interval on a waveform, looping on release, optional fade, saved as MP3. No M4R.
 - MP4 to MP3: the whole soundtrack at 128, 192 or 320 kbps.
 - Merge videos: two to ten clips, 100 MB together, joined end to end at 30 fps. The first clip sets the frame, the rest fit inside it with black bars, silent clips get silence. No transitions.
-- Split video: two to ten equal MP4 parts, re-encoded so cuts land exactly where shown, saved one by one.
+- Split video: two to ten equal MP4 parts on one visual bar, each piece previewable, cut part by part with the browser's native engine (FFmpeg WASM fallback), saved one by one.
 - Video converter: a playable file to MP4, MOV, MKV or WebM (VP8, slow in a tab) at the original frame size.
 - Video speed changer: 0.25x to 4x with pitch preserved and a live preview. Slow motion adds no new frames.
 
