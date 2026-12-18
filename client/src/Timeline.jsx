@@ -110,6 +110,7 @@ export default function Timeline({
   gif,
   busy,
 }) {
+  const trimmer = !gif;
   const { duration } = meta;
   const [playing, set] = useState(false);
   const rail = useRef(),
@@ -122,7 +123,7 @@ export default function Timeline({
     function tick() {
       cursor.current.style.left =
         Math.min(100, (m.currentTime / duration) * 100) + "%";
-      if ((trim || preview.current) && m.currentTime >= end && !m.paused) {
+      if ((trimmer || preview.current) && m.currentTime >= end && !m.paused) {
         m.pause();
         preview.current = false;
       }
@@ -142,12 +143,12 @@ export default function Timeline({
       for (const e of ["play", "pause", "seeked"])
         m.removeEventListener(e, sync);
     };
-  }, [duration, end, player, preview, trim]);
+  }, [duration, end, player, preview, trimmer]);
   function move(k, v) {
     const m = player.current;
     m.pause();
     change(k, v);
-    const seek = trim && k === "end" ? start : v;
+    const seek = trimmer && k === "end" ? start : v;
     if (seek !== "" && seek >= 0 && seek <= duration) m.currentTime = seek;
   }
   function reset() {
@@ -158,12 +159,12 @@ export default function Timeline({
   const left = pct(start),
     right = pct(end);
   const times = (
-    <div className={trim ? "markers" : "time-entries"}>
+    <div className={trimmer ? "markers" : "time-entries"}>
       {["start", "end"].map((k) => (
         <label
           key={k}
           style={
-            trim
+            trimmer
               ? {
                   left:
                     k === "start"
@@ -197,19 +198,19 @@ export default function Timeline({
     </div>
   );
   return (
-    <div className={trim ? "timeline sound-cut" : "timeline"}>
+    <div className={trimmer ? "timeline sound-cut" : "timeline"}>
       <div className="cut-head">
         <strong>
           {invalid
             ? "Check selection"
-            : (trim ? "Selection · " : "Keep ") + timestamp(end - start)}
+            : (trimmer ? "Selection · " : "Keep ") + timestamp(end - start)}
         </strong>
         <button onClick={reset}>
           <RotateCcw size={14} />
           Reset
         </button>
       </div>
-      {trim && times}
+      {trimmer && times}
       <div
         className="rail"
         ref={rail}
@@ -218,7 +219,7 @@ export default function Timeline({
           if (busy || e.target !== e.currentTarget) return;
           const r = rail.current.getBoundingClientRect();
           const time = ((e.clientX - r.left) / r.width) * duration;
-          player.current.currentTime = trim
+          player.current.currentTime = trimmer
             ? Math.min(end, Math.max(start, time))
             : time;
         }}
@@ -255,13 +256,13 @@ export default function Timeline({
           <span key={p}>{timestamp(p * duration)}</span>
         ))}
       </div>
-      {!trim && times}
+      {!trimmer && times}
       {invalid ? (
         <small role="alert">
           Choose a start before the end within this file
           {gif ? " (10 seconds maximum)" : ""}.
         </small>
-      ) : trim ? (
+      ) : trimmer ? (
         <AudioBar {...{ player, start, end, preview }} />
       ) : (
         <button
@@ -293,7 +294,7 @@ export default function Timeline({
           )}
         </button>
       )}
-      {!trim && (
+      {!trimmer && (
         <small>
           Drag the orange handles to keep the highlighted part
           {gif ? " (up to 10 seconds)" : ""}.

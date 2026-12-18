@@ -108,11 +108,12 @@ export function AudioBar({ player, start = 0, end, preview }) {
     </div>
   );
 }
-export function AudioResult({ src }) {
+export function AudioResult({ src, video = false }) {
+  const Media = video ? "video" : "audio";
   const player = useRef();
   return (
     <>
-      <audio ref={player} src={src} preload="metadata" />
+      <Media playsInline ref={player} src={src} preload="metadata" />
       <AudioBar player={player} />
     </>
   );

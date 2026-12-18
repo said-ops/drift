@@ -40,7 +40,8 @@ export default function Editor({ tool }) {
   const trim = id === "trim",
     gif = id === "gif",
     resize = id === "resize",
-    clip = trim || gif || id === "cut",
+    trimmer = trim || id === "cut",
+    clip = trimmer || gif,
     audio = trim || id === "extract";
   const ext = audio ? "mp3" : gif ? "gif" : "mp4";
   const Player = trim ? "audio" : "video",
@@ -68,7 +69,7 @@ export default function Editor({ tool }) {
   }
   function change(k, v) {
     // Export preferences leave the current selection preview running.
-    if (trim && (k === "fade" || k === "rate")) {
+    if (trimmer && ["fade", "rate", "quality"].includes(k)) {
       save(null);
       fail("");
     } else clear();
@@ -97,6 +98,7 @@ export default function Editor({ tool }) {
       fps: 12,
       rate: 192,
       fade: false,
+      quality: "High",
       size: "720x1280",
       fit: "Fit",
       level: levels[1],
@@ -248,21 +250,21 @@ export default function Editor({ tool }) {
         <section
           className="desk"
           onPointerDownCapture={
-            trim
+            trimmer
               ? (event) => {
                   event.currentTarget.dataset.pointer = "true";
                 }
               : undefined
           }
           onKeyDownCapture={
-            trim
+            trimmer
               ? (event) => {
                   delete event.currentTarget.dataset.pointer;
                 }
               : undefined
           }
           onBlurCapture={
-            trim
+            trimmer
               ? (event) => {
                   if (!event.currentTarget.contains(event.relatedTarget))
                     delete event.currentTarget.dataset.pointer;
@@ -289,14 +291,14 @@ export default function Editor({ tool }) {
           <div
             className={
               "workarea " +
-              (trim
+              (trimmer
                 ? "cut-layout sound-desk"
                 : clip && !result
                   ? "cut-layout"
                   : "")
             }
           >
-            <div className="viewer" hidden={trim}>
+            <div className="viewer" hidden={trim || (trimmer && !!result)}>
               <div
                 className={resize ? "screen framed" : "screen"}
                 style={
@@ -310,7 +312,7 @@ export default function Editor({ tool }) {
               >
                 <Player
                   ref={player}
-                  controls={!trim}
+                  controls={!trimmer}
                   playsInline
                   src={src || undefined}
                   style={{
@@ -346,8 +348,8 @@ export default function Editor({ tool }) {
                 {result && out ? (
                   <>
                     <h2 role="status">Ready to save</h2>
-                    {trim ? (
-                      <AudioResult src={out} />
+                    {trimmer ? (
+                      <AudioResult video={!trim} src={out} />
                     ) : (
                       <Output
                         controls={!gif}
@@ -391,14 +393,20 @@ export default function Editor({ tool }) {
                           }}
                         />
                       )}
-                      {trim && (
+                      {id === "cut" &&
+                        choices("Export quality", "quality", [
+                          "Compact",
+                          "Balanced",
+                          "High",
+                        ])}
+                      {trimmer && (
                         <label>
                           <input
                             type="checkbox"
                             checked={s.fade}
                             onChange={(e) => change("fade", e.target.checked)}
                           />{" "}
-                          Fade in and out
+                          Fade in and out{!trim && " on export"}
                         </label>
                       )}
                       {audio && (

@@ -57,3 +57,10 @@ test("compression fits portrait video within even dimensions and limits bitrate"
   assert.deepEqual(plan, { width: 720, height: 1280, bitrate: 752000 });
   assert.ok(command("compress", { ...settings, plan }, 10).includes("752000"));
 });
+test("video trim quality and fades apply to the selected interval", () => {
+  const args = command("cut", { ...settings, quality: "Compact" }, 1.5);
+  assert.equal(args[args.indexOf("-crf") + 1], "29");
+  assert.match(args[args.indexOf("-vf") + 1], /fade=t=out:st=1.25/);
+  assert.match(args[args.indexOf("-af") + 1], /afade=t=out:st=1.25/);
+  assert.ok(!command("cut", { ...settings, fade: false }, 1.5).includes("-af"));
+});

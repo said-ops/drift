@@ -35,7 +35,13 @@ export function command(id, s, duration) {
       "0",
       "out.gif",
     ];
-  if (id === "cut")
+  if (id === "cut") {
+    const f = Math.min(0.25, duration / 2);
+    const transition = (type) =>
+      [
+        type + "=t=in:d=" + f,
+        type + "=t=out:st=" + (duration - f) + ":d=" + f,
+      ].join(",");
     return [
       ...input,
       "-map",
@@ -43,19 +49,21 @@ export function command(id, s, duration) {
       "-map",
       "0:a:0?",
       "-vf",
-      "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+      "pad=ceil(iw/2)*2:ceil(ih/2)*2" + (fade ? "," + transition("fade") : ""),
+      ...(fade ? ["-af", transition("afade")] : []),
       "-c:v",
       "libx264",
       "-preset",
       "superfast",
       "-crf",
-      "20",
+      { Compact: "29", Balanced: "24", High: "20" }[s.quality] ?? "20",
       "-pix_fmt",
       "yuv420p",
       "-c:a",
       "aac",
       "out.mp4",
     ];
+  }
   const box = size.replace("x", ":");
   const filter =
     id === "resize"
