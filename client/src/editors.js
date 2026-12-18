@@ -120,6 +120,22 @@ export const editors = [
     "Click anywhere on the picture for the exact pixel, or start from the palette Drift pulls out of it. HEX, RGB and HSL are shown together with copy buttons, plus shades and tints of the colour you picked. Where the browser allows it, the eyedropper picks from anywhere on your screen too.",
     "HEX, RGB and HSL from any pixel, a palette, shades and tints. The image is never uploaded.",
   ],
+  [
+    "filters",
+    "photo-filters",
+    "Filters and adjustments",
+    "Eight looks, or move the sliders yourself.",
+    "Pick a look and it only moves the sliders, so anything can be pulled back afterwards. Brightness, contrast and saturation fix the usual phone photo, warmth and tint fix the light it was taken in, and vignette and grain are taste. Hold the compare button to see the original, because eyes adapt to an edit in seconds. There is no sharpening, healing or background removal here.",
+    "Eight looks plus seven sliders, full size out. No sharpening, healing or background removal.",
+  ],
+  [
+    "blur",
+    "blur-image",
+    "Blur and pixelate",
+    "Hide faces, plates and document lines before you share.",
+    "Drag a box over anything that should not be readable, as many boxes as you need, in blur, pixels or solid black, or cover the whole photo. The boxes are baked into the pixels of the copy rather than laid over them, and location and camera metadata are removed. A light blur can sometimes be partly guessed back, so go strong, and use a black box for documents.",
+    "Blur, pixelate or black box, baked into the pixels. A light blur can be partly guessed back, go strong.",
+  ],
 ].map(([id, slug, title, intro, guide, detail]) => ({
   id,
   path: "/" + slug + "/",
@@ -135,6 +151,6 @@ export const editors = [
 export const editorGroups = [
   ["Edit video", ["cut", "merge", "split", "speed", "resize", "gif"]],
   ["Size and format", ["compress", "convert"]],
-  ["Images", ["image", "photocompress", "photoconvert", "watermark", "imagepdf", "colorpicker"]],
+  ["Images", ["image", "photocompress", "photoconvert", "watermark", "imagepdf", "colorpicker", "filters", "blur"]],
   ["Audio", ["trim", "extract"]],
 ];

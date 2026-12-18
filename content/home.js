@@ -13,7 +13,7 @@ export const homeSections = `<section class="home-section" aria-labelledby="work
 </div>
 </section>
 <div class="quality-guide home-section"><h2>Your file never leaves your device</h2>
-<p>The sixteen tools never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing, converting and watermarking, image PDFs, colour picking and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why files stop at 500 MB. The processing engine downloads on first use, about 10 MB compressed. After that, your recording is nobody's business but yours.</p>
+<p>The eighteen tools never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing, converting, watermarking, filtering and blurring, image PDFs, colour picking and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why files stop at 500 MB. The processing engine downloads on first use, about 10 MB compressed. After that, your recording is nobody's business but yours.</p>
 <p>The transcript tool is the one exception, and it holds no file of yours. Drift's server reads the caption tracks of the public YouTube link you paste and sends the text back. There are no accounts anywhere on Drift, and nothing asks for your login or cookies.</p></div>`;
 
 export const exportSection = `<section class="home-section" aria-labelledby="exports-heading">
@@ -24,7 +24,7 @@ export const exportSection = `<section class="home-section" aria-labelledby="exp
 <dt>MOV, MKV, WebM</dt><dd>From the <a href="/video-converter/">video converter</a>. MOV for Apple editors, MKV for desktop players, WebM for a website, slow to encode where the browser has no native VP8 encoder.</dd>
 <dt>MP3</dt><dd>Audio cut from a recording, or the soundtrack of a video, at 128, 192 or 320 kbps.</dd>
 <dt>GIF</dt><dd>A silent looping animation up to 20 seconds, for chat, a README or a help page.</dd>
-<dt>JPEG, PNG, WebP</dt><dd>Cropped, compressed, converted and watermarked photos, with location and camera metadata removed. AVIF too, where the browser really encodes it.</dd>
+<dt>JPEG, PNG, WebP</dt><dd>Cropped, compressed, converted, watermarked, filtered and blurred photos, with location and camera metadata removed. AVIF too, where the browser really encodes it.</dd>
 <dt>PDF</dt><dd>Images a page each, A4, Letter or fitted, built in the tab. Photos inside, so text is not searchable.</dd>
 <dt>TXT, SRT, VTT</dt><dd>A transcript for reading, or subtitles for a player, an editor or the web.</dd>
 </dl>

@@ -14,16 +14,16 @@ import "./image-editor.css";
 // other photo tools: the browser's own codecs, nothing uploaded, and
 // metadata gone from anything written again.
 
-async function decode(file) {
+export async function decode(file) {
   try {
     return await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
     return createImageBitmap(file);
   }
 }
-const blobOf = (canvas, mime, quality) =>
+export const blobOf = (canvas, mime, quality) =>
   new Promise((r) => canvas.toBlob(r, mime, quality));
-function save(blob, name) {
+export function save(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -60,7 +60,7 @@ function useImages(max = 20) {
   }
   return [items, setItems, add];
 }
-const choices = (label, values, value, set, labelOf = (v) => v) => (
+export const choices = (label, values, value, set, labelOf = (v) => v) => (
   <div className="choices">
     <strong>{label}</strong>
     <div>
@@ -72,14 +72,14 @@ const choices = (label, values, value, set, labelOf = (v) => v) => (
     </div>
   </div>
 );
-const slider = (label, value, set, min, max, shown = value) => (
+export const slider = (label, value, set, min, max, shown = value) => (
   <label className="photo-quality">
     <span>{label} · {shown}</span>
     <input type="range" min={min} max={max} value={value} aria-label={label}
       onChange={(e) => set(+e.target.value)} />
   </label>
 );
-function Dropzone({ picker, add, icon: Icon, title, small, multiple = true }) {
+export function Dropzone({ picker, add, icon: Icon, title, small, multiple = true }) {
   const [drag, setDrag] = useState(false);
   return (
     <>
@@ -98,7 +98,7 @@ function Dropzone({ picker, add, icon: Icon, title, small, multiple = true }) {
     </>
   );
 }
-const Privacy = () => (
+export const Privacy = () => (
   <p className="privacy"><ShieldCheck size={18} /> Your photos stay on your device.</p>
 );
 

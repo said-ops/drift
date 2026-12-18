@@ -147,4 +147,24 @@ export const editorCopy = {
  <details><summary>What is the difference between HEX, RGB and HSL?</summary><p>Same colour, three spellings. HEX is the web habit, RGB is what editors ask for, and HSL separates hue from lightness, which makes it the easiest to adjust by hand.</p></details>
  <details><summary>Can I pick a colour outside the image?</summary><p>Where the browser offers an eyedropper, yes: the Pick from screen button appears and samples anywhere. Where it does not, a screenshot opened here does the same job.</p></details></div>`,
   },
+  filters: {
+    title: "Filters and Adjustments, Photo Filter | Drift",
+    desc: "Add a photo filter online or adjust brightness, contrast, saturation and warmth yourself. Eight looks, vignette and grain, full size, no upload.",
+    body: `<div class="quality-guide"><h2>A photo filter you can argue with</h2><p>Most photo filter tools hand you a look and keep the recipe. Here a look only moves the sliders: pick Golden or Noir, read what it did to warmth, contrast and grain, then pull any of it back. To adjust brightness and contrast on a dull phone photo, a little of each plus saturation is usually the whole job. Warmth fixes the blue of shade and the orange of indoor light, tint takes out a green cast, and vignette and grain are taste, best used less than feels right.</p><p>The chips are your actual photo drawn small, the preview and the full size download come from the same code, and holding the compare button shows the original, because eyes adapt to an edit in seconds and everything starts to look normal. For the frame itself, the <a href="/image-editor/">image editor</a> crops and resizes.</p></div>
+ <div class="faq"><h2>Photo filter questions</h2>
+ <details><summary>Does the filter shrink my photo?</summary><p>No. The preview on screen is smaller so sliders stay quick, and the download is the original size, drawn the same way. JPEG is written again, so choose PNG when you want no new compression at all.</p></details>
+ <details><summary>Can it sharpen a blurry photo or remove the background?</summary><p>No. There is no sharpening, healing or background removal here. Contrast can make a soft photo look firmer, but detail the camera missed is not in the file to bring back.</p></details>
+ <details><summary>What do warmth and tint actually do?</summary><p>Warmth moves the light between blue and orange, tint between green and magenta. Together they correct most of what indoor bulbs and shade do to skin and white walls.</p></details>
+ <details><summary>Are my photos uploaded?</summary><p>No. The edit happens in this tab, and writing the copy again removes location and camera metadata.</p></details></div>`,
+  },
+  blur: {
+    title: "Blur and Pixelate a Photo Online, Free | Drift",
+    desc: "Blur a face in a photo, pixelate a plate or black out a document line. Boxes baked into the pixels, metadata removed, never uploaded.",
+    body: `<div class="quality-guide"><h2>Blur part of an image before it leaves your hands</h2><p>To blur a face in a photo, drag a box over it. Draw as many as the picture needs, in any mix: blur for the people in the background, pixelate for a number plate, a solid black box for an address, an account number or a line of a document. The whole photo can be covered too, for a screenshot that is only meant to show the shape of something.</p><p>This is the tool where uploading would defeat the purpose, so nothing is uploaded. The boxes are baked into the pixels of the copy, not laid over them as a layer someone can peel off, and location and camera metadata are removed. Strength is a share of the photo, so a face hidden in the preview is still hidden at full size.</p></div>
+ <div class="faq"><h2>Blur and pixelate questions</h2>
+ <details><summary>Can a blurred face be unblurred?</summary><p>A light blur can sometimes be partly guessed back by reconstruction software, and small pixels can be read more often than people expect. Go strong, make the box bigger than the face, and use a black box for anything that really matters, because black leaves nothing to guess.</p></details>
+ <details><summary>Is the cover a layer someone can remove?</summary><p>No. The download is one flat picture with the boxes baked into its pixels. The original on your device is untouched, so keep that somewhere private.</p></details>
+ <details><summary>Does Drift find faces by itself?</summary><p>No. You drag the boxes, which is slower and more reliable: reflections, badges, plates and the name on a screen are all things a face finder would walk past.</p></details>
+ <details><summary>What about the location inside the photo?</summary><p>Writing the copy again removes location and camera metadata, so the shared file does not say where it was taken.</p></details></div>`,
+  },
 };

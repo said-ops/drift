@@ -1,4 +1,4 @@
-import { FileImage, FileText, Image, ImageDown, Pipette, Stamp } from "lucide-react";
+import { EyeOff, FileImage, FileText, Image, ImageDown, Pipette, SlidersHorizontal, Stamp } from "lucide-react";
 import {
   AudioLines,
   Clapperboard,
@@ -19,6 +19,8 @@ export const toolIcons = {
   watermark: Stamp,
   imagepdf: FileText,
   colorpicker: Pipette,
+  filters: SlidersHorizontal,
+  blur: EyeOff,
   cut: Scissors,
   compress: Minimize2,
   resize: Scaling,

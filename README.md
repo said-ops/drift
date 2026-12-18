@@ -37,7 +37,7 @@ The transcript tool needs outbound access to YouTube. Private, live and sign-in 
 
 ## Structure
 
-- client/src contains the React UI, the sixteen browser tools and the transcript page.
+- client/src contains the React UI, the eighteen browser tools and the transcript page.
 - server/src contains Express, the caption endpoints and static serving. No media is fetched, converted or stored there.
 - content contains the generated SEO pages, homepage sections, footer and blog guides.
 - .agents/skills contains the Drift frontend and UI review skills.
@@ -51,6 +51,8 @@ Editing depends on the visitor's device, which is why files stop at 500 MB and a
 - Watermark images: up to twenty photos, text or logo, dragged into place or tiled, opacity and tilt, preview and export drawn by the same code, one zip. Discourages reuse, does not prevent it.
 - Image to PDF: up to fifty images, one per page, A4, Letter or fit, auto orientation, margins, and per page overrides (paper, orientation, margin, turn, fill) that batch changes never wipe. PDF written by hand in client/src/pdf.js, JPEG pages, text not searchable.
 - Color picker: click a pixel for HEX, RGB and HSL with copy buttons, palette from the image, shades and tints, recent colours, screen eyedropper where the browser offers one.
+- Filters and adjustments: eight looks that are only slider positions, brightness, contrast, saturation, warmth, tint, vignette and seeded grain, hold to compare, preview and full size export drawn by the same code. No sharpening or healing.
+- Blur and pixelate: dragged boxes or the whole photo in blur, pixels or solid black, strength as a share of the photo so preview and export match, boxes baked into the pixels, metadata removed. A light blur can be partly guessed back, and the page says so.
 - Photo converter: up to twenty images the browser can decode, to PNG, JPEG or WebP, plus AVIF only where the browser really encodes it. No HEIC in most browsers, animated files keep one frame, metadata removed, one zip for the batch.
 
 - Video trimmer: one continuous clip as MP4 at the original frame size, with the selection looping while the cut is judged.

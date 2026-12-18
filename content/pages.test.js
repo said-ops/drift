@@ -6,7 +6,7 @@ import { editors } from "../client/src/editors.js";
 
 const tools = Object.entries(pages).filter(([p]) => !p.startsWith("/blog"));
 test("every tool page has a title and description a search result can show", () => {
-  assert.equal(tools.length, 17);
+  assert.equal(tools.length, 19);
   for (const [path, [title, desc]] of tools) {
     assert.ok(title.length <= 60, path + " title " + title.length);
     assert.ok(
@@ -58,6 +58,10 @@ test("tool copy never claims what Drift does not do", () => {
   // A watermark discourages, a PDF photo is not text.
   assert.match(pages["/watermark-images/"][2], /does not prevent copying/);
   assert.match(pages["/image-to-pdf/"][2], /not searchable|stay pixels/);
+  // No magic sharpening, and a light blur is not called safe.
+  assert.match(pages["/photo-filters/"][2], /no sharpening, healing or background removal/i);
+  assert.match(pages["/blur-image/"][2], /light blur can sometimes be partly guessed back/);
+  assert.match(pages["/blur-image/"][2], /baked into/);
   assert.match(
     pages["/audio-trimmer/"][2],
     /M4R file, which Drift does not make/,
@@ -87,6 +91,8 @@ test("related search words sit on the page that does that job", () => {
     "/watermark-images/": /add a watermark to a photo.*tiled/is,
     "/image-to-pdf/": /JPG to PDF.*images to PDF/is,
     "/color-picker/": /hex color picker.*HEX.*RGB.*HSL/is,
+    "/photo-filters/": /photo filter online.*adjust brightness.*contrast/is,
+    "/blur-image/": /blur a face in a photo.*pixelate.*black box/is,
   };
   for (const [path, pattern] of Object.entries(wanted))
     assert.match(pages[path].join(" "), pattern, path);
@@ -152,7 +158,7 @@ test("the homepage links every tool without inventing claims", () => {
   assert.match(html, /Free Online Video Editor Tools, No Upload/);
   assert.match(html, /One file, a few small jobs/);
   // Privacy is simple now, and stated plainly.
-  assert.match(html, /sixteen tools never upload your file/);
+  assert.match(html, /eighteen tools never upload your file/);
   assert.match(html, /transcript tool is the one exception/);
   assert.match(html, /What you save at the end/);
   // Homepage cards carry each editor's real limit.
