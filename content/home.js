@@ -21,7 +21,7 @@ export const exportSection = `<section class="home-section" aria-labelledby="exp
 <p class="section-lead">Few formats, on purpose. Each tool writes the file that plays in the most places, with no watermark added.</p>
 <dl class="format-list">
 <dt>MP4</dt><dd>Trimmed, merged, split, compressed, resized and speed changed video, with the sound when the source has any. The safe default for phones, TVs, editors and chat.</dd>
-<dt>MOV, MKV, WebM</dt><dd>From the <a href="/video-converter/">video converter</a>. MOV for Apple editors, MKV for desktop players, WebM for a website and slow to encode in a tab.</dd>
+<dt>MOV, MKV, WebM</dt><dd>From the <a href="/video-converter/">video converter</a>. MOV for Apple editors, MKV for desktop players, WebM for a website, slow to encode where the browser has no native VP8 encoder.</dd>
 <dt>MP3</dt><dd>Audio cut from a recording, or the soundtrack of a video, at 128, 192 or 320 kbps.</dd>
 <dt>GIF</dt><dd>A silent looping animation up to 10 seconds, for chat, a README or a help page.</dd>
 <dt>TXT, SRT, VTT</dt><dd>A transcript for reading, or subtitles for a player, an editor or the web.</dd>

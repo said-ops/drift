@@ -4,6 +4,7 @@ import Home from "./Home.jsx";
 import Transcript from "./Transcript.jsx";
 import { editors } from "./editors.js";
 import Navigation from "./components/Navigation";
+import { Toasts } from "./Toast.jsx";
 
 function Waves() {
   return (
@@ -29,6 +30,7 @@ export default function App({ path }) {
   return (
     <div className="page">
       <Navigation blog={blog} />
+      <Toasts />
       {tool && (
         <>
           <Waves />

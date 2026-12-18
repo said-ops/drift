@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { transcript, transcriptTrack } from "./api.js";
+import { useErrorToast } from "./Toast.jsx";
 import Headline from "./components/Headline";
 import {
   clock,
@@ -38,6 +39,7 @@ export default function Transcript() {
   const [copied, setCopied] = useState(false);
   const controller = useRef(),
     input = useRef();
+  useErrorToast(error);
 
   function change(value) {
     controller.current?.abort();
@@ -168,7 +170,7 @@ export default function Transcript() {
           )}
         </button>
       </form>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="error-note">{error}</p>}
       {video && (
         <section className="transcript" key={video.key}>
           <div className={video.portrait ? "details portrait" : "details"}>

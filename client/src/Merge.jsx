@@ -6,10 +6,13 @@ import {
   Download,
   Merge as MergeIcon,
   Plus,
+  GripVertical,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { bytes, clock } from "./Editor.jsx";
+import { reorder, wasmMergeTooBig } from "./export-options.js";
+import { useErrorToast } from "./Toast.jsx";
 
 // Whether a clip has sound cannot be asked of a video element in every
 // browser, and concat needs to know. mediabunny already ships with the
@@ -86,6 +89,9 @@ export default function Merge({ tool }) {
   const picker = useRef(),
     job = useRef();
   const busy = progress !== null;
+  useErrorToast(error);
+  const [held, setHeld] = useState(null); // {from, to} while dragging
+  const list = useRef();
   const total = clips.reduce((n, c) => n + c.duration, 0);
   const size = clips.reduce((n, c) => n + c.file.size, 0);
   const [out, setOut] = useState("");
@@ -127,6 +133,33 @@ export default function Merge({ tool }) {
       return next;
     });
   }
+  // Drag by the grip, mouse or finger. The arrows stay for keyboard
+  // and for anyone who would rather tap.
+  function dragTo(y) {
+    const rows = [...list.current.children];
+    const to = rows.findIndex((r) => {
+      const b = r.getBoundingClientRect();
+      return y <= b.top + b.height / 2;
+    });
+    return to === -1 ? rows.length - 1 : to;
+  }
+  const grip = (i) => ({
+    onPointerDown: (e) => {
+      if (busy) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setHeld({ from: i, to: i });
+    },
+    onPointerMove: (e) => {
+      if (held?.from === i) setHeld({ from: i, to: dragTo(e.clientY) });
+    },
+    onPointerUp: () => {
+      if (held?.from !== i) return;
+      save(null);
+      setClips((old) => reorder(old, held.from, held.to));
+      setHeld(null);
+    },
+    onPointerCancel: () => setHeld(null),
+  });
   async function run() {
     fail("");
     save(null);
@@ -134,20 +167,33 @@ export default function Merge({ tool }) {
     job.current = controller;
     report(-1);
     try {
-      const { encodeMany, mergeCommand } = await import("./encode.js");
-      const [data] = await encodeMany(
-        clips.map((c, i) => ({ name: "input" + i, file: c.file })),
-        [{ args: mergeCommand(clips), seconds: total }],
-        total,
-        controller.signal,
-        report,
+      // Native engine first: it streams, so long merges do not sit
+      // in WASM memory. FFmpeg is only for short jobs it cannot take.
+      const { fastMerge } = await import("./fast-video.js");
+      let data = await fastMerge(clips, controller.signal, report).catch(
+        (e) => { if (controller.signal.aborted) throw e; },
       );
+      if (!data?.byteLength) {
+        if (wasmMergeTooBig(clips))
+          throw Error(
+            "This browser cannot merge clips this long. Try a recent Chrome or Edge, or shorter pieces.",
+          );
+        report(-1);
+        const { encodeMany, mergeCommand } = await import("./encode.js");
+        [data] = await encodeMany(
+          clips.map((c, i) => ({ name: "input" + i, file: c.file })),
+          [{ args: mergeCommand(clips), seconds: total }],
+          total,
+          controller.signal,
+          report,
+        );
+      }
       save(new Blob([data], { type: "video/mp4" }));
     } catch (e) {
       if (!controller.signal.aborted)
         fail(
           e instanceof Error &&
-            /^(Could not process|Empty result)/.test(e.message)
+            /^(Could not process|Empty result|This browser)/.test(e.message)
             ? e.message
             : "Merge failed. Try shorter clips in a recent browser.",
         );
@@ -215,11 +261,27 @@ export default function Merge({ tool }) {
             </div>
           ) : (
             <div className="controls">
-              <ol className="clip-list">
+              <ol className="clip-list" ref={list}>
                 {clips.map((clip, i) => (
-                  <li key={clip.key}>
+                  <li
+                    key={clip.key}
+                    className={
+                      (held?.from === i ? "held " : "") +
+                      (held && held.to === i && held.from !== i
+                        ? held.to > held.from ? "drop-after" : "drop-before"
+                        : "")
+                    }
+                  >
+                    <span
+                      className="clip-grip"
+                      role="presentation"
+                      title="Drag to reorder"
+                      {...grip(i)}
+                    >
+                      <GripVertical size={17} />
+                    </span>
                     <img src={clip.thumb} alt="" />
-                    <span>
+                    <span className="clip-name">
                       <b>{clip.file.name}</b>
                       <small>
                         {i + 1} · {clock(clip.duration)} · {clip.width} ×{" "}
@@ -266,7 +328,7 @@ export default function Merge({ tool }) {
               <small>
                 {clips.length} clips · {clock(total)} together · {bytes(size)}.
                 The first clip sets the frame, the rest fit inside it with black
-                bars, never stretched. Everything plays at 30 frames per second.
+                bars, never stretched. Drag the grip to reorder.
               </small>
               <button
                 aria-live="polite"
@@ -309,7 +371,7 @@ export default function Merge({ tool }) {
           )}
         </section>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="error-note">{error}</p>}
       <p className="privacy">
         <ShieldCheck size={17} />
         Your files stay on this device

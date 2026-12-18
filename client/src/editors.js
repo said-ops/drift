@@ -52,7 +52,7 @@ export const editors = [
     "video-merge",
     "Merge videos",
     "Join clips end to end into one MP4.",
-    "Add two to ten clips, put them in order, and Drift joins them end to end. The first clip sets the frame size: the rest are scaled to fit inside it with black bars, never stretched, and everything plays at 30 frames per second. A silent clip keeps its place with silence. There are no transitions, titles or music tracks, just the clips in your order.",
+    "Add two to ten clips, put them in order, and Drift joins them end to end. The first clip sets the frame size: the rest are scaled to fit inside it with black bars, never stretched, and each clip keeps its own frame rate. A silent clip keeps its place with silence. There are no transitions, titles or music tracks, just the clips in your order.",
     "Two to ten clips, 100 MB together. The first clip sets the frame, the rest fit inside it. No transitions.",
   ],
   [
@@ -68,8 +68,8 @@ export const editors = [
     "video-converter",
     "Video converter",
     "Convert a video to MP4, MOV, MKV or WebM.",
-    "Open a video your browser can play and write it as MP4, MOV, MKV or WebM, at the original frame size with the sound when there is any. MP4 plays in the most places. WebM suits a website and is the slowest to encode in a browser tab, so keep those clips short. Converting cannot add detail the source never had.",
-    "MP4, MOV, MKV or WebM from a playable file. WebM is slow in a tab, keep it short.",
+    "Open a video your browser can play and write it as MP4, MOV, MKV or WebM, at the original frame size with the sound when there is any. MP4 plays in the most places. WebM suits a website; on a browser without a native VP8 encoder it is the slowest to encode here, so keep those clips short. Converting cannot add detail the source never had.",
+    "MP4, MOV, MKV or WebM from a playable file. WebM can be slow without a native encoder, keep it short.",
   ],
   [
     "speed",

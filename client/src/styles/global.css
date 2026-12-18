@@ -275,11 +275,15 @@ footer,
 a {
   text-decoration: underline;
 }
-[role="alert"] {
+/* An error that also raises a toast keeps this look inline, but only
+   the toast carries role="alert", so it is announced once. */
+[role="alert"],
+.error-note {
   margin-top: 18px;
   color: #b73100;
 }
-.dark [role="alert"] {
+.dark [role="alert"],
+.dark .error-note {
   color: #ff996f;
 }
 @media (max-width: 680px) {
@@ -1415,5 +1419,92 @@ html:not(.dark) .brand img {
 @media (max-width: 640px) {
   .quality-guide.home-section {
     padding: 22px;
+  }
+}
+
+/* Toasts sit under the fixed header, centred: seen wherever the visitor
+   has scrolled to, and never over the export button, which lives deep
+   in the editor card. On a phone that is the difference between a
+   message read and a message covering the one button that matters.
+   The stack itself takes no clicks, only the toasts in it do. */
+.toasts {
+  position: fixed;
+  top: calc(var(--bar) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: grid;
+  gap: 10px;
+  width: min(440px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.toasts .toast {
+  --toast: #b73100;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0;
+  padding: 13px 10px 13px 14px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--toast) 38%, var(--line));
+  border-radius: 16px;
+  box-shadow:
+    0 14px 42px #180b0026,
+    0 2px 6px #180b0012;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-align: left;
+}
+.toasts .toast.success {
+  --toast: #147a4d;
+}
+html.dark .toasts .toast {
+  --toast: #ff996f;
+}
+html.dark .toasts .toast.success {
+  --toast: #6fd598;
+}
+.toasts .toast > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--toast);
+}
+.toasts .toast span {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+  overflow-wrap: anywhere;
+}
+.toasts .toast button {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin: -5px 0 -5px auto;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.toasts .toast button:hover {
+  color: var(--ink);
+  background: var(--tint);
+}
+.toasts .toast button svg {
+  width: 17px;
+  height: 17px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toasts .toast {
+    animation: toast-in 0.22s ease-out;
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 -8px;
+      scale: 0.98;
+    }
   }
 }

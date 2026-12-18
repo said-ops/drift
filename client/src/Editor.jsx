@@ -1,6 +1,7 @@
 import { AudioResult } from "./AudioBar.jsx";
 import Timeline from "./Timeline.jsx";
 import SplitBar from "./SplitBar.jsx";
+import { useErrorToast } from "./Toast.jsx";
 import { compressionPlan, splitParts, maxParts } from "./export-options.js";
 import { timestamp } from "./time.js";
 import { useEffect, useRef, useState } from "react";
@@ -61,6 +62,7 @@ export default function Editor({ tool }) {
     preview = useRef(false);
   const [pieces, setPieces] = useState(null);
   const [stage, setStage] = useState("");
+  useErrorToast(error);
   const src = useURL(file),
     out = useURL(result),
     busy = progress !== null;
@@ -168,6 +170,37 @@ export default function Editor({ tool }) {
         controller.signal.throwIfAborted();
         if (buffer?.byteLength) {
           save(new Blob([buffer], { type: "video/mp4" }));
+          return;
+        }
+        report(-1);
+      }
+      if (
+        (id === "convert" || (id === "speed" && s.mute)) &&
+        window.VideoEncoder
+      ) {
+        // The browser engine first: it streams, so a long conversion
+        // or muted speed change never holds the whole input and
+        // output in FFmpeg WASM memory. Speed with sound keeps the
+        // WASM path, where atempo preserves pitch.
+        const { fastConvert, fastMutedSpeed } = await import(
+          "./fast-video.js"
+        );
+        const buffer = await (id === "convert"
+          ? fastConvert(file, s.format, s.quality, meta, controller.signal, report)
+          : fastMutedSpeed(file, s.speed, controller.signal, report)
+        ).catch(() => null);
+        controller.signal.throwIfAborted();
+        if (buffer?.byteLength) {
+          save(
+            new Blob([buffer], {
+              type: {
+                mp4: "video/mp4",
+                mov: "video/quicktime",
+                mkv: "video/x-matroska",
+                webm: "video/webm",
+              }[ext],
+            }),
+          );
           return;
         }
         report(-1);
@@ -668,7 +701,7 @@ export default function Editor({ tool }) {
                           ])}
                           <small>
                             {s.format === "WebM"
-                              ? "WebM for a website. It is the slowest format in a browser tab, so keep the clip short."
+                              ? "WebM for a website. On a browser without a native VP8 encoder it is the slowest format here, so keep the clip short."
                               : s.format === "MKV"
                                 ? "MKV for desktop players like VLC. Phones and chat apps often refuse it."
                                 : s.format === "MOV"
@@ -752,7 +785,7 @@ export default function Editor({ tool }) {
           </div>
         </section>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="error-note">{error}</p>}
       <p className="privacy">
         <ShieldCheck size={17} />
         Your file stays on this device

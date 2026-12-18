@@ -195,7 +195,8 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.editor [role="alert"] {
+.editor [role="alert"],
+.editor .error-note {
   margin-top: 12px;
   color: var(--ink);
 }
@@ -855,7 +856,7 @@ html:not(.dark) .sound-cut .rail canvas.waveform {
   flex: none;
   background: #100f0f;
 }
-.clip-list li > span:nth-child(2),
+.clip-list .clip-name,
 .part-list li > span {
   display: grid;
   gap: 2px;
@@ -868,6 +869,35 @@ html:not(.dark) .sound-cut .rail canvas.waveform {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Dragging a clip: the held row lifts, a line shows where it lands. */
+.clip-grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 8px 2px;
+  margin: -8px -4px -8px -2px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+.clip-grip:active { cursor: grabbing; }
+.clip-list li { position: relative; }
+.clip-list li.held {
+  border-color: var(--accent);
+  background: var(--tint);
+  opacity: .85;
+}
+.clip-list li.drop-before::before,
+.clip-list li.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 6px; right: 6px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.clip-list li.drop-before::before { top: -6px; }
+.clip-list li.drop-after::after { bottom: -6px; }
 .clip-actions {
   display: flex;
   gap: 2px;

@@ -102,6 +102,11 @@ export function command(id, s, duration) {
     ];
   }
   if (id === "speed")
+    // No faststart and CRF 25, not 22: this re-encodes the whole file
+    // in WASM memory beside the input, and a faststart second copy of
+    // a long, slowed-down export is the split OOM all over again.
+    // Pitch-preserved sound is why this stays in FFmpeg at all; muted
+    // exports go through the browser engine first (fast-video.js).
     return [
       ...input,
       "-map",
@@ -115,12 +120,10 @@ export function command(id, s, duration) {
       "-preset",
       "ultrafast",
       "-crf",
-      "22",
+      "25",
       "-pix_fmt",
       "yuv420p",
       ...(s.mute ? [] : ["-c:a", "aac", "-b:a", "128k"]),
-      "-movflags",
-      "+faststart",
       "out.mp4",
     ];
   if (id === "convert") {
@@ -163,9 +166,11 @@ export function command(id, s, duration) {
       webm ? "libopus" : "aac",
       "-b:a",
       "128k",
-      ...(format === "mp4" || format === "mov"
-        ? ["-movflags", "+faststart"]
-        : []),
+      // No faststart: the browser engine writes these formats first,
+      // and this fallback holds the whole input and output in WASM
+      // memory, where a second copy for the moov move can OOM a long
+      // conversion. The file still plays; it just starts at the end
+      // of the index instead of the front.
       "out." + format,
     ];
   }
@@ -196,8 +201,8 @@ export function command(id, s, duration) {
     "aac",
     "-b:a",
     "128k",
-    "-movflags",
-    "+faststart",
+    // No faststart, same reason as speed/convert/merge: a whole-file
+    // WASM export cannot afford a second copy of itself in memory.
     "out.mp4",
   ];
 }
@@ -282,16 +287,60 @@ export function mergeCommand(clips) {
     "libx264",
     "-preset",
     "ultrafast",
+    // CRF 25 and no faststart: every clip and the joined output sit
+    // in WASM memory at once, so the output has to stay lean and
+    // single. Ultrafast CRF 22 plus a faststart copy is what killed
+    // the long split.
     "-crf",
-    "22",
+    "25",
     "-pix_fmt",
     "yuv420p",
     "-c:a",
     "aac",
     "-b:a",
     "128k",
-    "-movflags",
-    "+faststart",
     "out.mp4",
   ];
+}
+
+// The converter's native plan: the browser engine writes all four
+// containers, so FFmpeg WASM is only the fallback for browsers or
+// tracks it cannot handle. WebM stays VP8 with Opus, the rest H.264
+// with AAC, matching what the WASM command above writes. Quality
+// names map onto the engine's levels; the WASM CRFs stay as they are.
+export function convertPlan(format, quality) {
+  const webm = (format || "MP4").toLowerCase() === "webm";
+  return {
+    format: (format || "MP4").toUpperCase(),
+    video: webm ? "vp8" : "avc",
+    audio: webm ? "opus" : "aac",
+    quality: { Compact: "low", Balanced: "medium", High: "high" }[
+      quality
+    ] ?? "medium",
+  };
+}
+
+// Dragging a clip to a new place: take it out, put it back at the
+// target, everyone else keeps their relative order. Out-of-range
+// targets clamp instead of throwing, because a pointer can leave
+// the list mid-drag.
+export function reorder(list, from, to) {
+  if (from < 0 || from >= list.length) return list;
+  const target = Math.max(0, Math.min(list.length - 1, to));
+  if (from === target) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(target, 0, item);
+  return next;
+}
+
+// The WASM merge holds every clip and the joined output in one heap,
+// so it is a fallback for short jobs only. The native engine has no
+// such ceiling. Pixels times seconds is what actually fills memory,
+// so a long small video passes where a long 720p one is refused
+// before it crashes, not after.
+export function wasmMergeTooBig(clips) {
+  const seconds = clips.reduce((n, c) => n + c.duration, 0);
+  const pixels = clips[0].width * clips[0].height;
+  return seconds * pixels > 180 * 1280 * 720 || seconds > 600;
 }

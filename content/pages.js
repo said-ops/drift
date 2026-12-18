@@ -18,7 +18,7 @@ const posts = [
     <h2>Which file will be smallest?</h2>
     <p>Duration and average bitrate give a better estimate than the extension. At a combined 4 megabits per second, a two-minute clip takes about 60 MB. Halving the bitrate brings that to about 30 MB. For a lecture where the slides do not matter, <a href="/blog/mp3-vs-mp4/">keeping only the audio</a> can save much more space.</p>
     <h2>What Drift reads and writes</h2>
-    <p>The editors open a file your browser can play, up to 100 MB, and write MP4 by default, because MP4 is the file the next phone, TV, editor or chat app is most likely to accept. The <a href="/video-converter/">video converter</a> also writes MOV, MKV and WebM. Encoding happens on your device, where a slow format is your battery paying for it: WebM is VP8 here rather than VP9, and it is still the slowest export on the site, so keep those clips short. If a recording will not open here, check whether your browser plays it at all before blaming the extension.</p>`,
+    <p>The editors open a file your browser can play, up to 100 MB, and write MP4 by default, because MP4 is the file the next phone, TV, editor or chat app is most likely to accept. The <a href="/video-converter/">video converter</a> also writes MOV, MKV and WebM. Encoding happens on your device, where a slow format is your battery paying for it: WebM is VP8 here rather than VP9; where the browser has no native VP8 encoder it is the slowest export on the site, so keep those clips short. If a recording will not open here, check whether your browser plays it at all before blaming the extension.</p>`,
   },
   {
     slug: "mp3-bitrate",

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { command, compressionPlan } from "./export-options.js";
+import { command, compressionPlan, convertPlan, reorder, wasmMergeTooBig } from "./export-options.js";
 import { editors } from "./editors.js";
 import { pages } from "../../content/pages.js";
 const settings = {
@@ -109,6 +109,11 @@ test("merge keeps the first frame, pads the rest and silences the silent", () =>
     ["input0", "input1", "input2"],
   );
   assert.equal(args.at(-1), "out.mp4");
+  // Every clip and the joined output share WASM memory: no faststart
+  // second copy, and CRF 25 rather than the ultrafast CRF 22 balloon
+  // that killed the long split.
+  assert.ok(!args.includes("+faststart"));
+  assert.equal(args[args.indexOf("-crf") + 1], "25");
 });
 test("split parts share boundaries and the last one ends the file", () => {
   assert.deepEqual(splitParts(10, 3), [
@@ -142,7 +147,9 @@ test("the converter writes each format with a codec that belongs in it", () => {
     assert.ok(args.includes("libx264"), format);
     assert.ok(args.includes("aac"), format);
     assert.equal(args.at(-1), "out." + format.toLowerCase());
-    assert.equal(args.includes("+faststart"), format !== "MKV");
+    // The WASM fallback holds input and output together, so no
+    // faststart second copy in any container.
+    assert.ok(!args.includes("+faststart"), format);
   }
   const webm = command("convert", { format: "WebM", quality: "Compact" }, 5);
   assert.ok(webm.includes("libvpx"));
@@ -150,6 +157,42 @@ test("the converter writes each format with a codec that belongs in it", () => {
   assert.ok(webm.includes("libopus"));
   assert.equal(webm[webm.indexOf("-crf") + 1], "32");
   assert.equal(webm.at(-1), "out.webm");
+  assert.ok(!webm.includes("+faststart"));
+  // Quality still means what it meant before the native path existed.
+  for (const [quality, crf] of [
+    ["Compact", "29"],
+    ["Balanced", "24"],
+    ["High", "20"],
+  ]) {
+    const args = command("convert", { format: "MP4", quality }, 5);
+    assert.equal(args[args.indexOf("-crf") + 1], crf, quality);
+  }
+});
+test("the native converter plan matches the WASM codecs and quality", () => {
+  assert.deepEqual(convertPlan("MP4", "Balanced"), {
+    format: "MP4",
+    video: "avc",
+    audio: "aac",
+    quality: "medium",
+  });
+  assert.deepEqual(convertPlan("MOV", "High"), {
+    format: "MOV",
+    video: "avc",
+    audio: "aac",
+    quality: "high",
+  });
+  assert.deepEqual(convertPlan("MKV", "Compact"), {
+    format: "MKV",
+    video: "avc",
+    audio: "aac",
+    quality: "low",
+  });
+  assert.deepEqual(convertPlan("WebM", "Balanced"), {
+    format: "WEBM",
+    video: "vp8",
+    audio: "opus",
+    quality: "medium",
+  });
 });
 test("speed preserves pitch, chaining atempo below half speed", () => {
   assert.equal(atempoChain(0.25), "atempo=0.5,atempo=0.5");
@@ -162,4 +205,37 @@ test("speed preserves pitch, chaining atempo below half speed", () => {
   const muted = command("speed", { speed: 2, mute: true }, 8);
   assert.ok(muted.includes("-an"));
   assert.ok(!muted.includes("-af"));
+  // A slowed-down export is longer than its input and shares WASM
+  // memory with it: CRF 25, and no faststart copy at any speed.
+  for (const args of [slow, muted]) {
+    assert.ok(!args.includes("+faststart"));
+    assert.equal(args[args.indexOf("-crf") + 1], "25");
+  }
+  assert.equal(slow[slow.indexOf("-b:a") + 1], "128k");
+});
+test("no whole-file WASM export pays for a faststart copy", () => {
+  // Resize and the compressor fallback re-encode whole files in WASM
+  // too, beside the input. Same trap, same answer.
+  for (const id of ["resize", "compress"]) {
+    const args = command(id, settings, 300);
+    assert.ok(!args.includes("+faststart"), id);
+    assert.equal(args.at(-1), "out.mp4", id);
+  }
+});
+
+test("dragging a clip keeps everyone else in order", () => {
+  assert.deepEqual(reorder(["a","b","c","d"], 0, 2), ["b","c","a","d"]);
+  assert.deepEqual(reorder(["a","b","c","d"], 3, 0), ["d","a","b","c"]);
+  assert.deepEqual(reorder(["a","b"], 1, 1), ["a","b"]);
+  // A pointer leaving the list clamps, it does not throw or lose a clip.
+  assert.deepEqual(reorder(["a","b","c"], 0, 99), ["b","c","a"]);
+  assert.deepEqual(reorder(["a","b","c"], 2, -5), ["c","a","b"]);
+});
+test("the WASM merge refuses long large jobs before it crashes", () => {
+  const clip=(duration,width=1280,height=720)=>({duration,width,height});
+  assert.equal(wasmMergeTooBig([clip(297)]), true);
+  assert.equal(wasmMergeTooBig([clip(60),clip(60)]), false);
+  // A long small video is fine: pixels times seconds fills the heap.
+  assert.equal(wasmMergeTooBig([clip(300,640,360)]), false);
+  assert.equal(wasmMergeTooBig([clip(700,320,240)]), true);
 });

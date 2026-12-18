@@ -54,8 +54,8 @@ Editing depends on the visitor's device, which is why files stop at 100 MB and a
 - MP4 to MP3: the whole soundtrack at 128, 192 or 320 kbps.
 - Merge videos: two to ten clips, 100 MB together, joined end to end at 30 fps. The first clip sets the frame, the rest fit inside it with black bars, silent clips get silence. No transitions.
 - Split video: two to ten equal MP4 parts on one visual bar, each piece previewable, cut part by part with the browser's native engine (FFmpeg WASM fallback), saved one by one.
-- Video converter: a playable file to MP4, MOV, MKV or WebM (VP8, slow in a tab) at the original frame size.
-- Video speed changer: 0.25x to 4x with pitch preserved and a live preview. Slow motion adds no new frames.
+- Video converter: a playable file to MP4, MOV, MKV or WebM (VP8) at the original frame size, written by the browser's native engine when it supports the format and tracks, FFmpeg WASM fallback.
+- Video speed changer: 0.25x to 4x with pitch preserved and a live preview. Slow motion adds no new frames. Muted exports use the browser's native engine; pitch-preserved sound stays in FFmpeg WASM at CRF 25 with no faststart copy, as does merge, so long exports do not hold a second copy of themselves in WASM memory.
 
 FFmpeg WASM and mediabunny do the work in the tab. The processing engine downloads on first use, about 10 MB compressed.
 

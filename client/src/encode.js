@@ -35,7 +35,7 @@ export async function encodeMany(inputs, jobs, duration, signal, update) {
       ),
     );
     const outputs = [];
-    for (const { args, seconds } of jobs) {
+    for (const [index, { args, seconds }] of jobs.entries()) {
       signal.throwIfAborted();
       if (await ff.exec(args))
         throw Error(
@@ -43,6 +43,12 @@ export async function encodeMany(inputs, jobs, duration, signal, update) {
             ? "No audio track found. Choose a video with sound."
             : "Could not process this file. Try a shorter clip or a different encoding.",
         );
+      if (index === jobs.length - 1)
+        // The last encode is done, so the inputs are dead weight in
+        // WASM memory while the output is copied out. On a long merge
+        // that is every clip freed before the joined file is read.
+        for (const { name } of inputs)
+          await ff.deleteFile(name).catch(() => {});
       const bytes = await ff.readFile(args.at(-1));
       if (!bytes.length)
         throw Error("Empty result. Choose a longer selection.");
