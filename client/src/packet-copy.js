@@ -39,6 +39,12 @@ export function sameConfig(a, b) {
   return x.length > 0 && x.length === y.length && x.every((v, i) => v === y[i]);
 }
 
+// Speed changes rewrite timestamps without decoding the picture. Keep
+// the original MP4 sample entry even when WASM lacks its decoder.
+export function canCopySpeed(codec) {
+  return ["avc", "av1", "vp9", "hevc"].includes(codec);
+}
+
 export async function isAvc(file) {
   const input = openInput(file);
   try {
@@ -74,7 +80,12 @@ export async function copyClips(
       inputs.push(input);
       const v = await input.getPrimaryVideoTrack();
       const a = speedOptions ? null : await input.getPrimaryAudioTrack();
-      if (!v || (await v.getCodec()) !== "avc" || (await v.getFlip())) return;
+      const codec = await v?.getCodec();
+      if (
+        (speedOptions ? !canCopySpeed(codec) : codec !== "avc") ||
+        (await v.getFlip())
+      )
+        return;
       const rotation = await v.getRotation();
       const vc = await v.getDecoderConfig(),
         ac = await a?.getDecoderConfig();
@@ -108,7 +119,7 @@ export async function copyClips(
         )
       )
         mix = true;
-      parts.push({ v, a, vc, ac, start, end, rotation, offset: total });
+      parts.push({ codec, v, a, vc, ac, start, end, rotation, offset: total });
       total += end - start;
     }
     const speed = speedOptions?.speed || 1;
@@ -118,7 +129,7 @@ export async function copyClips(
       format: new Mp4OutputFormat(streamed ? { fastStart: false } : {}),
       target,
     });
-    const video = new EncodedVideoPacketSource("avc");
+    const video = new EncodedVideoPacketSource(parts[0].codec);
     output.addVideoTrack(video, { rotation: parts[0].rotation });
     if (
       mix &&
@@ -219,7 +230,7 @@ export async function streamSpeed(file, speed, mute, signal, progress) {
   let soundtrack;
   try {
     const video = await input.getPrimaryVideoTrack();
-    if ((await video?.getCodec()) !== "avc") return;
+    if (!canCopySpeed(await video?.getCodec())) return;
     const original = !mute && (await input.getPrimaryAudioTrack());
     let audio;
     if (original) {

@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sameConfig, copyClips, needsAudioPadding } from "./packet-copy.js";
+import {
+  canCopySpeed,
+  sameConfig,
+  copyClips,
+  needsAudioPadding,
+} from "./packet-copy.js";
 import {
   speedAudioCommand,
   fileLimitMB,
@@ -109,4 +114,11 @@ test("speed prepares only pitch-preserved sound, leaving video outside WASM", ()
   assert.equal(args[args.indexOf("-map") + 1], "0:a:0");
   assert.equal(args[args.indexOf("-af") + 1], "atempo=0.5,atempo=0.5");
   assert.equal(args.at(-1), "tempo.m4a");
+});
+
+test("speed supports modern MP4 video codecs independently of FFmpeg decoders", () => {
+  for (const codec of ["avc", "vp9", "av1", "hevc"])
+    assert.equal(canCopySpeed(codec), true);
+  for (const codec of [null, undefined, "aac", "unknown"])
+    assert.equal(canCopySpeed(codec), false);
 });
