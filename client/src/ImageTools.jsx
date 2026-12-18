@@ -4,7 +4,7 @@ import {
   Plus, ShieldCheck, Stamp, Upload, X,
 } from "lucide-react";
 import { formatBytes, photoFormats, uniqueNames } from "./photos.js";
-import { watermarkBox, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
+import { markCentre, markSpot, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
 import { buildPdf, pageLayout } from "./pdf.js";
 import { toast } from "./Toast.jsx";
 import { downloadZip } from "./zip.js";
@@ -136,9 +136,7 @@ function drawMarked(canvas, bitmap, s, logo) {
   }
   ctx.save();
   ctx.globalAlpha = s.opacity / 100;
-  const centres = s.tile
-    ? tileCentres(W, H, w, h)
-    : [(() => { const b = watermarkBox(W, H, w, h, s.position); return { x: b.x + w / 2, y: b.y + h / 2 }; })()];
+  const centres = s.tile ? tileCentres(W, H, w, h) : [markCentre(W, H, w, h, s.spot)];
   for (const c of centres) {
     ctx.save();
     ctx.translate(c.x, c.y);
@@ -147,6 +145,8 @@ function drawMarked(canvas, bitmap, s, logo) {
     ctx.restore();
   }
   ctx.restore();
+  // Where the single mark landed, so the preview can be grabbed.
+  return s.tile ? null : { ...centres[0], w, h };
 }
 
 function Watermark({ tool }) {
@@ -157,24 +157,76 @@ function Watermark({ tool }) {
     [busy, setBusy] = useState(false),
     [s, setS] = useState({
       mode: "text", text: "© Your name", size: 6, scale: 22, opacity: 70,
-      color: "#ffffff", position: 8, tile: false, rotation: 0, format: "JPEG",
+      color: "#ffffff", spot: { x: 0.82, y: 0.9 }, tile: false, rotation: 0, format: "JPEG",
     });
   const set = (patch) => setS((old) => ({ ...old, ...patch }));
   const item = items[Math.min(selected, items.length - 1)];
 
+  // The selected photo is decoded once and kept, so dragging the mark
+  // redraws from memory instead of decoding the file on every move.
+  const [shown, setShown] = useState(null);
+  const mark = useRef(null), drag = useRef(null);
   useEffect(() => {
-    if (!item || !preview.current) return;
-    let closed = false;
-    decode(item.file).then((bitmap) => {
-      if (closed || !preview.current) return bitmap.close();
-      const scale = Math.min(1, 1100 / Math.max(bitmap.width, bitmap.height));
-      preview.current.width = Math.round(bitmap.width * scale);
-      preview.current.height = Math.round(bitmap.height * scale);
-      drawMarked(preview.current, bitmap, s, logo?.bitmap);
-      bitmap.close();
+    if (!item) return;
+    let live = true, bitmap;
+    decode(item.file).then((b) => {
+      if (!live) return b.close();
+      bitmap = b;
+      setShown({ key: item.key, bitmap: b });
     }).catch(() => {});
-    return () => { closed = true; };
-  }, [item?.key, s, logo]);
+    return () => { live = false; bitmap?.close(); };
+  }, [item?.key]);
+  useEffect(() => {
+    if (!shown || shown.key !== item?.key || !preview.current) return;
+    const { bitmap } = shown;
+    const scale = Math.min(1, 1100 / Math.max(bitmap.width, bitmap.height));
+    preview.current.width = Math.round(bitmap.width * scale);
+    preview.current.height = Math.round(bitmap.height * scale);
+    mark.current = drawMarked(preview.current, bitmap, s, logo?.bitmap);
+  }, [shown, s, logo]);
+
+  // Press the mark and drag it, keeping hold of the part grabbed. Press
+  // anywhere else and it comes to that spot, then follows. One gesture
+  // for mouse and finger, and the stored spot is a share of the photo.
+  const canvasPoint = (e) => {
+    const c = preview.current, rect = c.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (c.width / rect.width),
+      y: (e.clientY - rect.top) * (c.height / rect.height),
+      perPixel: c.width / rect.width,
+    };
+  };
+  const place = (x, y) => {
+    const c = preview.current, m = mark.current;
+    if (c && m) set({ spot: markSpot(x, y, c.width, c.height, m.w, m.h) });
+  };
+  const dragProps = s.tile ? {} : {
+    onPointerDown: (e) => {
+      const m = mark.current;
+      if (!m) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const at = canvasPoint(e), pad = 28 * at.perPixel;
+      const grabbed =
+        Math.abs(at.x - m.x) <= m.w / 2 + pad && Math.abs(at.y - m.y) <= m.h / 2 + pad;
+      drag.current = grabbed ? { x: m.x - at.x, y: m.y - at.y } : { x: 0, y: 0 };
+      place(at.x + drag.current.x, at.y + drag.current.y);
+    },
+    onPointerMove: (e) => {
+      if (!drag.current) return;
+      const at = canvasPoint(e);
+      place(at.x + drag.current.x, at.y + drag.current.y);
+    },
+    onPointerUp: () => { drag.current = null; },
+    onPointerCancel: () => { drag.current = null; },
+    onKeyDown: (e) => {
+      const step = e.shiftKey ? 0.05 : 0.01;
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      const by = moves[e.key], c = preview.current;
+      if (!by || !c) return;
+      e.preventDefault();
+      place((s.spot.x + by[0]) * c.width, (s.spot.y + by[1]) * c.height);
+    },
+  };
 
   async function exported(one) {
     const bitmap = await decode(one.file);
@@ -221,7 +273,12 @@ function Watermark({ tool }) {
             }} />
           <div className="photo-work watermark-work">
             <div>
-              <div className="photo-stage"><canvas ref={preview} aria-label="Watermark preview" /></div>
+              <div className="photo-stage">
+                <canvas ref={preview} {...dragProps}
+                  className={s.tile ? "" : "mark-drag"} tabIndex={s.tile ? -1 : 0}
+                  aria-label={s.tile ? "Watermark preview" : "Watermark preview. Drag the watermark to move it, or use the arrow keys."} />
+              </div>
+              {!s.tile && <small className="drag-hint">Drag the watermark where you want it, or tap a spot and it comes there. It keeps that place on every photo.</small>}
               <ul className="photo-thumbs">
                 {items.map((one, i) => (
                   <li key={one.key}>
@@ -269,12 +326,9 @@ function Watermark({ tool }) {
                 (v) => v ? "Tiled across" : "Once")}
               {!s.tile && (
                 <div className="choices"><strong>Position</strong>
-                  <div className="position-grid" role="group" aria-label="Watermark position">
-                    {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((p) => (
-                      <button key={p} aria-pressed={s.position === p}
-                        aria-label={["Top left","Top","Top right","Left","Centre","Right","Bottom left","Bottom","Bottom right"][p]}
-                        onClick={() => set({ position: p })}><span /></button>
-                    ))}
+                  <div>
+                    <button onClick={() => set({ spot: { x: 0.5, y: 0.5 } })}>Centre</button>
+                    <button onClick={() => set({ spot: { x: 0.82, y: 0.9 } })}>Bottom right</button>
                   </div>
                 </div>
               )}
@@ -377,19 +431,39 @@ function ImagePdf({ tool }) {
               </div>
               {result && <small>{result.name} · {formatBytes(result.blob.size)}</small>}
             </fieldset>
-            <ul className="photo-list">
-              {items.map((one, i) => (
-                <li key={one.key}>
-                  <img src={one.thumb} alt="" />
-                  <div><strong title={one.file.name}>{i + 1}. {one.file.name}</strong>
-                    <small>{one.width} × {one.height} · {formatBytes(one.file.size)}</small></div>
-                  <button aria-label={"Move " + one.file.name + " up"} disabled={!i} onClick={() => move(i, -1)}><ChevronUp size={17} /></button>
-                  <button aria-label={"Move " + one.file.name + " down"} disabled={i === items.length - 1} onClick={() => move(i, 1)}><ChevronDown size={17} /></button>
-                  <button aria-label={"Remove " + one.file.name}
-                    onClick={() => setItems((old) => old.filter((x) => x.key !== one.key))}><X size={17} /></button>
-                </li>
-              ))}
-            </ul>
+            <div className="pdf-preview">
+              <strong>Pages, as the PDF will print them</strong>
+              <ul className="pdf-pages">
+                {items.map((one, i) => {
+                  // The very layout the PDF writer is handed, in shares
+                  // of the page, so the preview cannot promise a page
+                  // the file does not keep. PDF y counts from the bottom.
+                  const L = pageLayout(one.width, one.height, size, orientation, margin);
+                  const share = (n, whole) => (n / whole) * 100 + "%";
+                  return (
+                    <li key={one.key}>
+                      <div className="pdf-page"
+                        style={{ aspectRatio: `${L.pageWidth} / ${L.pageHeight}` }}>
+                        <img src={one.thumb} alt="" style={{
+                          left: share(L.x, L.pageWidth), bottom: share(L.y, L.pageHeight),
+                          width: share(L.width, L.pageWidth), height: share(L.height, L.pageHeight),
+                        }} />
+                      </div>
+                      <div className="pdf-caption">
+                        <strong>Page {i + 1}</strong>
+                        <small title={one.file.name}>{one.file.name}</small>
+                      </div>
+                      <div className="pdf-tools">
+                        <button aria-label={"Move " + one.file.name + " earlier"} disabled={!i} onClick={() => move(i, -1)}><ChevronUp size={16} /></button>
+                        <button aria-label={"Move " + one.file.name + " later"} disabled={i === items.length - 1} onClick={() => move(i, 1)}><ChevronDown size={16} /></button>
+                        <button aria-label={"Remove " + one.file.name}
+                          onClick={() => setItems((old) => old.filter((x) => x.key !== one.key))}><X size={16} /></button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
         </section>
       )}
@@ -506,7 +580,7 @@ function ColourPicker({ tool }) {
               <input type="color" value={hex} aria-label="Adjust colour"
                 onChange={(e) => { const c = hexToRgb(e.target.value); if (c) setColor(c); }} />
               {eyedropper && (
-                <button className="sample" onClick={async () => {
+                <button className="sample screen-pick" onClick={async () => {
                   try {
                     const { sRGBHex } = await new window.EyeDropper().open();
                     const c = hexToRgb(sRGBHex);

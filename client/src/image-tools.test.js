@@ -1,14 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { watermarkBox, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
+import { markCentre, markSpot, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
 import { buildPdf, pageLayout } from "./pdf.js";
 
-test("a watermark sits in its corner with the same margin at any size", () => {
-  assert.deepEqual(watermarkBox(1000, 500, 200, 50, 8), { x: 782, y: 432 });
-  assert.deepEqual(watermarkBox(1000, 500, 200, 50, 0), { x: 18, y: 18 });
-  assert.deepEqual(watermarkBox(1000, 500, 200, 50, 4), { x: 400, y: 225 });
-  // Twice the photo, twice the mark, twice the margin.
-  assert.equal(watermarkBox(2000, 1000, 400, 100, 0).x, 35);
+test("a dragged watermark keeps its share of any photo, and stays on it", () => {
+  // Same spot, different photos: the centre scales with the picture.
+  assert.deepEqual(markCentre(1000, 500, 200, 50, { x: 0.3, y: 0.4 }), { x: 300, y: 200 });
+  assert.deepEqual(markCentre(2000, 1000, 400, 100, { x: 0.3, y: 0.4 }), { x: 600, y: 400 });
+  // Dragged past an edge, the whole mark stays inside.
+  assert.deepEqual(markCentre(1000, 500, 200, 50, { x: 2, y: -1 }), { x: 900, y: 25 });
+  assert.deepEqual(markSpot(5000, -50, 1000, 500, 200, 50), { x: 0.9, y: 0.05 });
+  assert.deepEqual(markSpot(250, 125, 1000, 500, 200, 50), { x: 0.25, y: 0.25 });
+  // A mark wider than the photo can only centre on that axis.
+  assert.equal(markCentre(400, 500, 600, 50, { x: 0, y: 0.5 }).x, 200);
+  // A spot stored from one photo lands proportionally on a taller one.
+  const spot = markSpot(800, 450, 1000, 500, 200, 50);
+  assert.deepEqual(markCentre(500, 1000, 100, 40, spot), { x: 400, y: 900 });
 });
 
 test("a tiled watermark covers the corners without piling up", () => {

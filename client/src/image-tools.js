@@ -2,18 +2,21 @@
 // how a tiled mark repeats, and colour conversions. Canvas work lives
 // in ImageTools.jsx; everything decidable without a browser is here.
 
-// Positions are a 3 by 3 grid, 0 top left to 8 bottom right. The margin
-// is a share of the shorter edge, so a mark sits the same distance in
-// on a thumbnail and on the full photo.
-export function watermarkBox(width, height, w, h, position = 8) {
-  const margin = Math.round(Math.min(width, height) * 0.035);
-  const column = position % 3,
-    row = Math.floor(position / 3);
-  const x =
-    column === 0 ? margin : column === 1 ? (width - w) / 2 : width - w - margin;
-  const y =
-    row === 0 ? margin : row === 1 ? (height - h) / 2 : height - h - margin;
-  return { x, y };
+// A single mark is dragged, not picked from a grid. Its centre is kept
+// as a share of the photo, so one spot means the same place on every
+// photo in a batch, whatever their sizes. Clamping keeps the whole
+// mark on the picture; a mark wider than the photo can only centre.
+export function markCentre(width, height, w, h, spot = { x: 0.5, y: 0.5 }) {
+  const fit = (share, room, mark) =>
+    mark >= room ? room / 2
+    : Math.min(room - mark / 2, Math.max(mark / 2, share * room));
+  return { x: fit(spot.x, width, w), y: fit(spot.y, height, h) };
+}
+
+// A dragged point in canvas pixels, back to a clamped share to store.
+export function markSpot(x, y, width, height, w, h) {
+  const c = markCentre(width, height, w, h, { x: x / width, y: y / height });
+  return { x: c.x / width, y: c.y / height };
 }
 
 // Centres for a repeated mark. The grid starts off the edge so a rotated
