@@ -1,3 +1,4 @@
+import { AudioResult } from "./AudioBar.jsx";
 import Timeline from "./Timeline.jsx";
 import { compressionPlan } from "./export-options.js";
 import { useEffect, useRef, useState } from "react";
@@ -66,6 +67,7 @@ export default function Editor({ tool }) {
     preview.current = false;
   }
   function change(k, v) {
+    if (trim) player.current.pause();
     clear();
     settings((old) => ({ ...old, [k]: v }));
   }
@@ -257,8 +259,17 @@ export default function Editor({ tool }) {
               <X />
             </button>
           </div>
-          <div className={"workarea " + (clip && !result ? "cut-layout" : "")}>
-            <div className="viewer">
+          <div
+            className={
+              "workarea " +
+              (trim
+                ? "cut-layout sound-desk"
+                : clip && !result
+                  ? "cut-layout"
+                  : "")
+            }
+          >
+            <div className="viewer" hidden={trim}>
               <div
                 className={resize ? "screen framed" : "screen"}
                 style={
@@ -272,7 +283,7 @@ export default function Editor({ tool }) {
               >
                 <Player
                   ref={player}
-                  controls
+                  controls={!trim}
                   playsInline
                   src={src || undefined}
                   style={{
@@ -308,12 +319,16 @@ export default function Editor({ tool }) {
                 {result && out ? (
                   <>
                     <h2 role="status">Ready to save</h2>
-                    <Output
-                      controls={!gif}
-                      playsInline
-                      src={out}
-                      alt="Exported loop"
-                    />
+                    {trim ? (
+                      <AudioResult src={out} />
+                    ) : (
+                      <Output
+                        controls={!gif}
+                        playsInline
+                        src={out}
+                        alt="Exported loop"
+                      />
+                    )}
                     <p>
                       {ext.toUpperCase()} · {bytes(result.size)}{" "}
                       {id === "compress" &&
