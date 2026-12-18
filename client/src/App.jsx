@@ -492,9 +492,6 @@ export default function App({ path }) {
                 </div>
               </motion.section>
             )}
-            <footer>
-              Only download content you own or have permission to use.
-            </footer>
           </main>
         </>
       )}

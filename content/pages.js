@@ -1,5 +1,7 @@
 import { editors } from "../client/src/editors.js";
 import { editorCopy, youtubeCopy, socialCopy } from "./tool-copy.js";
+import { formats } from "../client/src/formats.js";
+import { homeSections, formatSection } from "./home.js";
 const posts = [
   {
     slug: "instagram-reels-to-mp4",
@@ -205,8 +207,51 @@ const cards = (items) =>
         `<a class="story" href="/blog/${p.slug}/"><span>${p.category} ↗</span><h3>${p.title}</h3></a>`,
     )
     .join("");
-const links =
-  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/instagram-downloader/">Instagram Downloader</a><a href="/facebook-downloader/">Facebook Downloader</a><a href="/youtube-transcript/">YouTube Transcript</a><a href="/blog/">Blog</a></nav>';
+// One footer for every page, derived from the editors, the YouTube formats
+// and the blog posts, so a new tool or guide cannot be missing from it.
+// It is written into the generated HTML, never rendered by JavaScript.
+const column = (title, items) =>
+  `<nav aria-label="${title}"><h2>${title}</h2><ul>${items
+    .map(([href, label]) => `<li><a href="${href}">${label}</a></li>`)
+    .join("")}</ul></nav>`;
+const editorLinksFor = (ids) =>
+  ids.map((id) => {
+    const t = editors.find((e) => e.id === id);
+    return [t.path, t.title];
+  });
+export const footer = `<footer class="site-footer">
+<div class="footer-grid">
+<div class="footer-brand"><a class="brand" href="/"><img src="/drift.svg" width="48" height="40" alt="">Drift</a>
+<p>Download public video and audio, read a transcript, then trim, compress or resize the file on your own device. Free, with no account and nothing to install.</p></div>
+${column("Download", [
+  ["/", "All platforms"],
+  ["/tiktok-downloader/", "TikTok downloader"],
+  ["/instagram-downloader/", "Instagram downloader"],
+  ["/facebook-downloader/", "Facebook downloader"],
+])}
+${column(
+  "YouTube formats",
+  formats.map((f) => [
+    "/youtube-to-" + f + "/",
+    "YouTube to " + ({ webm: "WebM", opus: "Opus" }[f] || f.toUpperCase()),
+  ]),
+)}
+${column("Edit video", editorLinksFor(["cut", "compress", "resize", "gif"]))}
+${column("Audio and text", [
+  ...editorLinksFor(["trim", "extract"]),
+  ["/youtube-transcript/", "YouTube transcript"],
+])}
+${column("Drift", [
+  ["/blog/", "Blog"],
+  ["/#guide", "How it works"],
+  ["/#editors-heading", "Editors"],
+])}
+</div>
+<nav class="footer-guides" aria-label="Guides"><h2>Guides</h2><ul>${posts
+  .map((p) => `<li><a href="/blog/${p.slug}/">${p.title}</a></li>`)
+  .join("")}</ul></nav>
+<p class="footer-legal">Only download and use content you own or have permission to use. Private and sign-in-walled videos are unsupported.</p>
+</footer>`;
 const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards(posts.slice(0, 3))}</div></div>`;
 const blog = "/blog/";
 export const pages = {
@@ -311,7 +356,7 @@ export function faqData(body) {
       .trim();
   const questions = [
     ...body.matchAll(
-      /<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g,
+      /<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g,
     ),
   ].map(([, q, a]) => ({
     "@type": "Question",
@@ -343,7 +388,11 @@ export function render(html, path) {
         /<article class="learn">[\s\S]*?<\/article>/,
         '<article class="learn">' + page[2] + "</article>",
       );
-  } else html = html.replace("</article>", editorLinks() + more + "</article>");
+  } else
+    html = html
+      .replace("<!-- drift-sections -->", homeSections)
+      .replace("<!-- drift-formats -->", formatSection)
+      .replace("</article>", more + "</article>");
   if (path.startsWith(blog) && path !== blog && page) {
     const data = {
       "@context": "https://schema.org",
@@ -357,11 +406,12 @@ export function render(html, path) {
       `<script type="application/ld+json">${JSON.stringify(data)}</script></head>`,
     );
   }
-  const faq = page && !path.startsWith(blog) && faqData(page[2]);
+  const faq =
+    !path.startsWith(blog) && faqData(page ? page[2] : html);
   if (faq)
     html = html.replace(
       "</head>",
       `<script type="application/ld+json">${JSON.stringify(faq).replace(/</g, "\\u003c")}</script></head>`,
     );
-  return html.replace("</body>", links + "</body>");
+  return html.replace("</body>", footer + "</body>");
 }

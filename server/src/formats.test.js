@@ -35,7 +35,7 @@ test("every internal destination is built with a distinct title and description"
     titles.add(html.match(/<title>(.*?)<\/title>/s)[1].trim());
     descriptions.add(html.match(/name="description"\s+content="([^"]+)"/)[1]);
     for (const [, url] of html.matchAll(/<a\s+[^>]*?href="(\/[^"]*)"/g))
-      assert(routes.includes(url), url);
+      assert(routes.includes(url.split("#")[0]), url);
   }
   assert.equal(titles.size, routes.length);
   assert.equal(descriptions.size, routes.length);
@@ -62,6 +62,9 @@ test("all pages request styles and restore the theme before the body", () => {
       /<link rel="stylesheet" href="\/src\/styles\/global.css"/,
     );
     assert.match(head, /localStorage\.theme/);
+    // The editor sheet too: imported from JavaScript it arrives after the
+    // server HTML paints, and the editors flash unstyled.
+    assert.match(head, /<link rel="stylesheet" href="\/src\/editor.css"/);
   }
 });
 

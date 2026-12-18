@@ -309,7 +309,6 @@ export default function Transcript() {
           </div>
         </section>
       )}
-      <footer>Only use content you own or have permission to use.</footer>
     </main>
   );
 }
