@@ -58,7 +58,7 @@
   display: grid;
   place-items: center;
   color: white;
-  background: #fa500c;
+  background: var(--handle, #fa500c);
   width: 60px;
   height: 70px;
   border-radius: 13px;
@@ -77,7 +77,7 @@
   z-index: -2;
 }
 .stack:after {
-  background: #fa500c;
+  background: var(--handle, #fa500c);
   transform: none;
   z-index: -1;
 }
@@ -443,7 +443,7 @@
 .rail .kept {
   left: var(--from);
   width: calc(var(--to) - var(--from));
-  border-block: 3px solid #ff590d;
+  border-block: 3px solid var(--handle, #ff590d);
   border-radius: 0;
 }
 .rail .playhead {
@@ -463,7 +463,8 @@
   height: 88px;
   pointer-events: auto;
   cursor: ew-resize;
-  background: linear-gradient(white, white) center / 3px 24px no-repeat #ff590d;
+  background: linear-gradient(white, white) center / 3px 24px no-repeat
+    var(--handle, #ff590d);
   border-radius: 7px;
   box-shadow: 0 2px 6px #0004;
 }
@@ -472,7 +473,7 @@
   height: 88px;
   pointer-events: auto;
   cursor: ew-resize;
-  background: #ff590d;
+  background: var(--handle, #ff590d);
   border: 0;
   border-radius: 7px;
 }
@@ -550,7 +551,7 @@
   position: absolute;
   width: 102px;
   gap: 2px;
-  background: #ff6529;
+  background: var(--handle, #ff6529);
   color: #24130c;
   padding: 0 7px;
   height: 32px;
@@ -584,14 +585,14 @@
   left: 0;
 }
 .sound-cut .rail input[type="range"]::-webkit-slider-thumb {
-  background-color: #ff6529;
+  background-color: var(--handle, #ff6529);
   border-radius: 0 0 6px 6px;
 }
 .sound-cut .ruler {
   margin: 0 21px;
 }
 .sound-cut .kept {
-  border-color: #ff6529;
+  border-color: var(--handle, #ff6529);
 }
 .audio-bar {
   display: flex;
@@ -613,7 +614,7 @@
   height: 36px;
 }
 .audio-bar .listen {
-  background: #ff6529;
+  background: var(--handle, #ff6529);
   border-radius: 50%;
   width: 42px;
   height: 42px;
@@ -630,7 +631,7 @@
   color: white;
 }
 .editor .audio-bar input {
-  accent-color: #ff6529;
+  accent-color: var(--handle, #ff6529);
   cursor: pointer;
   width: 100%;
   height: 24px;
@@ -676,4 +677,43 @@
 .sound-desk .markers input:focus-visible {
   outline-color: #211e1c;
   outline-offset: -3px;
+}
+
+html:not(.dark) .editor {
+  --handle: #4844d9;
+  --export-fill: #4844d9;
+  --export-track: #29265e;
+}
+html:not(.dark) :is(.sound-cut, .audio-bar) {
+  background: #edf0ff;
+  color: var(--ink);
+  --muted: #475274;
+}
+html:not(.dark) .sound-cut .audio-bar {
+  border-color: #cfd5f0;
+}
+html:not(.dark) .audio-bar span {
+  color: var(--muted);
+}
+html:not(.dark) .audio-bar b {
+  color: var(--ink);
+}
+html:not(.dark) :is(.audio-bar .listen, .sound-cut .markers label) {
+  color: white;
+}
+html:not(.dark) .editor .rail {
+  background: #d8ddfa;
+}
+html:not(.dark) .sound-cut .rail canvas.waveform {
+  filter: hue-rotate(226deg) brightness(0.69);
+}
+html:not(.dark) .sound-cut .markers input:focus-visible {
+  outline-color: white;
+}
+.editor .markers input {
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
+.editor .markers input[aria-invalid="true"] {
+  text-decoration: underline wavy;
 }

@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, SkipBack, Volume2, VolumeX } from "lucide-react";
 
-function clock(time) {
-  const n = Math.floor(time * 100);
-  return (
-    Math.floor(n / 6000) +
-    ":" +
-    String(Math.floor(n / 100) % 60).padStart(2, "0") +
-    "." +
-    String(n % 100).padStart(2, "0")
-  );
-}
-
+import { timestamp as clock } from "./time.js";
 export function AudioBar({ player, start = 0, end, preview }) {
   const [playing, setPlaying] = useState(false),
     [muted, mute] = useState(false),

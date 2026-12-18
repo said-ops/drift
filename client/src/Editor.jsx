@@ -523,9 +523,9 @@ export default function Editor({ tool }) {
                         progress >= 0 && busy
                           ? {
                               background:
-                                "linear-gradient(90deg,#dd4206 " +
+                                "linear-gradient(90deg,var(--export-fill,#dd4206) " +
                                 progress +
-                                "%,#74361f " +
+                                "%,var(--export-track,#74361f) " +
                                 progress +
                                 "%)",
                             }

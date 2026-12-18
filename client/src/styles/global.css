@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/manrope/index.css";
+@import "@fontsource-variable/fraunces/wght-italic.css";
 .dark-icon,
 html.dark .light-icon {
   display: none;
@@ -8,14 +9,14 @@ html.dark .dark-icon {
   display: block;
 }
 body {
-  --paper: #fffbf7;
-  --ink: #110f0e;
-  --muted: #615d59;
-  --line: #dedbd8;
+  --paper: #f6f8ff;
+  --ink: #141d39;
+  --muted: #515d78;
+  --line: #d7dff0;
   --panel: white;
-  --accent: #ff4908;
-  --tint: #fff0e6;
-  font-family: "Inter Variable", sans-serif;
+  --accent: #4744ce;
+  --tint: #ebedff;
+  font-family: "Manrope Variable", sans-serif;
   background: var(--paper);
   color: var(--ink);
   min-height: 100dvh;
@@ -115,7 +116,8 @@ h1 {
   text-wrap: balance;
 }
 em {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-weight: 650;
   font-size: 1.12em;
   color: var(--accent);
   letter-spacing: -0.06em;
@@ -1217,4 +1219,33 @@ section,
   .paste-guide dt {
     margin-top: 10px;
   }
+}
+
+html:not(.dark) .primary {
+  background: linear-gradient(115deg, #5549ed, #3839bb);
+}
+html:not(.dark) .primary:hover {
+  box-shadow: 0 4px 16px #4037ba33;
+}
+html:not(.dark) .channel b {
+  background: linear-gradient(135deg, #7767f8, #292e95);
+}
+html:not(.dark) .options label svg {
+  background: var(--accent);
+}
+html:not(.dark) .preparing {
+  background: #282968;
+}
+html:not(.dark) .preparing .fill {
+  background: #514ae0;
+}
+html:not(.dark) .learn svg [fill="#ff632a"] {
+  fill: #938cff;
+}
+html:not(.dark) .learn svg [stroke="#231910"] {
+  stroke: #141d39;
+}
+html:not(.dark) .story:before,
+html:not(.dark) .brand img {
+  filter: hue-rotate(228deg) saturate(0.85);
 }

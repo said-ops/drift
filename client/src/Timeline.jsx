@@ -2,14 +2,58 @@ import { AudioBar } from "./AudioBar.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
 
-function timestamp(t) {
-  const hundredths = Math.round(t * 100);
+import { timestamp, parseTime } from "./time.js";
+
+function TimeInput({ id, value, move, duration }) {
+  const [draft, setDraft] = useState(null);
+  const display = value >= 60 ? timestamp(value) : String(value);
+  const parsed = draft === null ? value : parseTime(draft);
+  const bad = parsed === null || parsed > duration;
   return (
-    Math.floor(hundredths / 6000) +
-    ":" +
-    String(Math.floor(hundredths / 100) % 60).padStart(2, "0") +
-    "." +
-    String(hundredths % 100).padStart(2, "0")
+    <>
+      <input
+        id={id}
+        type="text"
+        aria-label={id + " time"}
+        aria-invalid={bad}
+        title="Minutes:seconds or total seconds"
+        value={draft ?? display}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          const text = e.target.value;
+          setDraft(text);
+          const n = parseTime(text);
+          if (n !== null && n <= duration) move(id, n);
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.currentTarget.blur();
+            return;
+          }
+          if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+            e.preventDefault();
+            setDraft(null);
+            move(
+              id,
+              Math.max(
+                0,
+                Math.min(
+                  duration,
+                  Number(
+                    (
+                      value +
+                      (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 1 : 0.01)
+                    ).toFixed(2),
+                  ),
+                ),
+              ),
+            );
+          }
+        }}
+      />
+      {draft === null && value < 60 ? "s" : null}
+    </>
   );
 }
 
@@ -88,7 +132,7 @@ function Strip({ file, src, trim, duration }) {
   }, [file, src, trim, duration]);
   return (
     <canvas
-      className={fallback ? "ticks" : ""}
+      className={fallback ? "ticks" : trim ? "waveform" : ""}
       ref={canvas}
       width="1200"
       height="144"
@@ -181,18 +225,7 @@ export default function Timeline({
           }
         >
           {k === "start" ? "Start" : "End"}
-          <input
-            type="number"
-            id={k}
-            min="0"
-            max={duration}
-            step=".01"
-            value={s[k]}
-            onChange={(e) =>
-              move(k, e.target.value === "" ? "" : +e.target.value)
-            }
-          />
-          s
+          <TimeInput id={k} value={s[k]} move={move} duration={duration} />
         </label>
       ))}
     </div>
@@ -296,7 +329,7 @@ export default function Timeline({
       )}
       {!trimmer && (
         <small>
-          Drag the orange handles to keep the highlighted part
+          Drag the handles to keep the highlighted part
           {gif ? " (up to 10 seconds)" : ""}.
         </small>
       )}
