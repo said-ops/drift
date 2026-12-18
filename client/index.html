@@ -13,6 +13,10 @@
       } catch {}
     </script>
     <link rel="stylesheet" href="/src/styles/global.css" />
+    <!-- In the head, not imported from Editor.jsx: the server HTML paints
+         before the JavaScript runs, and a JS-injected sheet flashes the
+         editors unstyled. -->
+    <link rel="stylesheet" href="/src/editor.css" />
     <title>YouTube, TikTok &amp; Instagram Video Downloader | Drift</title>
     <meta
       name="description"

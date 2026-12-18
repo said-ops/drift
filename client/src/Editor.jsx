@@ -12,7 +12,6 @@ import {
   X,
   ArrowRight,
 } from "lucide-react";
-import "./editor.css";
 const levels = [
   { name: "Smaller", max: 854, crf: 33, bpp: 1.5, ratio: 0.32 },
   { name: "Balanced", max: 1280, crf: 29, bpp: 2.3, ratio: 0.55 },
