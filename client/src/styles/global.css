@@ -8,6 +8,10 @@ html.dark .light-icon {
 html.dark .dark-icon {
   display: block;
 }
+html,
+body {
+  overflow-x: clip;
+}
 body {
   --paper: #f6f8ff;
   --ink: #141d39;
@@ -1168,17 +1172,6 @@ html:not(.dark) .brand img {
 .promises svg {
   color: var(--accent);
 }
-.home .tool-grid,
-.home .transcript-callout {
-  text-align: left;
-}
-.home .tool-grid a {
-  text-decoration: none;
-  color: var(--ink);
-}
-.home .tool-grid a:hover h2 {
-  color: var(--accent);
-}
 @media (max-width: 680px) {
   .home {
     padding-inline: 18px;
@@ -1216,72 +1209,309 @@ html:not(.dark) .brand img {
   max-width: 760px;
   margin-bottom: 22px;
 }
-.tool-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+/* The tools on an arc. One carousel, three groups behind tabs: the
+   centre card faces you, its neighbours turn toward it, sink and fade
+   along the curve. Geometry lives in carousel.js, screen sizes here,
+   and only transforms and opacity ever move. */
+.tool-carousel {
+  --arc-card: 288px;
+  --arc-ratio: 1.03;
+  --arc-step: calc(var(--arc-card) * var(--arc-ratio));
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1280px, 100vw);
+  max-width: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  margin: 6px 0 10px;
+  text-align: center;
 }
-.tool-grid a {
+.arc-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  box-shadow: 0 6px 22px #141d390d;
+}
+.arc-tabs button {
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-weight: 750;
+  font-size: 15px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.arc-tabs button span {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.arc-tabs button[aria-pressed="true"] {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 82%, white),
+    var(--accent) 55%,
+    color-mix(in srgb, var(--accent) 78%, black)
+  );
+  color: white;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.arc-tabs button[aria-pressed="true"] span {
+  background: #ffffff2e;
+  color: white;
+}
+.arc-stage {
+  position: relative;
+  height: 480px;
+  margin-top: 10px;
+  perspective: 1350px;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 5%,
+    #000 95%,
+    transparent
+  );
+}
+/* The floor of the arc: a soft pool of accent light and the curve the
+   cards stand on. */
+.arc-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: min(860px, 92%);
+  height: 150px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 20%, transparent),
+    transparent 68%
+  );
+}
+.arc-stage::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -118px;
+  width: min(980px, 130%);
+  height: 210px;
+  transform: translateX(-50%);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.arc-stage.dragging {
+  cursor: grabbing;
+}
+.arc-card {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  width: var(--arc-card);
+  height: 384px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 28px 28px 24px;
   border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 22px;
-  background: var(--panel);
+  border-radius: 28px;
+  background: linear-gradient(
+    165deg,
+    var(--panel),
+    color-mix(in srgb, var(--panel) 76%, var(--tint)) 130%
+  );
+  box-shadow:
+    0 24px 44px #141d391c,
+    0 4px 10px #141d3910;
+  backface-visibility: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform 0.22s,
-    border-color 0.22s;
+    transform 0.62s cubic-bezier(0.22, 1.15, 0.32, 1),
+    opacity 0.45s ease,
+    border-color 0.3s,
+    box-shadow 0.3s;
+  will-change: transform;
 }
-.tool-grid a:hover {
-  border-color: var(--accent);
-  transform: translateY(-3px);
+.arc-stage.dragging .arc-card {
+  transition: none;
 }
-.tool-grid h2 {
-  font-size: 21px;
-  margin: 14px 0 2px;
+.arc-card[data-centre] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  box-shadow:
+    0 34px 64px color-mix(in srgb, var(--accent) 24%, transparent),
+    0 6px 14px #141d3914;
 }
-.tool-grid p {
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--muted);
-  margin-top: 8px;
-}
-.tool-icon {
-  color: var(--accent);
-  width: 30px;
-  height: 30px;
+.arc-orb {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
   flex: none;
+  border-radius: 21px;
+  color: white;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--accent) 72%, white),
+    var(--accent) 52%,
+    color-mix(in srgb, var(--accent) 72%, black)
+  );
+  box-shadow:
+    0 12px 24px color-mix(in srgb, var(--accent) 36%, transparent),
+    inset 0 1px 0 #ffffff59;
 }
-.tool-grid strong {
-  font-size: 14px;
+.arc-orb svg {
+  width: 31px;
+  height: 31px;
+}
+.arc-card h3 {
+  font-size: 25px;
+  font-weight: 820;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  margin: 20px 0 0;
+}
+.arc-intro {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 9px;
+}
+.arc-detail {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  width: 100%;
+}
+.arc-card strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--accent);
   margin-top: auto;
-  padding-top: 18px;
+  padding-top: 13px;
 }
-.transcript-callout {
+.arc-controls {
   display: flex;
   align-items: center;
-  gap: 28px;
-  margin-top: 16px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 24px 28px;
-  background: var(--tint);
+  justify-content: center;
+  gap: 18px;
+  margin-top: 2px;
 }
-.transcript-callout > a {
+.arc-controls > button {
+  width: 44px;
+  height: 44px;
   flex: none;
-  font-weight: 750;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 6px 16px #141d390f;
+}
+.arc-controls > button:hover:not(:disabled) {
+  border-color: var(--accent);
   color: var(--accent);
-  text-decoration: none;
 }
-.transcript-callout h2 {
-  font-size: 21px;
-  margin: 0;
+.arc-controls > button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
-.transcript-callout p {
-  line-height: 1.6;
+.arc-dots {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.arc-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 38%, transparent);
+  transition:
+    width 0.3s cubic-bezier(0.22, 1, 0.32, 1),
+    background 0.3s;
+}
+.arc-dots button[aria-current] {
+  width: 28px;
+  background: var(--accent);
+}
+.arc-count {
+  font-size: 13px;
+  font-weight: 750;
   color: var(--muted);
-  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+  min-width: 38px;
+}
+.arc-hint {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .tool-carousel {
+    --arc-card: 276px;
+    --arc-ratio: 0.94;
+  }
+}
+@media (max-width: 375px) {
+  .arc-tabs button {
+    padding: 7px 9px;
+    font-size: 12.5px;
+  }
+  .arc-tabs button span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .tool-carousel {
+    --arc-card: min(74vw, 290px);
+    --arc-ratio: 0.8;
+  }
+  .arc-tabs button {
+    padding: 8px 12px;
+    font-size: 13.5px;
+    gap: 6px;
+  }
+  .arc-stage {
+    height: 510px;
+    perspective: 1000px;
+  }
+  .arc-card {
+    height: 418px;
+    padding: 24px 22px 20px;
+    border-radius: 24px;
+  }
+  .arc-card h3 {
+    font-size: 22px;
+  }
+  .arc-orb {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+  }
+  .arc-controls {
+    gap: 12px;
+  }
 }
 .workflow-grid {
   display: grid;
@@ -1384,9 +1614,6 @@ html:not(.dark) .brand img {
   text-align: center;
 }
 @media (max-width: 980px) {
-  .tool-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .footer-grid {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -1405,17 +1632,9 @@ html:not(.dark) .brand img {
   }
 }
 @media (max-width: 640px) {
-  .tool-grid,
   .workflow-grid,
   .footer-guides ul {
     grid-template-columns: 1fr;
-  }
-  .transcript-callout {
-    display: block;
-  }
-  .transcript-callout > a {
-    display: inline-block;
-    margin-top: 14px;
   }
   .format-list {
     grid-template-columns: 1fr;
