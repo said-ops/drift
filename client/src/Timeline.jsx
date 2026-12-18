@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
 
 import { timestamp, parseTime, clampTrim, trimPercent } from "./time.js";
+import { handleAutoplay } from "./playback.js";
 
 function TimeInput({ id, value, move, duration }) {
   const [draft, setDraft] = useState(null);
@@ -164,7 +165,9 @@ export default function Timeline({
   const { duration } = meta;
   const [playing, set] = useState(false);
   const rail = useRef(),
-    cursor = useRef();
+    cursor = useRef(),
+    autoplay = useRef();
+  autoplay.current ??= handleAutoplay();
   const start = Number(s.start),
     end = Number(s.end);
   useEffect(() => {
@@ -201,6 +204,8 @@ export default function Timeline({
     const seek = trimmer && k === "end" ? start : v;
     if (seek !== "" && seek >= 0 && seek <= duration) m.currentTime = seek;
   }
+  // Audio only: letting go of a handle plays the selection from its start.
+  const release = () => autoplay.current.release(player.current, preview);
   function reset() {
     move("end", gif ? Math.min(duration, 5) : duration);
     move("start", 0);
@@ -258,9 +263,13 @@ export default function Timeline({
             max={duration}
             step=".01"
             value={Number(s[k])}
-            onChange={(e) =>
-              move(k, clampTrim(k, +e.target.value, start, end, duration))
-            }
+            onChange={(e) => {
+              const value = clampTrim(k, +e.target.value, start, end, duration);
+              move(k, value);
+              if (trim) autoplay.current.moved(k === "start" ? value : start);
+            }}
+            onPointerUp={release}
+            onKeyUp={release}
           />
         ))}
       </div>
