@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import { join } from "node:path";
-import { root, mediaEnv, resolveDownloader } from "../server/src/tools.js";
+import { root, resolveYtDlp } from "../server/src/tools.js";
 import { windowsRelease } from "./release.js";
 
+// yt-dlp only, for listing caption tracks. Editing encodes in the
+// browser, so there is no FFmpeg to install for the server.
 if (process.platform === "win32") {
   const name = {
     x64: "yt-dlp.exe",
@@ -20,24 +22,14 @@ if (process.platform === "win32") {
   await writeFile(tmp, bytes, { flag: "wx" });
   await rename(tmp, join(dir, "yt-dlp.exe"));
 }
-for (const tool of ["yt-dlp", "ffmpeg", "ffprobe"]) {
-  const downloader = tool === "yt-dlp";
-  try {
-    const output = execFileSync(
-      downloader ? resolveDownloader() : tool,
-      [downloader ? "--version" : "-version"],
-      { env: mediaEnv(), windowsHide: true, timeout: 30000, encoding: "utf8" },
-    );
-    console.log(tool + " OK", output.split("\n")[0].trim());
-  } catch {
-    console.error(
-      "Cannot launch " +
-        tool +
-        ". " +
-        (downloader
-          ? "See README for yt-dlp installation."
-          : "Run npm ci --include=optional on Windows x64 or install FFmpeg with ffprobe on PATH."),
-    );
-    process.exitCode = 1;
-  }
+try {
+  const output = execFileSync(resolveYtDlp(), ["--version"], {
+    windowsHide: true,
+    timeout: 30000,
+    encoding: "utf8",
+  });
+  console.log("yt-dlp OK", output.split("\n")[0].trim());
+} catch {
+  console.error("Cannot launch yt-dlp. See README for yt-dlp installation.");
+  process.exitCode = 1;
 }

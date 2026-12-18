@@ -1,12 +1,14 @@
 ---
 name: drift-frontend
-description: Use when building or changing Drift's React components, styles, download flow or animations.
+description: Use when building or changing Drift's React components, styles, browser editors, transcript tool or animations.
 ---
 
-Read client/src/App.jsx and the affected feature before editing. Use JSX and plain JavaScript. Keep reusable controls in components and download state in features/download. Use Tailwind and define shared tokens in styles/global.css.
+Read client/src/App.jsx and the affected feature before editing. Use JSX and plain JavaScript. Keep reusable controls in components, pure logic in client/src or server/src with node:test coverage, and shared tokens in styles/global.css.
 
-Follow the Drift mockup. Use a warm ivory canvas, heavy black headings, orange accents, a centered link form and a result panel below it. Keep decorative waves behind controls and hidden from assistive technology. Stack metadata on narrow screens and use a two-column quality grid when four choices cannot fit.
+Drift is six browser editors (video trimmer, compressor, resizer, GIF, audio trimmer, MP4 to MP3) plus a YouTube transcript tool. Files never leave the device; the server only reads caption tracks. Do not add or promote downloading streaming video. Honest claims only: no target file size, no 1080 by 1920, no M4R, no AI, no speech recognition.
 
-Model idle, fetching, ready, downloading, complete and error states. Clear stale results when the link changes and ignore responses from superseded requests. Render available qualities from API data. Use native radio inputs with a legend. Show estimated sizes only when available. Use a labeled progress element with no value for unknown totals.
+Keep the current design: pale blue-white light theme with navy ink and indigo accent, orange accents in dark, Fraunces and Manrope, decorative waves behind controls and hidden from assistive technology. The homepage hero is the tool cards.
 
-Use motion/react for short opacity and transform transitions. Respect reduced motion and retain visible focus. Run npm test and npm run build after changes.
+Model idle, busy, ready and error states. Clear stale results when the file or link changes and ignore responses from superseded requests. Show estimated sizes only when available.
+
+Short opacity and transform transitions. Respect reduced motion and retain visible focus. Run npm test and npm run build after changes, and verify UI by rendering it.

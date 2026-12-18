@@ -1,22 +1,8 @@
-import { editors } from "../editors.js";
+import { editors, editorGroups } from "../editors.js";
+import { toolIcons } from "../tool-icons.js";
 
 import { useEffect, useState, useRef } from "react";
-import {
-  ChevronDown,
-  Film,
-  Music2,
-  Camera,
-  MonitorPlay,
-  Scissors,
-  Minimize2,
-  Scaling,
-  AudioLines,
-  FileMusic,
-  Clapperboard,
-  Download,
-  Captions,
-} from "lucide-react";
-import { videoFormats, audioFormats } from "../formats.js";
+import { ChevronDown, Captions } from "lucide-react";
 
 export default function ToolsMenu({ mobileOpen }) {
   const [state, set] = useState("closed");
@@ -81,87 +67,30 @@ export default function ToolsMenu({ mobileOpen }) {
           if (e.target.closest("a")) set("closed");
         }}
       >
-        <div>
-          <strong>
-            <Download size={16} />
-            Download
-          </strong>
-          <a href="/">
-            <Film />
-            All platforms
-          </a>
-          <a href="/tiktok-downloader/">
-            <Music2 />
-            TikTok Downloader
-          </a>
-          <a href="/instagram-downloader/">
-            <Camera />
-            Instagram Downloader
-          </a>
-          <a href="/facebook-downloader/">
-            <MonitorPlay />
-            Facebook Downloader
-          </a>
-          {[
-            [videoFormats, "YouTube video"],
-            [audioFormats, "YouTube audio"],
-          ].map(([formats, title]) => (
-            <div className="tool-formats" key={title}>
-              <strong>{title}</strong>
-              <div>
-                {formats.map((format) => (
-                  <a
-                    key={format}
-                    href={"/youtube-to-" + format + "/"}
-                    aria-label={"YouTube to " + format.toUpperCase()}
-                  >
-                    {format.toUpperCase()}
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div>
-          {[
-            [
-              "Edit video",
-              [
-                ["cut", Scissors],
-                ["compress", Minimize2],
-                ["resize", Scaling],
-                ["gif", Clapperboard],
-              ],
-            ],
-            [
-              "Audio",
-              [
-                ["trim", AudioLines],
-                ["extract", FileMusic],
-              ],
-            ],
-          ].map(([title, items]) => (
-            <div key={title}>
-              <strong>{title}</strong>
-              {items.map(([id, Icon]) => {
-                const tool = editors.find((t) => t.id === id);
-                return (
-                  <a key={id} href={tool.path}>
-                    <Icon />
-                    {tool.title}
-                  </a>
-                );
-              })}
-            </div>
-          ))}
-          <div>
-            <strong>Text</strong>
-            <a href="/youtube-transcript/">
-              <Captions />
-              YouTube Transcript
-            </a>
+        {editorGroups.map(([title, ids]) => (
+          <div key={title}>
+            <strong>{title}</strong>
+            {ids.map((id) => {
+              const tool = editors.find((t) => t.id === id);
+              const Icon = toolIcons[id];
+              return (
+                <a key={id} href={tool.path}>
+                  <Icon />
+                  {tool.title}
+                </a>
+              );
+            })}
+            {title === "Audio" && (
+              <>
+                <strong>Text</strong>
+                <a href="/youtube-transcript/">
+                  <Captions />
+                  YouTube Transcript
+                </a>
+              </>
+            )}
           </div>
-        </div>
+        ))}
       </div>
     </div>
   );

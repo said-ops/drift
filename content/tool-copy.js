@@ -24,7 +24,7 @@ export const editorCopy = {
   extract: {
     title: "MP4 to MP3 Converter Online, Free | Drift",
     desc: "Extract audio from a video and convert it to MP3 at 128, 192 or 320 kbps. Free in your browser, with no upload, no sign-up and nothing to install.",
-    body: `<div class="quality-guide"><h2>Extract the audio, keep only the sound</h2><p>A video to MP3 converter drops the picture and writes the soundtrack as a listening file. That is the right tool for a lecture, an interview, a rehearsal or a screen recording where nobody needs the screen. Drift converts the whole first audio track of a playable video up to 100 MB.</p><p>Want one song or one answer rather than the full recording? Convert first, then cut the part you need in the <a href="/audio-trimmer/">audio trimmer and MP3 cutter</a>. If your starting point is a link rather than a file, the <a href="/youtube-to-mp3/">YouTube to MP3</a> page handles public videos.</p></div>
+    body: `<div class="quality-guide"><h2>Extract the audio, keep only the sound</h2><p>A video to MP3 converter drops the picture and writes the soundtrack as a listening file. That is the right tool for a lecture, an interview, a rehearsal or a screen recording where nobody needs the screen. Drift converts the whole first audio track of a playable video up to 100 MB.</p><p>Want one song or one answer rather than the full recording? Convert first, then cut the part you need in the <a href="/audio-trimmer/">audio trimmer and MP3 cutter</a>.</p></div>
  <div class="faq"><h2>MP4 to MP3 questions</h2>
  <details><summary>Which MP3 bitrate should I choose?</summary><p>128 kbps for speech, 192 kbps for most listening, 320 kbps to add as little extra compression as MP3 allows. A higher rate cannot restore detail the video never had.</p></details>
  <details><summary>Can I convert MOV or WebM video to MP3?</summary><p>If your browser can play the file, Drift can usually read its soundtrack. MP4 and WebM are the safest bets. A silent video has no audio track to extract.</p></details>
@@ -57,40 +57,4 @@ export const editorCopy = {
  <details><summary>Does resizing make the file smaller?</summary><p>Not reliably. Resizing changes the shape and encodes the picture again. For a smaller file in the same shape, use the video compressor.</p></details>
  <details><summary>Is the video uploaded?</summary><p>No. A playable file up to 100 MB is reframed in your browser, with no sign-up and no watermark.</p></details></div>`,
   },
-};
-
-// Extra sections for the generated YouTube format pages.
-export const youtubeCopy = {
-  mp3: `<div class="quality-guide"><h2>YouTube to MP3, Shorts included</h2><p>Watch pages, youtu.be links, Shorts, embeds and YouTube Music links all point at one video, and Drift reads the video out of a playlist or timestamp link too. The MP3 is the full soundtrack at 128, 192 or 320 kbps, for offline listening in a music player or car stereo. Nothing to install and no account to make.</p><p>320 kbps is a ceiling, not a promise. YouTube already compressed the audio, so the highest rate only avoids adding much more damage. To keep one part of the recording, open the saved file in the <a href="/audio-trimmer/">MP3 cutter</a>.</p></div>
- <div class="faq"><h2>YouTube MP3 converter questions</h2>
- <details><summary>Can I convert a YouTube Short to MP3?</summary><p>Yes, if the Short is public and has sound. Paste its own Share link rather than a channel or playlist page.</p></details>
- <details><summary>Why is there no 320 kbps detail in my file?</summary><p>The bitrate describes the MP3 you saved, not the stream YouTube served. A thin phone recording stays thin at every setting.</p></details>
- <details><summary>Which videos cannot be converted?</summary><p>Private, members-only, age-restricted and live videos, and anything that needs a sign-in. Use media you own or have permission to save.</p></details></div>`,
-  mp4: `<div class="quality-guide"><h2>A Shorts downloader that keeps the shape</h2><p>A vertical Short stays vertical, with its sound joined to the picture in one MP4. Quality is labelled by the shorter edge, so 720p on a Short usually means 720 by 1280. Drift lists the resolutions the upload really offers and never enlarges a small source to dress it up as HD.</p><p>After saving, <a href="/video-trimmer/">cut a clip</a>, <a href="/video-compressor/">compress it for chat</a> or <a href="/video-to-gif/">turn a moment into a GIF</a>, all on your own device.</p></div>
- <div class="faq"><h2>YouTube MP4 downloader questions</h2>
- <details><summary>Does the MP4 include sound?</summary><p>Yes when the video has an audio track. Higher resolutions often arrive as separate picture and sound, and Drift combines them before you download.</p></details>
- <details><summary>Why is a resolution missing?</summary><p>It depends on the original upload and what YouTube has processed. A new video may gain options later. Drift shows compatible MP4 streams only.</p></details>
- <details><summary>Can I download a whole playlist?</summary><p>No. Open the one video you want and copy its link. A timestamp is ignored, so the full video is prepared.</p></details></div>`,
-  webm: `<div class="faq"><h2>YouTube to WebM questions</h2>
- <details><summary>WebM or MP4 for a website?</summary><p>WebM with VP9 and Opus can be smaller in modern browsers. Keep an MP4 fallback for older devices, and compare both at the same size before publishing.</p></details>
- <details><summary>Why does WebM take longer?</summary><p>Drift encodes the picture again instead of copying it. Shorter clips and lower resolutions finish sooner.</p></details></div>`,
-  mkv: `<div class="faq"><h2>YouTube to MKV questions</h2>
- <details><summary>Will MKV play on my phone or TV?</summary><p>Maybe not. Matroska is at home in desktop players such as VLC. Choose MP4 when the file has to play everywhere.</p></details>
- <details><summary>Does MKV add subtitles or extra languages?</summary><p>No. Drift puts the available picture and sound in an MKV container. Tracks that were not in the download do not appear.</p></details></div>`,
-  m4a: `<div class="faq"><h2>YouTube to M4A questions</h2>
- <details><summary>M4A or MP3?</summary><p>M4A carries AAC audio and suits Apple and many Android music players. MP3 still wins in old car stereos and simple players.</p></details>
- <details><summary>Can I trim the audio afterwards?</summary><p>Yes. Open the saved file in the audio trimmer and export the part you want as MP3.</p></details></div>`,
-  opus: `<div class="faq"><h2>YouTube to Opus questions</h2>
- <details><summary>What is Opus good for?</summary><p>Speech and music at modest file sizes, in players and browsers that support it. Check a short file before saving a long lecture.</p></details>
- <details><summary>Why will my player not open it?</summary><p>Older hardware often knows MP3 and AAC only. Save MP3 or M4A for those devices.</p></details></div>`,
-  wav: `<div class="faq"><h2>YouTube to WAV questions</h2>
- <details><summary>Is WAV higher quality than the video?</summary><p>No. WAV is uncompressed PCM decoded from a compressed stream. It is handy for editing, not a way to recover lost detail.</p></details>
- <details><summary>When is WAV worth the space?</summary><p>When the audio is going into an editor, a sampler or a project that will process it again. For listening, MP3 or M4A is far smaller.</p></details></div>`,
-};
-
-// Added sections for the three social downloaders.
-export const socialCopy = {
-  instagram: `<div class="quality-guide"><h2>Reels, video posts and carousels, no login</h2><p>Drift never asks for your Instagram password and there is nothing to install. Paste a public /reel/ or /p/ link, keep the vertical shape as MP4, or take only the sound as MP3. Resolutions are the ones Instagram serves for that post, never enlarged.</p><p>Once the file is yours, <a href="/video-trimmer/">trim the clip</a>, <a href="/video-to-gif/">make a GIF</a> or <a href="/audio-trimmer/">cut the audio</a> in your browser.</p></div>`,
-  tiktok: `<div class="quality-guide"><h2>TikTok to MP4 or MP3, sound included</h2><p>Choose MP4 to keep the vertical video with its voice, music and effects, or Audio to save that same mix as an MP3 for offline listening. The MP3 is the sound of the post, not the clean backing track from a sound page.</p><p>About watermarks, plainly: Drift adds none, and it cannot remove one that is already burned into the file TikTok serves. Any page promising a clean copy of every video is guessing.</p></div>`,
-  facebook: `<div class="quality-guide"><h2>FB video downloader for Watch and Reels</h2><p>Public Watch videos, Facebook Reels, a page's individual video and fb.watch share links all work the same way: paste, fetch, pick a quality, save the MP4 with sound or the audio as MP3. No login, no cookies, no extension to install.</p><p>HD means whatever that video really offers. Some posts list a full set of resolutions, others only a standard and a high definition file. Drift shows the real options and never upscales.</p></div>`,
 };

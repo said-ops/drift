@@ -11,7 +11,7 @@ import {
   Play,
   X,
 } from "lucide-react";
-import { transcript, transcriptTrack } from "./features/download/api";
+import { transcript, transcriptTrack } from "./api.js";
 import Headline from "./components/Headline";
 import {
   clock,
@@ -104,7 +104,7 @@ export default function Transcript() {
 
   return (
     <main>
-      <Headline path="/youtube-transcript/" format="mp4" />
+      <Headline prefix="YouTube " accent="transcript" />
       <p className="intro">
         Read the captions of a public YouTube video or Short, then copy them or
         save TXT, SRT or VTT.

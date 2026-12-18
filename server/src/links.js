@@ -1,4 +1,5 @@
-// Shared paste handling. Platform parsers still validate and rebuild every destination.
+// Paste handling for the transcript tool. The YouTube parser still
+// validates and rebuilds every destination.
 export function pastedUrl(value) {
   if (typeof value !== "string") return;
   let text = value
@@ -15,7 +16,7 @@ export function pastedUrl(value) {
     }
   }
   const candidates = text.match(
-    /(?<![\w:])(?:https?:\/\/|\/\/)[^\s<>"“”]+|(?<![\w.@/-])(?:[\w-]+\.)*(?:youtube\.com|youtube-nocookie\.com|youtu\.be|instagram\.com|instagr\.am|tiktok\.com|facebook\.com|fb\.watch)\/[^\s<>"“”]+/gi,
+    /(?<![\w:])(?:https?:\/\/|\/\/)[^\s<>"“”]+|(?<![\w.@/-])(?:[\w-]+\.)*(?:youtube\.com|youtube-nocookie\.com|youtu\.be)\/[^\s<>"“”]+/gi,
   );
   if (candidates?.length !== 1) return;
   text = candidates[0].replace(/[.,;!?'»…。，)\]}]+$/u, "");
