@@ -189,7 +189,7 @@ export default function Transcript() {
                 <Play size={18} fill="currentColor" />
                 {video.short ? "YouTube Short" : "YouTube video"}
               </div>
-              <h2>{video.title}</h2>
+              <h2 dir="auto">{video.title}</h2>
               <div className="channel">
                 <b>{video.channel?.[0]}</b>
                 {video.channel}
@@ -298,10 +298,10 @@ export default function Transcript() {
                   >
                     {clock(s.start)}
                   </a>
-                  <span>{s.text}</span>
+                  <span dir="auto">{s.text}</span>
                 </p>
               ) : (
-                <p key={i} className="plain">
+                <p key={i} className="plain" dir="auto">
                   {s.text}
                 </p>
               ),

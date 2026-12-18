@@ -1345,7 +1345,11 @@ html:not(.dark) .brand img {
   font-weight: 750;
   color: var(--muted);
   margin-right: auto;
-  min-width: min(280px, 100%);
+  /* A select sizes itself to its longest language name, so the label has
+     to be allowed to shrink or the whole row leaves the card. */
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 340px;
 }
 .transcript-tools select {
   height: 42px;
@@ -1358,7 +1362,9 @@ html:not(.dark) .brand img {
   font-size: 15px;
   font-weight: 650;
   cursor: pointer;
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .transcript-tools button {
   height: 42px;
@@ -1423,7 +1429,8 @@ html:not(.dark) .brand img {
 }
 @media (max-width: 680px) {
   .transcript-tools label {
-    width: 100%;
+    flex-basis: 100%;
+    max-width: none;
   }
   .transcript-lines {
     max-height: 460px;
