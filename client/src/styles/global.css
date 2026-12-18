@@ -2337,3 +2337,203 @@ html.dark .toasts .toast.success {
     }
   }
 }
+
+/* The FAQ as endnotes. After an arc, a map and a window, the page closes
+   in open air: a sticky rail with one big question mark, and the eight
+   questions numbered like an index. Plain details and summary, so every
+   answer is in the static page and the schema reads the same words. */
+.home-faq {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 58px;
+  max-width: none;
+  margin-top: 72px;
+  text-align: left;
+}
+.faq-rail {
+  position: sticky;
+  top: calc(var(--bar) + 28px);
+  align-self: start;
+}
+.faq-kicker {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 16px;
+}
+.home-faq h2 {
+  text-align: left;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: 43px;
+  font-weight: 620;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  margin: 0 0 18px;
+}
+.faq-lead {
+  font-size: 15.5px;
+  max-width: 250px;
+}
+.faq-mark {
+  display: block;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 205px;
+  line-height: 0.78;
+  color: color-mix(in srgb, var(--accent) 17%, transparent);
+  transform: rotate(-7deg);
+  margin: 26px 0 0 -8px;
+  user-select: none;
+}
+.faq-list {
+  counter-reset: faq;
+  border-top: 2px solid var(--ink);
+  min-width: 0;
+}
+.faq-list details {
+  counter-increment: faq;
+  position: relative;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+}
+/* The topic in the margin, in the order the questions are asked. */
+.faq-list details:before {
+  position: absolute;
+  left: 78px;
+  top: 17px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  pointer-events: none;
+}
+.faq-list details:nth-of-type(1):before { content: "Price"; }
+.faq-list details:nth-of-type(2):before { content: "Privacy"; }
+.faq-list details:nth-of-type(3):before { content: "Limits"; }
+.faq-list details:nth-of-type(4):before { content: "Phone"; }
+.faq-list details:nth-of-type(5):before { content: "Watermark"; }
+.faq-list details:nth-of-type(6):before { content: "Files"; }
+.faq-list details:nth-of-type(7):before { content: "Editing"; }
+.faq-list details:nth-of-type(8):before { content: "Transcript"; }
+.faq-list summary {
+  display: grid;
+  grid-template-columns: 60px 1fr 38px;
+  align-items: center;
+  gap: 18px;
+  min-height: 92px;
+  padding: 34px 6px 20px 0;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.012em;
+  list-style: none;
+}
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary:before {
+  content: counter(faq, decimal-leading-zero);
+  font-style: italic;
+  font-size: 30px;
+  font-weight: 560;
+  color: var(--accent);
+  transition: transform 0.25s;
+}
+.faq-list summary:after {
+  content: "+";
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-family: "Manrope Variable", sans-serif;
+  font-size: 21px;
+  font-weight: 500;
+  color: var(--accent);
+  transition: transform 0.25s, background 0.25s, color 0.25s, border-color 0.25s;
+}
+.faq-list details:hover summary:before { transform: translateX(4px); }
+.faq-list details:hover summary:after { border-color: var(--accent); }
+.faq-list details[open] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 72%);
+}
+.faq-list details[open] summary:after {
+  content: "+";
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.faq-list summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.faq-list details p {
+  margin: 0 46px 28px 78px;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.68;
+}
+.faq-list details p:before {
+  content: "—  ";
+  color: var(--accent);
+  font-weight: 800;
+}
+.faq-end {
+  margin-top: 26px;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--muted);
+}
+.faq-end a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+@media (max-width: 860px) {
+  .home-faq {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 56px;
+  }
+  .faq-rail { position: relative; top: auto; padding-right: 92px; }
+  .home-faq h2 { font-size: 36px; }
+  .faq-lead { max-width: 420px; }
+  .faq-mark {
+    position: absolute;
+    right: -4px;
+    top: 0;
+    font-size: 150px;
+    margin: 0;
+  }
+  .faq-list { margin-top: 30px; }
+}
+@media (max-width: 520px) {
+  .faq-rail { padding-right: 66px; }
+  .faq-mark { font-size: 118px; top: 2px; }
+  .home-faq h2 { font-size: 32px; }
+  .faq-list summary {
+    grid-template-columns: 42px 1fr 32px;
+    gap: 12px;
+    min-height: 82px;
+    padding: 32px 0 18px;
+    font-size: 19px;
+  }
+  .faq-list summary:before { font-size: 24px; }
+  .faq-list summary:after { width: 31px; height: 31px; font-size: 18px; }
+  .faq-list details:before { left: 54px; top: 15px; }
+  .faq-list details p { margin: 0 4px 24px 54px; font-size: 15.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-list summary:before,
+  .faq-list summary:after { transition: none; }
+}
