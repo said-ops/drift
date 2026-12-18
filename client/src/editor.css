@@ -717,3 +717,200 @@ html:not(.dark) .sound-cut .markers input:focus-visible {
 .editor .markers input[aria-invalid="true"] {
   text-decoration: underline wavy;
 }
+
+/* Video workspace */
+.video-desk .filebar {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  font-size: 14px;
+}
+.video-desk .viewer small {
+  text-align: center;
+  font-size: 12px;
+}
+.video-desk .cut-layout {
+  gap: 4px;
+}
+.video-desk .viewer .screen,
+.video-desk .controls {
+  max-width: 720px;
+}
+.video-desk .viewer video {
+  max-height: min(42dvh, 410px);
+}
+.video-desk .timeline.sound-cut,
+.video-desk .timeline .audio-bar {
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  margin: 0;
+  --muted: inherit;
+}
+.video-desk .timeline {
+  gap: 10px;
+}
+.video-desk .audio-bar {
+  order: -1;
+  gap: 8px;
+}
+.video-desk .audio-bar button {
+  width: 42px;
+  height: 42px;
+}
+.video-desk .audio-bar span {
+  flex: auto;
+  text-align: center;
+}
+.video-desk .cut-head {
+  margin: 0;
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.video-desk .cut-head button {
+  min-height: 36px;
+}
+.video-desk .timeline .markers {
+  order: 2;
+  height: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.video-desk .timeline.sound-cut .markers label {
+  position: static;
+  width: auto;
+  height: 44px;
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 10px;
+}
+.video-desk .markers input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.video-desk .markers label:focus-within {
+  border-color: var(--accent);
+}
+.video-desk .timeline .rail {
+  height: clamp(52px, 15vw, 76px);
+  margin: 0 21px;
+  background: #111422;
+  border-radius: 8px;
+}
+.video-desk .rail .kept {
+  border-width: 2px;
+  border-color: var(--accent);
+}
+.video-desk .ruler {
+  font-size: 11px;
+  margin-top: -4px;
+}
+.video-desk .rail input[type="range"] {
+  width: calc(100% + 40px);
+  left: -40px;
+}
+.video-desk .rail input[type="range"]:last-child {
+  left: 0;
+}
+.video-desk .rail input[type="range"]:focus-visible {
+  outline: none;
+}
+.video-desk .rail input[type="range"]:focus-visible {
+  filter: drop-shadow(0 0 3px var(--accent));
+}
+.video-desk .rail input[type="range"]::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 40px;
+  height: clamp(52px, 15vw, 76px);
+  border: 0 solid transparent;
+  border-left-width: 20px;
+  border-radius: 30px 0 0 30px / 10px 0 0 10px;
+  background:
+    linear-gradient(white, white) 40% center/2px 16px no-repeat,
+    linear-gradient(white, white) 65% center/2px 16px no-repeat,
+    var(--accent);
+  background-clip: padding-box;
+  box-shadow: none;
+}
+.video-desk .rail input[type="range"]:last-child::-webkit-slider-thumb {
+  border-width: 0 20px 0 0;
+  border-radius: 0 30px 30px 0 / 0 10px 10px 0;
+}
+.video-desk .rail input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 40px;
+  height: clamp(52px, 15vw, 76px);
+  border: 0 solid transparent;
+  border-left-width: 20px;
+  border-radius: 30px 0 0 30px / 10px 0 0 10px;
+  background:
+    linear-gradient(white, white) 40% center/2px 16px no-repeat,
+    linear-gradient(white, white) 65% center/2px 16px no-repeat,
+    var(--accent);
+  background-clip: padding-box;
+  box-shadow: none;
+}
+.video-desk .rail input[type="range"]:last-child::-moz-range-thumb {
+  border-width: 0 20px 0 0;
+  border-radius: 0 30px 30px 0 / 0 10px 10px 0;
+}
+.video-desk .choices div {
+  padding: 4px;
+  background: var(--paper);
+  border-radius: 14px;
+  gap: 2px;
+}
+.video-desk .choices button {
+  border: none;
+  color: var(--muted);
+}
+.video-desk .choices button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: 0 1px 5px #10123820;
+}
+.video-desk fieldset > label {
+  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 36px;
+}
+@media (max-width: 540px) {
+  .video-desk.desk {
+    padding: 10px;
+    border-radius: 18px;
+  }
+  .video-desk .audio-bar {
+    gap: 0;
+  }
+  .video-desk .audio-bar input {
+    height: 18px;
+  }
+  .video-desk .audio-bar button {
+    min-width: 36px;
+    width: 36px;
+  }
+  .video-desk .audio-bar .listen {
+    width: 42px;
+  }
+  .video-desk .timeline.sound-cut .markers label {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .video-desk .controls fieldset {
+    gap: 10px;
+  }
+}
+.video-desk fieldset input[type="checkbox"] {
+  flex: none;
+  margin: 0;
+}

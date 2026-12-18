@@ -92,28 +92,34 @@ function Strip({ file, src, trim, duration }) {
         video.onerror = () => {
           if (!closed) set(true);
         };
+        // Match the frame crops to the displayed strip, including narrow phones.
+        const strip = canvas.current;
+        const ratio = strip.clientWidth / (strip.clientHeight || 1);
+        const count = Math.min(12, Math.max(4, Math.round(ratio)));
+        const cell = Math.round((144 * ratio) / count) || 100;
+        strip.width = cell * count;
         let i = 0;
         const seek = () => {
-          video.currentTime = ((i + 0.5) * duration) / 12;
+          video.currentTime = ((i + 0.5) * duration) / count;
         };
         video.onloadedmetadata = seek;
         video.onseeked = () => {
           if (closed) return;
           const w = video.videoWidth,
             h = video.videoHeight,
-            scale = Math.max(100 / w, 144 / h);
+            scale = Math.max(cell / w, 144 / h);
           context.drawImage(
             video,
-            (w - 100 / scale) / 2,
+            (w - cell / scale) / 2,
             (h - 144 / scale) / 2,
-            100 / scale,
+            cell / scale,
             144 / scale,
-            i * 100,
+            i * cell,
             0,
-            100,
+            cell,
             144,
           );
-          if (++i < 12) seek();
+          if (++i < count) seek();
         };
         video.src = src;
       }
@@ -155,6 +161,7 @@ export default function Timeline({
   busy,
 }) {
   const trimmer = !gif;
+  const videoCut = trimmer && !trim;
   const { duration } = meta;
   const [playing, set] = useState(false);
   const rail = useRef(),
@@ -208,7 +215,7 @@ export default function Timeline({
         <label
           key={k}
           style={
-            trimmer
+            trimmer && !videoCut
               ? {
                   left:
                     k === "start"
@@ -265,6 +272,7 @@ export default function Timeline({
             key={k}
             type="range"
             aria-label={"Trim " + k}
+            aria-valuetext={timestamp(Number(s[k]))}
             min="0"
             max={duration}
             step=".01"

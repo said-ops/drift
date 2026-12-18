@@ -248,7 +248,7 @@ export default function Editor({ tool }) {
         </button>
       ) : (
         <section
-          className="desk"
+          className={id === "cut" && !result ? "desk video-desk" : "desk"}
           onPointerDownCapture={
             trimmer
               ? (event) => {
