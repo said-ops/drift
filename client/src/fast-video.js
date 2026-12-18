@@ -202,8 +202,6 @@ export async function fastConvert(
 // FFmpeg (atempo), because a hand-rolled stretcher here would trade
 // the memory trap for worse voices and drifting sync.
 export async function fastMutedSpeed(file, speed, signal, progress) {
-  const copied = await copyClips([{ file }], signal, progress, speed);
-  if (copied?.byteLength) return copied;
   const input = openInput(file);
   let first = 0;
   try {

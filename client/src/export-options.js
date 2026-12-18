@@ -405,3 +405,24 @@ export function alignParts(parts, candidates) {
     ? aligned
     : null;
 }
+
+export const fileLimitMB = (tool) => (tool === "speed" ? 500 : 100);
+
+export function speedAudioCommand(speed) {
+  return [
+    "-protocol_whitelist",
+    "file,data",
+    "-i",
+    "input",
+    "-map",
+    "0:a:0",
+    "-vn",
+    "-af",
+    atempoChain(speed),
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "tempo.m4a",
+  ];
+}

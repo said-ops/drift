@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sameConfig, copyClips, needsAudioPadding } from "./packet-copy.js";
-import { alignParts, splitParts, copySpeedCommand } from "./export-options.js";
+import {
+  speedAudioCommand,
+  fileLimitMB,
+  alignParts,
+  splitParts,
+  copySpeedCommand,
+} from "./export-options.js";
 
 test("packet copying requires matching video and audio configuration bytes", () => {
   const config = {
@@ -91,4 +97,16 @@ test("five-minute videos offer fast split at exact and widely spaced keyframes",
     [0, 96, 204],
   );
   assert.equal(alignParts(parts, [[90], [210]]), null);
+});
+
+test("speed accepts large files without changing other tool limits", () => {
+  assert.equal(fileLimitMB("speed"), 500);
+  assert.equal(fileLimitMB("split"), 100);
+});
+test("speed prepares only pitch-preserved sound, leaving video outside WASM", () => {
+  const args = speedAudioCommand(0.25);
+  assert.ok(args.includes("-vn"));
+  assert.equal(args[args.indexOf("-map") + 1], "0:a:0");
+  assert.equal(args[args.indexOf("-af") + 1], "atempo=0.5,atempo=0.5");
+  assert.equal(args.at(-1), "tempo.m4a");
 });

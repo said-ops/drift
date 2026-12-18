@@ -5,6 +5,7 @@ import { useErrorToast } from "./Toast.jsx";
 import {
   compressionPlan,
   copySpeedCommand,
+  fileLimitMB,
   maxParts,
 } from "./export-options.js";
 import { timestamp } from "./time.js";
@@ -111,8 +112,8 @@ export default function Editor({ tool }) {
   function select(f) {
     if (busy || !f) return;
     clear();
-    if (!f.size || f.size > 100e6)
-      return fail("Choose a nonempty file up to 100 MB.");
+    if (!f.size || f.size > fileLimitMB(id) * 1e6)
+      return fail(`Choose a nonempty file up to ${fileLimitMB(id)} MB.`);
     setFile(f);
     read(null);
   }
@@ -217,6 +218,22 @@ export default function Editor({ tool }) {
         controller.signal.throwIfAborted();
         if (buffer?.byteLength) {
           save(new Blob([buffer], { type: "video/mp4" }));
+          return;
+        }
+        report(-1);
+      }
+      if (id === "speed") {
+        const { streamSpeed } = await import("./packet-copy.js");
+        const result = await streamSpeed(
+          file,
+          s.speed,
+          s.mute,
+          controller.signal,
+          report,
+        ).catch(() => null);
+        controller.signal.throwIfAborted();
+        if (result?.size) {
+          save(result);
           return;
         }
         report(-1);
@@ -408,7 +425,7 @@ export default function Editor({ tool }) {
               : id === "extract"
                 ? "MP4, MOV, WebM"
                 : "MP4, WebM, MOV"}{" "}
-            · Up to 100 MB
+            · Up to {fileLimitMB(id)} MB
           </small>
         </button>
       ) : (

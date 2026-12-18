@@ -91,7 +91,7 @@ export const editorCopy = {
     body: `<div class="quality-guide"><h2>Slow motion and speed up, previewed first</h2><p>Pick a speed from quarter to four times and the preview plays at that speed before you commit. Two times tightens a screen recording, four times makes a timelapse of a slow job, and half speed shows where a guitar fingering or a skateboard trick actually goes wrong. Voices keep their pitch at every speed, so speech stays recognisable, and you can remove the sound instead.</p><p>Slow motion cannot invent frames. A recording shot at 30 frames per second, played at quarter speed, shows about seven frames a second and moves in small steps. Real slow motion is recorded that way. <a href="/video-trimmer/">Trim the moment</a> first and the export is much quicker.</p></div>
  <div class="faq"><h2>Video speed questions</h2>
  <details><summary>Will voices sound like chipmunks?</summary><p>No. The sound is time stretched with its pitch preserved. Very slow speech still sounds stretched, because it is.</p></details>
- <details><summary>How slow and how fast can I go?</summary><p>0.25x, 0.5x, 0.75x, 1.25x, 1.5x, 2x, 3x and 4x, from a playable file up to 100 MB. The new duration is shown before you export.</p></details>
+ <details><summary>How slow and how fast can I go?</summary><p>0.25x, 0.5x, 0.75x, 1.25x, 1.5x, 2x, 3x and 4x, from a playable file up to 500 MB. The new duration is shown before you export.</p></details>
  <details><summary>Is my video uploaded?</summary><p>No. The speed change runs in your browser and the MP4 has no watermark.</p></details></div>`,
   },
 };

@@ -1,8 +1,10 @@
+import { speedAudioCommand } from "./export-options.js";
 import {
   Input,
   BlobSource,
   ALL_FORMATS,
   BufferTarget,
+  StreamTarget,
   Output,
   Mp4OutputFormat,
   EncodedPacketSink,
@@ -57,7 +59,7 @@ export async function copyClips(
   clips,
   signal,
   progress,
-  mutedSpeed,
+  speedOptions,
   createMixer,
 ) {
   const inputs = [],
@@ -71,7 +73,7 @@ export async function copyClips(
       const input = openInput(clip.file);
       inputs.push(input);
       const v = await input.getPrimaryVideoTrack();
-      const a = mutedSpeed ? null : await input.getPrimaryAudioTrack();
+      const a = speedOptions ? null : await input.getPrimaryAudioTrack();
       if (!v || (await v.getCodec()) !== "avc" || (await v.getFlip())) return;
       const rotation = await v.getRotation();
       const vc = await v.getDecoderConfig(),
@@ -109,8 +111,13 @@ export async function copyClips(
       parts.push({ v, a, vc, ac, start, end, rotation, offset: total });
       total += end - start;
     }
-    const target = new BufferTarget();
-    output = new Output({ format: new Mp4OutputFormat(), target });
+    const speed = speedOptions?.speed || 1;
+    const streamed = speedOptions && blobTarget();
+    const target = streamed?.target ?? new BufferTarget();
+    output = new Output({
+      format: new Mp4OutputFormat(streamed ? { fastStart: false } : {}),
+      target,
+    });
     const video = new EncodedVideoPacketSource("avc");
     output.addVideoTrack(video, { rotation: parts[0].rotation });
     if (
@@ -122,31 +129,39 @@ export async function copyClips(
     )
       return;
     const mixer = mix ? await createMixer(output, signal) : null;
+    const tempo = speedOptions?.audio;
     const audio =
-      !mix && parts[0].a ? new EncodedAudioPacketSource("aac") : null;
+      !mix && (tempo || parts[0].a)
+        ? new EncodedAudioPacketSource("aac")
+        : null;
     if (audio) output.addAudioTrack(audio);
     await output.start();
-    const speed = mutedSpeed || 1;
+
     let last = -1;
     for (const { v, a, vc, ac, start, end, offset } of parts) {
       async function pump(track, source, config) {
+        // The tempo track is already on the output clock.
+        const scale = track === tempo ? 1 : speed;
+        const from = track === tempo ? 0 : start;
+        const to = track === tempo ? (end - start) / speed : end;
         let meta = { decoderConfig: config };
         for await (const packet of new EncodedPacketSink(track).packets()) {
           signal.throwIfAborted();
           if (
-            packet.timestamp >= end ||
-            packet.timestamp + packet.duration <= start
+            packet.timestamp >= to ||
+            packet.timestamp + packet.duration <= from
           )
             continue;
-          const at = offset + Math.max(0, packet.timestamp - start);
+          const at = offset + Math.max(0, packet.timestamp - from);
           const duration =
-            Math.min(end, packet.timestamp + packet.duration) -
-            Math.max(start, packet.timestamp);
+            Math.min(to, packet.timestamp + packet.duration) -
+            Math.max(from, packet.timestamp);
           await source.add(
-            packet.clone({ timestamp: at / speed, duration: duration / speed }),
+            packet.clone({ timestamp: at / scale, duration: duration / scale }),
             meta,
           );
           meta = undefined;
+          if (track === tempo) continue;
           const value = Math.min(99, Math.floor((at * 100) / total));
           if (value > last) {
             progress(value);
@@ -158,18 +173,78 @@ export async function copyClips(
         pump(v, video, vc),
         mixer
           ? mixer.addClip(a, start, offset, end - start)
-          : audio && pump(a, audio, ac),
+          : tempo
+            ? pump(tempo, audio, await tempo.getDecoderConfig())
+            : audio && pump(a, audio, ac),
       ]);
     }
     video.close();
     audio?.close();
     mixer?.close();
     await output.finalize();
-    return target.buffer;
+    return streamed ? streamed.finish() : target.buffer;
   } catch (e) {
     await output?.cancel().catch(() => {});
     signal.throwIfAborted();
   } finally {
     for (const input of inputs) input.dispose();
+  }
+}
+
+// MP4 writes the media first and patches its header at finalization.
+// Blob slices keep those patches from copying the whole output buffer.
+function blobTarget() {
+  let file = new Blob();
+  const target = new StreamTarget(
+    new WritableStream({
+      write({ position, data }) {
+        if (position > file.size) throw Error("Unexpected gap in MP4 output");
+        file = new Blob(
+          [
+            file.slice(0, position),
+            data,
+            file.slice(position + data.byteLength),
+          ],
+          { type: "video/mp4" },
+        );
+      },
+    }),
+    { chunked: true, chunkSize: 4 * 1024 * 1024 },
+  );
+  return { target, finish: () => file };
+}
+
+export async function streamSpeed(file, speed, mute, signal, progress) {
+  const input = openInput(file);
+  let soundtrack;
+  try {
+    const video = await input.getPrimaryVideoTrack();
+    if ((await video?.getCodec()) !== "avc") return;
+    const original = !mute && (await input.getPrimaryAudioTrack());
+    let audio;
+    if (original) {
+      const duration = await video.computeDuration();
+      const { encode } = await import("./encode.js");
+      const bytes = await encode(
+        file,
+        speedAudioCommand(speed),
+        duration / speed,
+        signal,
+        (p) => progress(Math.floor(p * 0.7)),
+      );
+      signal.throwIfAborted();
+      soundtrack = openInput(new Blob([bytes], { type: "audio/mp4" }));
+      audio = await soundtrack.getPrimaryAudioTrack();
+      if ((await audio?.getCodec()) !== "aac") return;
+    }
+    return await copyClips(
+      [{ file }],
+      signal,
+      audio ? (p) => progress(70 + Math.floor(p * 0.3)) : progress,
+      { speed, audio },
+    );
+  } finally {
+    input.dispose();
+    soundtrack?.dispose();
   }
 }
