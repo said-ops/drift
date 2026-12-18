@@ -8,6 +8,9 @@ export function handleAutoplay() {
     moved(next) {
       start = next;
     },
+    cancel() {
+      start = null;
+    },
     release(player, preview) {
       if (start === null) return false;
       player.currentTime = start;
@@ -19,4 +22,16 @@ export function handleAutoplay() {
       return true;
     },
   };
+}
+
+// The audio selection loops instead of stopping at its end handle, so a
+// cut can be judged over and over. Pausing still stops it, and reaching
+// the real end of the file starts the interval again.
+export function loopSelection(player, start, end) {
+  if (player.currentTime < end || (player.paused && !player.ended))
+    return false;
+  const ended = player.ended;
+  player.currentTime = start;
+  if (ended) player.play().catch(() => {});
+  return true;
 }

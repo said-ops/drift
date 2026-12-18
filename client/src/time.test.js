@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timestamp, parseTime, clampTrim, trimPercent } from "./time.js";
+import { timestamp, parseTime, clampTrim, trimPercent, shiftTrim } from "./time.js";
 test("minutes roll over at sixty seconds and preserve hundredths", () => {
   for (const [time, text] of [
     [59.99, "0:59.99"],
@@ -35,4 +35,14 @@ test("rail and stamp positions clamp to the ends of the strip", () => {
   assert.equal(trimPercent(-1, 44.49), "0%");
   assert.equal(trimPercent(60, 44.49), "100%");
   assert.equal(trimPercent(22.245, 44.49), "50%");
+});
+
+test("dragging the selection slides the interval without changing its length", () => {
+  // 18.10-28.07 in a 44.49s file, slid right, left and into both ends.
+  assert.deepEqual(shiftTrim(18.1, 28.07, 5, 44.49), [23.1, 33.07]);
+  assert.deepEqual(shiftTrim(18.1, 28.07, -5.25, 44.49), [12.85, 22.82]);
+  assert.deepEqual(shiftTrim(18.1, 28.07, 90, 44.49), [34.52, 44.49]);
+  assert.deepEqual(shiftTrim(18.1, 28.07, -90, 44.49), [0, 9.97]);
+  assert.deepEqual(shiftTrim(0, 44.49, 10, 44.49), [0, 44.49]);
+  assert.deepEqual(shiftTrim(18.1, 28.07, 0.006, 44.49), [18.11, 28.08]);
 });

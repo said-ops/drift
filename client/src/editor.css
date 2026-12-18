@@ -532,6 +532,13 @@
 .sound-cut .rail .kept {
   border-width: 2px;
   border-color: var(--accent);
+  /* The interval itself is the drag target, between the two grips. */
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.sound-cut .rail .kept:active {
+  cursor: grabbing;
 }
 .sound-cut .rail input[type="range"] {
   width: calc(100% + 40px);

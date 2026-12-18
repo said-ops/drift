@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handleAutoplay } from "./playback.js";
+import { handleAutoplay, loopSelection } from "./playback.js";
 
 const fake = (play = () => Promise.resolve()) => ({
   currentTime: 30,
@@ -46,4 +46,22 @@ test("a refused play clears the preview flag", async () => {
   await Promise.resolve();
   await Promise.resolve();
   assert.equal(preview.current, false);
+});
+
+test("the audio interval loops at its end handle, and only while playing", () => {
+  const player = { ...fake(), paused: false, ended: false, currentTime: 28.07 };
+  assert.equal(loopSelection(player, 18.1, 28.07), true);
+  assert.equal(player.currentTime, 18.1);
+  player.currentTime = 20;
+  assert.equal(loopSelection(player, 18.1, 28.07), false);
+  player.currentTime = 28.07;
+  player.paused = true;
+  assert.equal(loopSelection(player, 18.1, 28.07), false);
+  assert.equal(player.currentTime, 28.07);
+});
+test("reaching the real end of the file starts the interval again", () => {
+  const player = { ...fake(), paused: true, ended: true, currentTime: 44.49 };
+  assert.equal(loopSelection(player, 34.52, 44.49), true);
+  assert.equal(player.currentTime, 34.52);
+  assert.equal(player.plays, 1);
 });

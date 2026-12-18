@@ -2,8 +2,14 @@ import { AudioBar } from "./AudioBar.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
 
-import { timestamp, parseTime, clampTrim, trimPercent } from "./time.js";
-import { handleAutoplay } from "./playback.js";
+import {
+  timestamp,
+  parseTime,
+  clampTrim,
+  trimPercent,
+  shiftTrim,
+} from "./time.js";
+import { handleAutoplay, loopSelection } from "./playback.js";
 
 function TimeInput({ id, value, move, duration }) {
   const [draft, setDraft] = useState(null);
@@ -166,6 +172,7 @@ export default function Timeline({
   const [playing, set] = useState(false);
   const rail = useRef(),
     cursor = useRef(),
+    interval = useRef(null),
     autoplay = useRef();
   autoplay.current ??= handleAutoplay();
   const start = Number(s.start),
@@ -176,7 +183,9 @@ export default function Timeline({
     function tick() {
       cursor.current.style.left =
         Math.min(100, (m.currentTime / duration) * 100) + "%";
-      if ((trimmer || preview.current) && m.currentTime >= end && !m.paused) {
+      // Audio loops its interval; video and GIF previews stop at the end.
+      if (trim) loopSelection(m, start, end);
+      else if ((trimmer || preview.current) && m.currentTime >= end && !m.paused) {
         m.pause();
         preview.current = false;
       }
@@ -190,13 +199,14 @@ export default function Timeline({
     m.addEventListener("play", sync);
     m.addEventListener("pause", sync);
     m.addEventListener("seeked", sync);
+    m.addEventListener("ended", sync);
     sync();
     return () => {
       cancelAnimationFrame(frame);
-      for (const e of ["play", "pause", "seeked"])
+      for (const e of ["play", "pause", "seeked", "ended"])
         m.removeEventListener(e, sync);
     };
-  }, [duration, end, player, preview, trimmer]);
+  }, [duration, start, end, player, preview, trim, trimmer]);
   function move(k, v) {
     const m = player.current;
     m.pause();
@@ -206,6 +216,69 @@ export default function Timeline({
   }
   // Audio only: letting go of a handle plays the selection from its start.
   const release = () => autoplay.current.release(player.current, preview);
+  // Slide the whole selection, keeping its length. The handles still resize
+  // it; this only changes where the interval sits in the file.
+  function slide(origin, delta) {
+    const [a, b] = shiftTrim(origin.start, origin.end, delta, duration);
+    player.current.pause();
+    change("start", a);
+    change("end", b);
+    player.current.currentTime = a;
+    if (trim) autoplay.current.moved(a);
+    return a;
+  }
+  const intervalProps = trimmer && {
+    role: "slider",
+    tabIndex: 0,
+    "aria-label": "Move selection",
+    "aria-valuemin": 0,
+    "aria-valuemax": Number((duration - (end - start)).toFixed(2)),
+    "aria-valuenow": start,
+    "aria-valuetext":
+      timestamp(start) + " to " + timestamp(end),
+    title: "Drag to move the selection",
+    onPointerDown: (e) => {
+      if (busy) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const r = rail.current.getBoundingClientRect();
+      interval.current = { x: e.clientX, start, end, left: r.left, width: r.width };
+    },
+    onPointerMove: (e) => {
+      const d = interval.current;
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      // A few pixels of slack, so a click still just seeks.
+      if (!d.moved && Math.abs(dx) < 4) return;
+      d.moved = true;
+      slide(d, (dx / d.width) * duration);
+    },
+    onPointerUp: (e) => {
+      const d = interval.current;
+      interval.current = null;
+      if (!d) return;
+      if (d.moved) release();
+      else
+        player.current.currentTime = Math.min(
+          end,
+          Math.max(start, ((e.clientX - d.left) / d.width) * duration),
+        );
+    },
+    onPointerCancel: () => {
+      interval.current = null;
+      autoplay.current.cancel();
+    },
+    onKeyDown: (e) => {
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+      if (step) {
+        e.preventDefault();
+        slide({ start, end }, step * (e.shiftKey ? 1 : 0.01));
+      } else if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        slide({ start, end }, e.key === "Home" ? -duration : duration);
+      }
+    },
+    onKeyUp: release,
+  };
   function reset() {
     move("end", gif ? Math.min(duration, 5) : duration);
     move("start", 0);
@@ -251,7 +324,7 @@ export default function Timeline({
         }}
       >
         <Strip {...{ file, src, trim, duration }} />
-        <div className="kept" />
+        <div className="kept" {...intervalProps} />
         <span ref={cursor} className="playhead" />
         {["start", "end"].map((k) => (
           <input

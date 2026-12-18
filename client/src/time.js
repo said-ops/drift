@@ -33,3 +33,13 @@ export function clampTrim(key, value, start, end, duration) {
 export function trimPercent(value, duration) {
   return Math.min(100, Math.max(0, (value / duration) * 100)) + "%";
 }
+
+// Dragging the selection itself slides the whole interval: its length never
+// changes, and it stops at either end of the file instead of shrinking.
+export function shiftTrim(start, end, delta, duration) {
+  const length = end - start;
+  const next = Number(
+    Math.max(0, Math.min(start + delta, duration - length)).toFixed(2),
+  );
+  return [next, Number((next + length).toFixed(2))];
+}

@@ -334,7 +334,7 @@ export default function Editor({ tool }) {
                     }
                   }}
                   onTimeUpdate={(e) => {
-                    if (preview.current && e.target.currentTime >= s.end) {
+                    if (!trim && preview.current && e.target.currentTime >= s.end) {
                       e.target.pause();
                       preview.current = false;
                     }
