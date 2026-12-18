@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { formatBytes, photoFormats, uniqueNames } from "./photos.js";
 import { markCentre, markSpot, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
-import { buildPdf, pageLayout } from "./pdf.js";
+import { buildPdf, effectivePage, pageDiffers, pageLayout, rotatedSize } from "./pdf.js";
 import { toast } from "./Toast.jsx";
 import { downloadZip } from "./zip.js";
 import "./image-editor.css";
@@ -357,38 +357,70 @@ function Watermark({ tool }) {
 function ImagePdf({ tool }) {
   const picker = useRef();
   const [items, setItems, add] = useImages(50);
-  const [size, setSize] = useState("A4"),
-    [orientation, setOrientation] = useState("auto"),
-    [margin, setMargin] = useState(36),
+  // Batch defaults, and per page only what was changed for that page
+  // (one.own). Keeping them apart is what stops a batch change wiping
+  // a page edited by hand.
+  const [all, setAll] = useState({ size: "A4", orientation: "auto", margin: 36 }),
+    [chosen, setChosen] = useState(null),
     [quality, setQuality] = useState(88),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState(null);
-  useEffect(() => setResult(null), [items, size, orientation, margin, quality]);
+  useEffect(() => setResult(null), [items, all, quality]);
+  const at = items.findIndex((one) => one.key === chosen);
+  const page = at >= 0 ? items[at] : null;
+  const s = page ? effectivePage(all, page.own) : effectivePage(all);
+  const set = (key) => (value) => page
+    ? setItems((old) => old.map((one) => one.key === page.key
+        ? { ...one, own: { ...one.own, [key]: value } } : one))
+    : setAll((old) => ({ ...old, [key]: value }));
+  const edited = items.filter((one) => pageDiffers(all, one.own)).length;
   const move = (i, by) => setItems((old) => {
     const next = [...old], j = i + by;
     if (j < 0 || j >= next.length) return old;
     [next[i], next[j]] = [next[j], next[i]];
     return next;
   });
+  // This page's look for the whole document: the paper choices become
+  // the defaults, turning and filling go on every page, nothing is
+  // left over from an older edit.
+  const applyToAll = () => {
+    setAll({ size: s.size, orientation: s.orientation, margin: s.margin });
+    const own = { ...(s.rotate && { rotate: s.rotate }), ...(s.fill && { fill: true }) };
+    setItems((old) => old.map((one) => ({ ...one, own })));
+  };
   async function make() {
     setBusy(true);
     try {
       const images = [];
       for (const one of items) {
+        const mine = effectivePage(all, one.own);
         const bitmap = await decode(one.file);
+        const turned = rotatedSize(bitmap.width, bitmap.height, mine.rotate);
+        const layout = pageLayout(turned.width, turned.height,
+          mine.size, mine.orientation, mine.margin, mine.fill);
+        // Turn first, then keep exactly the pixels the layout promised,
+        // so a filled page crops here and not by a reader's mercy.
         const canvas = document.createElement("canvas");
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        const ctx = canvas.getContext("2d");
+        canvas.width = turned.width;
+        canvas.height = turned.height;
+        let ctx = canvas.getContext("2d");
         ctx.fillStyle = "white";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(bitmap, 0, 0);
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((mine.rotate * Math.PI) / 180);
+        ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
         bitmap.close();
-        const jpeg = new Uint8Array(await (await blobOf(canvas, "image/jpeg", quality / 100)).arrayBuffer());
-        images.push({
-          jpeg, width: canvas.width, height: canvas.height,
-          layout: pageLayout(canvas.width, canvas.height, size, orientation, margin),
-        });
+        const crop = layout.crop;
+        const out = document.createElement("canvas");
+        out.width = Math.max(1, Math.round(crop.width));
+        out.height = Math.max(1, Math.round(crop.height));
+        ctx = out.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(canvas, crop.x, crop.y, crop.width, crop.height,
+          0, 0, out.width, out.height);
+        const jpeg = new Uint8Array(await (await blobOf(out, "image/jpeg", quality / 100)).arrayBuffer());
+        images.push({ jpeg, width: out.width, height: out.height, layout });
       }
       const blob = new Blob([buildPdf(images)], { type: "application/pdf" });
       const name = items.length === 1
@@ -412,14 +444,42 @@ function ImagePdf({ tool }) {
             onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
           <div className="photo-batch">
             <fieldset className="controls">
-              {choices("Page", ["A4", "Letter", "Fit"], size, setSize,
+              <div className="pdf-scope">
+                <div>
+                  <strong>{page ? `Page ${at + 1} only` : "All pages"}</strong>
+                  <small>{page ? page.file.name
+                    : edited ? edited > 1 ? `${edited} pages keep their own settings.` : "1 page keeps its own settings."
+                    : "Click a page to change just that one."}</small>
+                </div>
+                {page && <button className="sample" onClick={() => setChosen(null)}>All pages</button>}
+              </div>
+              {choices("Page", ["A4", "Letter", "Fit"], s.size, set("size"),
                 (v) => v === "Fit" ? "Fit image" : v)}
-              {size !== "Fit" && choices("Orientation", ["auto", "portrait", "landscape"], orientation, setOrientation,
+              {s.size !== "Fit" && choices("Orientation", ["auto", "portrait", "landscape"], s.orientation, set("orientation"),
                 (v) => v[0].toUpperCase() + v.slice(1))}
-              {size !== "Fit" && choices("Margin", [0, 36, 72], margin, setMargin,
+              {s.size !== "Fit" && choices("Margin", [0, 36, 72], s.margin, set("margin"),
                 (v) => v === 0 ? "None" : v === 36 ? "Small" : "Wide")}
-              {slider("Photo quality", quality, setQuality, 50, 96)}
-              <small>Photos are JPEG inside the PDF, so a screenshot with small text wants high quality. Text in a photo is not searchable, it is still a photo.</small>
+              {page && s.size !== "Fit" && choices("Photo", [false, true], s.fill, set("fill"),
+                (v) => v ? "Fill page" : "Whole photo")}
+              {page && choices("Turn image", [0, 90, 180, 270], s.rotate, set("rotate"),
+                (v) => v + "°")}
+              {page && s.fill && s.size !== "Fit" &&
+                <small>Fill covers the space inside the margin and crops the overflow from the centre. Nothing is stretched.</small>}
+              {page ? (
+                <div className="pdf-page-actions">
+                  <button className="sample" onClick={() => setItems((old) =>
+                    old.map((one) => one.key === page.key ? { ...one, own: {} } : one))}>
+                    Same as all pages
+                  </button>
+                  {items.length > 1 &&
+                    <button className="sample" onClick={applyToAll}>Apply to all</button>}
+                </div>
+              ) : (
+                <>
+                  {slider("Photo quality", quality, setQuality, 50, 96)}
+                  <small>Photos are JPEG inside the PDF, so a screenshot with small text wants high quality. Text in a photo is not searchable, it is still a photo.</small>
+                </>
+              )}
               <div className="photo-actions">
                 <button className="sample" disabled={items.length >= 50} onClick={() => picker.current.click()}>
                   <Plus size={17} /> Add images
@@ -438,26 +498,43 @@ function ImagePdf({ tool }) {
                   // The very layout the PDF writer is handed, in shares
                   // of the page, so the preview cannot promise a page
                   // the file does not keep. PDF y counts from the bottom.
-                  const L = pageLayout(one.width, one.height, size, orientation, margin);
+                  const mine = effectivePage(all, one.own);
+                  const turned = rotatedSize(one.width, one.height, mine.rotate);
+                  const L = pageLayout(turned.width, turned.height,
+                    mine.size, mine.orientation, mine.margin, mine.fill);
                   const share = (n, whole) => (n / whole) * 100 + "%";
+                  // The picture element keeps the unturned sides and is
+                  // turned around the centre of its place on the page,
+                  // which is the same turn the export canvas makes.
+                  const swap = mine.rotate % 180 !== 0;
+                  const w = swap ? L.height : L.width, h = swap ? L.width : L.height;
                   return (
                     <li key={one.key}>
-                      <div className="pdf-page"
+                      <button type="button" className="pdf-page"
+                        aria-pressed={one.key === chosen}
+                        aria-label={`Edit page ${i + 1}, ${one.file.name}`}
+                        onClick={() => setChosen(one.key === chosen ? null : one.key)}
                         style={{ aspectRatio: `${L.pageWidth} / ${L.pageHeight}` }}>
                         <img src={one.thumb} alt="" style={{
-                          left: share(L.x, L.pageWidth), bottom: share(L.y, L.pageHeight),
-                          width: share(L.width, L.pageWidth), height: share(L.height, L.pageHeight),
+                          left: share(L.x + L.width / 2 - w / 2, L.pageWidth),
+                          bottom: share(L.y + L.height / 2 - h / 2, L.pageHeight),
+                          width: share(w, L.pageWidth), height: share(h, L.pageHeight),
+                          transform: `rotate(${mine.rotate}deg)`,
+                          objectFit: mine.fill && mine.size !== "Fit" ? "cover" : "fill",
                         }} />
-                      </div>
+                      </button>
                       <div className="pdf-caption">
-                        <strong>Page {i + 1}</strong>
+                        <strong>Page {i + 1}
+                          {pageDiffers(all, one.own) && <span className="pdf-own">Own settings</span>}
+                        </strong>
                         <small title={one.file.name}>{one.file.name}</small>
                       </div>
                       <div className="pdf-tools">
                         <button aria-label={"Move " + one.file.name + " earlier"} disabled={!i} onClick={() => move(i, -1)}><ChevronUp size={16} /></button>
                         <button aria-label={"Move " + one.file.name + " later"} disabled={i === items.length - 1} onClick={() => move(i, 1)}><ChevronDown size={16} /></button>
                         <button aria-label={"Remove " + one.file.name}
-                          onClick={() => setItems((old) => old.filter((x) => x.key !== one.key))}><X size={16} /></button>
+                          onClick={() => { if (one.key === chosen) setChosen(null);
+                            setItems((old) => old.filter((x) => x.key !== one.key)); }}><X size={16} /></button>
                       </div>
                     </li>
                   );

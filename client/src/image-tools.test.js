@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { markCentre, markSpot, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
-import { buildPdf, pageLayout } from "./pdf.js";
+import { buildPdf, effectivePage, pageDiffers, pageLayout, rotatedSize } from "./pdf.js";
 
 test("a dragged watermark keeps its share of any photo, and stays on it", () => {
   // Same spot, different photos: the centre scales with the picture.
@@ -79,4 +79,89 @@ test("a hand written PDF parses back: header, pages, xref offsets", () => {
   assert.equal(rows.length, 11);
   rows.forEach((offset, i) =>
     assert.ok(text.startsWith(`${i + 1} 0 obj`, offset), `object ${i + 1} at ${offset}`));
+});
+
+test("a page edited alone survives the batch settings moving", () => {
+  const defaults = { size: "A4", orientation: "auto", margin: 36 };
+  const own = { orientation: "landscape", margin: 0, rotate: 90 };
+  assert.deepEqual(effectivePage(defaults, own),
+    { size: "A4", orientation: "landscape", margin: 0, rotate: 90, fill: false });
+  assert.deepEqual(effectivePage(defaults),
+    { ...defaults, rotate: 0, fill: false });
+  // The batch moves to Letter, wide margins: the page takes the new
+  // paper it never claimed, and keeps everything it did.
+  const moved = { size: "Letter", orientation: "portrait", margin: 72 };
+  assert.deepEqual(effectivePage(moved, own),
+    { size: "Letter", orientation: "landscape", margin: 0, rotate: 90, fill: false });
+  assert.equal(pageDiffers(defaults, own), true);
+  assert.equal(pageDiffers(defaults, {}), false);
+  assert.equal(pageDiffers(defaults, undefined), false);
+  // An override equal to today's default differs only once the batch
+  // moves away from it, which is when the badge should appear.
+  assert.equal(pageDiffers(defaults, { margin: 36 }), false);
+  assert.equal(pageDiffers(moved, { margin: 36 }), true);
+  assert.equal(pageDiffers(defaults, { fill: true }), true);
+});
+
+test("turning a scan swaps its sides and auto judges the turned shape", () => {
+  assert.deepEqual(rotatedSize(2000, 1000, 0), { width: 2000, height: 1000 });
+  assert.deepEqual(rotatedSize(2000, 1000, 90), { width: 1000, height: 2000 });
+  assert.deepEqual(rotatedSize(2000, 1000, 180), { width: 2000, height: 1000 });
+  assert.deepEqual(rotatedSize(2000, 1000, 270), { width: 1000, height: 2000 });
+  const t = rotatedSize(2000, 1000, 90);
+  const page = pageLayout(t.width, t.height, "A4", "auto", 36);
+  assert.ok(page.pageHeight > page.pageWidth, "a turned wide scan prints upright");
+  assert.ok(Math.abs(page.width / page.height - 0.5) < 0.001);
+  assert.deepEqual(page.crop, { x: 0, y: 0, width: 1000, height: 2000 });
+});
+
+test("fill covers inside the margin and crops the centre, never stretches", () => {
+  const page = pageLayout(2000, 1000, "A4", "portrait", 36, true);
+  assert.deepEqual([page.x, page.y], [36, 36]);
+  assert.ok(Math.abs(page.width - (595.28 - 72)) < 0.01);
+  assert.ok(Math.abs(page.height - (841.89 - 72)) < 0.01);
+  // The crop has the box's shape exactly, sits in the middle, and
+  // never leaves the picture.
+  assert.ok(Math.abs(page.crop.width / page.crop.height - page.width / page.height) < 0.0001);
+  assert.ok(Math.abs(page.crop.x + page.crop.width / 2 - 1000) < 0.01);
+  assert.ok(Math.abs(page.crop.y + page.crop.height / 2 - 500) < 0.01);
+  assert.ok(page.crop.height === 1000 && page.crop.width < 2000);
+  const tall = pageLayout(800, 2400, "A4", "landscape", 0, true);
+  assert.deepEqual([tall.x, tall.y, tall.crop.width], [0, 0, 800]);
+  assert.ok(tall.crop.height < 2400 && tall.crop.y > 0);
+  // A page that fits the picture has nothing to fill.
+  assert.deepEqual(pageLayout(960, 480, "Fit", "auto", 0, true).crop,
+    { x: 0, y: 0, width: 960, height: 480 });
+});
+
+test("one PDF carries mixed page sizes, turns and a filled page", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+  const defaults = { size: "A4", orientation: "auto", margin: 36 };
+  const make = (w, h, own) => {
+    const s = effectivePage(defaults, own);
+    const t = rotatedSize(w, h, s.rotate);
+    const layout = pageLayout(t.width, t.height, s.size, s.orientation, s.margin, s.fill);
+    return { jpeg, width: Math.round(layout.crop.width),
+      height: Math.round(layout.crop.height), layout };
+  };
+  const pdf = buildPdf([
+    make(800, 600),                                    // A4 landscape, auto
+    make(800, 600, { size: "Letter", orientation: "portrait", margin: 0, rotate: 90 }),
+    make(960, 480, { size: "Fit" }),                   // the picture itself
+    make(2000, 1000, { fill: true, orientation: "portrait" }),
+  ]);
+  const text = new TextDecoder("latin1").decode(pdf);
+  const boxes = [...text.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)]
+    .map((m) => [Number(m[1]), Number(m[2])]);
+  assert.deepEqual(boxes, [
+    [841.89, 595.28], [612, 792], [720, 360], [595.28, 841.89],
+  ]);
+  assert.match(text, /\/Count 4/);
+  // The turned page embeds turned pixels, the filled page cropped ones.
+  assert.match(text, /\/Width 600 \/Height 800/);
+  assert.match(text, /\/Width 680 \/Height 1000/);
+  const xref = Number(/startxref\n(\d+)/.exec(text)[1]);
+  const rows = [...text.slice(xref).matchAll(/^(\d{10}) 00000 n $/gm)].map((m) => Number(m[1]));
+  rows.forEach((offset, i) =>
+    assert.ok(text.startsWith(`${i + 1} 0 obj`, offset), `object ${i + 1}`));
 });

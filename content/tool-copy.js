@@ -134,6 +134,7 @@ export const editorCopy = {
  <div class="faq"><h2>Image to PDF questions</h2>
  <details><summary>Is the text in my scan searchable?</summary><p>No. Each page is a photo, so words stay pixels. Drift does no text recognition, and a searchable scan needs a tool that does.</p></details>
  <details><summary>Which page size should I choose?</summary><p>A4 or Letter when someone may print it or a form asks for it. Fit image when the PDF only needs to be looked at, because no picture is shrunk into paper it never meets.</p></details>
+ <details><summary>Can one page be different from the rest?</summary><p>Yes. Click a page in the preview and the settings change that page alone: paper, orientation, margin, turning a sideways scan upright, or filling the page with a centre crop. Changing the batch settings afterwards never wipes a page you edited, and one PDF can mix A4, Letter and fitted pages.</p></details>
  <details><summary>Why is my PDF large?</summary><p>Fifty full size photos are fifty full size photos. Lower the photo quality here, or compress the batch first and cap the long edge.</p></details>
  <details><summary>Are my documents uploaded?</summary><p>No. The PDF is built in this tab from your files, and nothing is sent anywhere.</p></details></div>`,
   },

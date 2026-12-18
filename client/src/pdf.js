@@ -9,15 +9,44 @@ export const pageSizes = {
   Letter: { width: 612, height: 792 },
 };
 
+// The settings one page is really made with. The batch choices are
+// defaults, a page keeps only what was changed for it alone, so moving
+// a batch setting later can never wipe a page edited by hand. Turning
+// and filling are per page ideas, off unless that page says otherwise.
+export function effectivePage(defaults, own = {}) {
+  return { rotate: 0, fill: false, ...defaults, ...own };
+}
+
+// Whether a page currently comes out different from the batch defaults.
+// An override set to today's default is not different yet; it becomes
+// different the moment the batch moves and the page stays put.
+export function pageDiffers(defaults, own = {}) {
+  const page = effectivePage(defaults, own),
+    plain = effectivePage(defaults);
+  return Object.keys(plain).some((key) => page[key] !== plain[key]);
+}
+
+// A quarter turn swaps the sides. Layout and export both work on the
+// turned picture, so auto orientation judges the shape it will print.
+export function rotatedSize(width, height, rotate = 0) {
+  return ((rotate % 180) + 180) % 180
+    ? { width: height, height: width }
+    : { width, height };
+}
+
 // Where one image sits on its page, in PDF points with y from the
 // bottom. Fit makes the page the picture (at 96 pixels per inch, capped
 // under the format's own limit); paper sizes centre the picture inside
 // the margin, never stretching it. Auto turns the paper to match.
-export function pageLayout(imageWidth, imageHeight, size = "A4", orientation = "auto", margin = 0) {
+// Fill is the honest opposite of whole: the picture covers the space
+// inside the margin and the overflow is cropped from the centre, so
+// crop says exactly which pixels survive, for preview and file alike.
+export function pageLayout(imageWidth, imageHeight, size = "A4", orientation = "auto", margin = 0, fill = false) {
+  const whole = { x: 0, y: 0, width: imageWidth, height: imageHeight };
   if (size === "Fit") {
     const scale = Math.min(72 / 96, 14000 / Math.max(imageWidth, imageHeight));
     const width = imageWidth * scale, height = imageHeight * scale;
-    return { pageWidth: width, pageHeight: height, x: 0, y: 0, width, height };
+    return { pageWidth: width, pageHeight: height, x: 0, y: 0, width, height, crop: whole };
   }
   let { width: pageWidth, height: pageHeight } = pageSizes[size] || pageSizes.A4;
   const landscape =
@@ -25,13 +54,24 @@ export function pageLayout(imageWidth, imageHeight, size = "A4", orientation = "
     (orientation === "auto" && imageWidth > imageHeight);
   if (landscape) [pageWidth, pageHeight] = [pageHeight, pageWidth];
   const room = Math.max(0, Math.min(margin, pageWidth / 3, pageHeight / 3));
+  if (fill) {
+    const width = pageWidth - room * 2, height = pageHeight - room * 2;
+    const scale = Math.min(imageWidth / width, imageHeight / height);
+    const crop = {
+      width: Math.min(imageWidth, width * scale),
+      height: Math.min(imageHeight, height * scale),
+    };
+    crop.x = (imageWidth - crop.width) / 2;
+    crop.y = (imageHeight - crop.height) / 2;
+    return { pageWidth, pageHeight, x: room, y: room, width, height, crop };
+  }
   const scale = Math.min(
     (pageWidth - room * 2) / imageWidth,
     (pageHeight - room * 2) / imageHeight,
   );
   const width = imageWidth * scale, height = imageHeight * scale;
   return {
-    pageWidth, pageHeight, width, height,
+    pageWidth, pageHeight, width, height, crop: whole,
     x: (pageWidth - width) / 2,
     y: (pageHeight - height) / 2,
   };
