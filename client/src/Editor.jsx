@@ -228,8 +228,11 @@ export default function Editor({ tool }) {
                 <i
                   key={i}
                   style={{
-                    height:
+                    // Whole pixels: the browser rounds long decimals in
+                    // the server HTML, and React flags the mismatch.
+                    height: Math.round(
                       6 + Math.abs(Math.cos(i * 0.4) * Math.sin(i * 0.95)) * 48,
+                    ),
                   }}
                 />
               ))}
