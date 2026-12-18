@@ -853,9 +853,9 @@ section,
 }
 #tools-list:not([hidden]) {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr 1fr;
+  grid-template-columns: 1.15fr 1.15fr 0.9fr;
   gap: 14px;
-  /* Fixed to the viewport, not the button: an 840px panel centred on a
+  /* Fixed to the viewport, not the button: a wide panel centred on a
      button near the right edge walked off the screen. */
   position: fixed;
   top: calc(var(--bar) - 18px);
@@ -866,7 +866,7 @@ section,
   border: 1px solid var(--line);
   box-shadow: 0 14px 42px #180b0021;
   border-radius: 18px;
-  width: 840px;
+  width: 760px;
   max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 96px);
   overflow: auto;
@@ -1331,7 +1331,7 @@ html:not(.dark) .brand img {
 }
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.5fr repeat(6, 1fr);
+  grid-template-columns: 1.5fr repeat(5, 1fr);
   gap: 34px 28px;
 }
 .footer-brand .brand {

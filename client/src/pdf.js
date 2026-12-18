@@ -77,6 +77,22 @@ export function pageLayout(imageWidth, imageHeight, size = "A4", orientation = "
   };
 }
 
+// Which page a dragged page is over, in a grid where cards have
+// different heights: the card the pointer is inside wins outright,
+// otherwise the nearest centre, so gaps and the space past the last
+// page still land somewhere sensible instead of nowhere.
+export function dropTarget(rects, x, y) {
+  const inside = rects.findIndex((r) =>
+    x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+  if (inside >= 0) return inside;
+  let best = 0, near = Infinity;
+  rects.forEach((r, i) => {
+    const d = (x - (r.left + r.right) / 2) ** 2 + (y - (r.top + r.bottom) / 2) ** 2;
+    if (d < near) { near = d; best = i; }
+  });
+  return best;
+}
+
 const num = (n) => String(Math.round(n * 100) / 100);
 
 // images: [{ jpeg: Uint8Array, width, height, layout }]

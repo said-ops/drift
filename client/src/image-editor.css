@@ -185,3 +185,18 @@
 .region-list button { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--tint); color: var(--ink); cursor: pointer; }
 .region-list button:hover { color: var(--accent); }
 @media (max-width: 760px) { .preset-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .editor .preset-grid img { height: 38px; } }
+
+/* Dragging PDF pages, and settings that follow a long document. */
+.pdf-pages li { position: relative; }
+.pdf-grip { position: absolute; top: 6px; left: 6px; z-index: 2; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); cursor: grab; touch-action: none; padding: 0; }
+.pdf-grip:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-grip:active { cursor: grabbing; }
+.pdf-pages li.held { z-index: 5; }
+.pdf-pages li.held .pdf-page { border-color: var(--accent); box-shadow: 0 18px 38px rgba(0,0,0,.3); opacity: .94; }
+.pdf-pages li.drop-on .pdf-page { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0,0,0,.16); }
+.pdf-drag-hint { display: block; margin: -6px 0 12px; color: var(--muted); }
+@media (min-width: 761px) {
+  /* Fifty pages scroll a long way; the settings come along, with a
+     scroll of their own when the window is short. */
+  .pdf-settings { position: sticky; top: calc(var(--bar) + 16px); max-height: calc(100dvh - var(--bar) - 32px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+}

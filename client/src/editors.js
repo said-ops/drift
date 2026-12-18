@@ -149,8 +149,7 @@ export const editors = [
 // One grouping for the menu and the footer, so they can never disagree
 // about where a tool lives.
 export const editorGroups = [
-  ["Edit video", ["cut", "merge", "split", "speed", "resize", "gif"]],
-  ["Size and format", ["compress", "convert"]],
+  ["Edit video", ["cut", "merge", "split", "speed", "resize", "compress", "convert", "gif"]],
   ["Images", ["image", "photocompress", "photoconvert", "watermark", "imagepdf", "colorpicker", "filters", "blur"]],
   ["Audio", ["trim", "extract"]],
 ];

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { markCentre, markSpot, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
-import { buildPdf, effectivePage, pageDiffers, pageLayout, rotatedSize } from "./pdf.js";
+import { buildPdf, dropTarget, effectivePage, pageDiffers, pageLayout, rotatedSize } from "./pdf.js";
 
 test("a dragged watermark keeps its share of any photo, and stays on it", () => {
   // Same spot, different photos: the centre scales with the picture.
@@ -164,4 +164,20 @@ test("one PDF carries mixed page sizes, turns and a filled page", () => {
   const rows = [...text.slice(xref).matchAll(/^(\d{10}) 00000 n $/gm)].map((m) => Number(m[1]));
   rows.forEach((offset, i) =>
     assert.ok(text.startsWith(`${i + 1} 0 obj`, offset), `object ${i + 1}`));
+});
+
+test("a dragged PDF page lands on the card under the pointer, gaps included", () => {
+  // Two rows of three, 16px gaps, cards of different heights.
+  const card = (c, r, h = 200) => ({ left: c * 176, right: c * 176 + 160, top: r * 280, bottom: r * 280 + h });
+  const rects = [card(0,0), card(1,0,140), card(2,0), card(0,1), card(1,1), card(2,1,140)];
+  assert.equal(dropTarget(rects, 80, 100), 0);
+  assert.equal(dropTarget(rects, 430, 100), 2);
+  assert.equal(dropTarget(rects, 250, 380), 4);
+  // Low inside a tall card stays that card, not the row below.
+  assert.equal(dropTarget(rects, 80, 198), 0);
+  // Gaps and the space past the ends take the nearest card.
+  assert.equal(dropTarget(rects, 170, 70), 1);
+  assert.equal(dropTarget(rects, 80, 240), 0);
+  assert.equal(dropTarget(rects, 900, 900), 5);
+  assert.equal(dropTarget(rects, -200, -200), 0);
 });

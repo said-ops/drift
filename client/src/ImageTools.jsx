@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ChevronDown, ChevronUp, Copy, Download, FileText, Images, Pipette,
+  ChevronDown, ChevronUp, Copy, Download, FileText, GripVertical, Images, Pipette,
   Plus, ShieldCheck, Stamp, Upload, X,
 } from "lucide-react";
 import { formatBytes, photoFormats, uniqueNames } from "./photos.js";
 import { markCentre, markSpot, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
-import { buildPdf, effectivePage, pageDiffers, pageLayout, rotatedSize } from "./pdf.js";
+import { buildPdf, dropTarget, effectivePage, pageDiffers, pageLayout, rotatedSize } from "./pdf.js";
+import { reorder } from "./export-options.js";
 import { toast } from "./Toast.jsx";
 import { downloadZip } from "./zip.js";
 import "./image-editor.css";
@@ -380,6 +381,48 @@ function ImagePdf({ tool }) {
     [next[i], next[j]] = [next[j], next[i]];
     return next;
   });
+  // Drag a page by its grip, mouse or finger; the arrows stay for
+  // keyboard. Card places are taken once, in document coordinates,
+  // so the lifted card's own transform and any scrolling mid-drag
+  // cannot move the target out from under the pointer. Nothing is
+  // reordered until the drop, so page numbers change once, cleanly,
+  // and a page's own settings and selection travel with its key.
+  const grid = useRef(), drag = useRef(null);
+  const [held, setHeld] = useState(null);
+  const grip = (i) => ({
+    onPointerDown: (e) => {
+      if (busy || e.button > 0) return;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      drag.current = {
+        x: e.clientX, y: e.clientY, sx: scrollX, sy: scrollY,
+        rects: [...grid.current.children].map((card) => {
+          const r = card.getBoundingClientRect();
+          return { left: r.left + scrollX, right: r.right + scrollX,
+            top: r.top + scrollY, bottom: r.bottom + scrollY };
+        }),
+      };
+      setHeld({ from: i, to: i, dx: 0, dy: 0 });
+    },
+    onPointerMove: (e) => {
+      if (!drag.current || held?.from !== i) return;
+      // Fifty pages do not fit a screen: nudge the page along when
+      // the pointer rides an edge.
+      if (e.clientY < 130) scrollBy(0, -16);
+      else if (e.clientY > innerHeight - 60) scrollBy(0, 16);
+      setHeld({ from: i,
+        to: dropTarget(drag.current.rects, e.clientX + scrollX, e.clientY + scrollY),
+        dx: e.clientX - drag.current.x + scrollX - drag.current.sx,
+        dy: e.clientY - drag.current.y + scrollY - drag.current.sy });
+    },
+    onPointerUp: () => {
+      if (!drag.current || held?.from !== i) return;
+      drag.current = null;
+      setItems((old) => reorder(old, held.from, held.to));
+      setHeld(null);
+    },
+    onPointerCancel: () => { drag.current = null; setHeld(null); },
+  });
   // This page's look for the whole document: the paper choices become
   // the defaults, turning and filling go on every page, nothing is
   // left over from an older edit.
@@ -443,7 +486,7 @@ function ImagePdf({ tool }) {
           <input type="file" hidden multiple ref={picker} accept="image/*"
             onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
           <div className="photo-batch">
-            <fieldset className="controls">
+            <fieldset className="controls pdf-settings">
               <div className="pdf-scope">
                 <div>
                   <strong>{page ? `Page ${at + 1} only` : "All pages"}</strong>
@@ -493,7 +536,8 @@ function ImagePdf({ tool }) {
             </fieldset>
             <div className="pdf-preview">
               <strong>Pages, as the PDF will print them</strong>
-              <ul className="pdf-pages">
+              {items.length > 1 && <small className="pdf-drag-hint">Drag a page by its grip to reorder it.</small>}
+              <ul className="pdf-pages" ref={grid}>
                 {items.map((one, i) => {
                   // The very layout the PDF writer is handed, in shares
                   // of the page, so the preview cannot promise a page
@@ -509,7 +553,10 @@ function ImagePdf({ tool }) {
                   const swap = mine.rotate % 180 !== 0;
                   const w = swap ? L.height : L.width, h = swap ? L.width : L.height;
                   return (
-                    <li key={one.key}>
+                    <li key={one.key}
+                      className={held?.from === i ? "held" : held?.to === i ? "drop-on" : ""}
+                      style={held?.from === i
+                        ? { transform: `translate(${held.dx}px, ${held.dy}px)` } : undefined}>
                       <button type="button" className="pdf-page"
                         aria-pressed={one.key === chosen}
                         aria-label={`Edit page ${i + 1}, ${one.file.name}`}
@@ -523,6 +570,13 @@ function ImagePdf({ tool }) {
                           objectFit: mine.fill && mine.size !== "Fit" ? "cover" : "fill",
                         }} />
                       </button>
+                      {items.length > 1 && (
+                        <button type="button" className="pdf-grip" {...grip(i)}
+                          aria-label={"Drag " + one.file.name + " to a new place"}
+                          title="Drag to reorder">
+                          <GripVertical size={17} />
+                        </button>
+                      )}
                       <div className="pdf-caption">
                         <strong>Page {i + 1}
                           {pageDiffers(all, one.own) && <span className="pdf-own">Own settings</span>}
