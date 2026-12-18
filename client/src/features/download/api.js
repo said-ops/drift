@@ -33,3 +33,11 @@ export async function prepare(key, selection, signal, update) {
     }
   }
 }
+
+export async function transcript(link, signal) {
+  return (await post("transcript", { link }, signal)).json();
+}
+
+export async function transcriptTrack(key, track, signal) {
+  return (await post("transcript/track", { key, track }, signal)).json();
+}

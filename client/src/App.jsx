@@ -1,4 +1,5 @@
 import Editor from "./Editor.jsx";
+import Transcript from "./Transcript.jsx";
 import { editors } from "./editors.js";
 import { formatFromPath, videoFormats, audioFormats } from "./formats.js";
 import { useState, useRef, useEffect } from "react";
@@ -70,6 +71,7 @@ export default function App({ path }) {
           ? "Facebook videos and Reels"
           : "YouTube videos and Shorts";
   const tool = editors.find((t) => t.path === path);
+  const transcript = path === "/youtube-transcript/";
   const blog = path.startsWith("/blog");
   const [format, setFormat] = useState(formatFromPath(path));
   const [bitrate, setBitrate] = useState(192);
@@ -190,7 +192,13 @@ export default function App({ path }) {
           <Editor tool={tool} />
         </>
       )}
-      {!tool && !blog && (
+      {transcript && (
+        <>
+          <Waves />
+          <Transcript />
+        </>
+      )}
+      {!tool && !blog && !transcript && (
         <>
           <Waves />
           <main>

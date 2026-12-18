@@ -14,6 +14,7 @@ import {
   FileMusic,
   Clapperboard,
   Download,
+  Captions,
 } from "lucide-react";
 import { videoFormats, audioFormats } from "../formats.js";
 
@@ -153,6 +154,13 @@ export default function ToolsMenu({ mobileOpen }) {
               })}
             </div>
           ))}
+          <div>
+            <strong>Text</strong>
+            <a href="/youtube-transcript/">
+              <Captions />
+              YouTube Transcript
+            </a>
+          </div>
         </div>
       </div>
     </div>

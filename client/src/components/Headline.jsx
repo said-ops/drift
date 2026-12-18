@@ -2,6 +2,7 @@ import { audioFormats } from "../formats.js";
 // Reserve the whole title from the first frame so wrapping stays stable.
 export default function Headline({ format, path }) {
   const dedicated = path.startsWith("/youtube-to-");
+  const transcript = path === "/youtube-transcript/";
   const social =
     path === "/tiktok-downloader/"
       ? "TikTok"
@@ -10,18 +11,22 @@ export default function Headline({ format, path }) {
         : path === "/facebook-downloader/"
           ? "Facebook"
           : null;
-  const prefix = social
-    ? social + " "
-    : dedicated
-      ? "YouTube to "
-      : audioFormats.includes(format)
-        ? "Save audio in a "
-        : "Save videos in a ";
-  const accent = social
-    ? "downloader"
-    : dedicated
-      ? format.toUpperCase()
-      : "snap.";
+  const prefix = transcript
+    ? "YouTube "
+    : social
+      ? social + " "
+      : dedicated
+        ? "YouTube to "
+        : audioFormats.includes(format)
+          ? "Save audio in a "
+          : "Save videos in a ";
+  const accent = transcript
+    ? "transcript"
+    : social
+      ? "downloader"
+      : dedicated
+        ? format.toUpperCase()
+        : "snap.";
   function letters(text, start) {
     return [...text].map((letter, i) =>
       letter === " " ? (

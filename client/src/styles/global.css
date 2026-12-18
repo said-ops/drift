@@ -1329,3 +1329,109 @@ html:not(.dark) .brand img {
     transform: rotate(45deg);
   }
 }
+
+/* YouTube transcript: one readable column, timestamps that open the moment. */
+.transcript-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 18px 0 4px;
+}
+.transcript-tools label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--muted);
+  margin-right: auto;
+  min-width: min(280px, 100%);
+}
+.transcript-tools select {
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  max-width: 100%;
+}
+.transcript-tools button {
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 7px;
+}
+.transcript-tools button:hover {
+  border-color: var(--accent);
+}
+.transcript-tools button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.transcript-files {
+  display: flex;
+  gap: 8px;
+}
+.transcript-count {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 10px 0 12px;
+}
+.transcript-lines {
+  max-height: 560px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 18px;
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+.transcript-lines p {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 14px;
+  padding: 7px 0;
+  line-height: 1.55;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 38px;
+}
+.transcript-lines p + p {
+  border-top: 1px solid var(--line);
+}
+.transcript-lines p.plain {
+  display: block;
+}
+.transcript-lines a {
+  color: var(--accent);
+  font-weight: 750;
+  font-size: 14px;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.transcript-lines a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 680px) {
+  .transcript-tools label {
+    width: 100%;
+  }
+  .transcript-lines {
+    max-height: 460px;
+    padding: 6px 13px;
+  }
+  .transcript-lines p {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 15px;
+  }
+}

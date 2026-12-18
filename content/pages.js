@@ -206,7 +206,7 @@ const cards = (items) =>
     )
     .join("");
 const links =
-  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/instagram-downloader/">Instagram Downloader</a><a href="/facebook-downloader/">Facebook Downloader</a><a href="/blog/">Blog</a></nav>';
+  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/instagram-downloader/">Instagram Downloader</a><a href="/facebook-downloader/">Facebook Downloader</a><a href="/youtube-transcript/">YouTube Transcript</a><a href="/blog/">Blog</a></nav>';
 const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards(posts.slice(0, 3))}</div></div>`;
 const blog = "/blog/";
 export const pages = {
@@ -246,6 +246,19 @@ export const pages = {
  <details><summary>Which Facebook links work?</summary><p>Watch links, Reels, a page's individual video, a public video post, and share links such as fb.watch or facebook.com/share/v/. Profiles, photos, Stories, live streams and the ads library are unsupported.</p></details>
  <details><summary>Why did a public-looking video fail?</summary><p>Facebook asks many visitors to sign in, even for posts marked public. Open the link in a private browser window: if it asks you to log in there, Drift cannot fetch it either. Drift never asks for your Facebook login or cookies.</p></details>
  <details><summary>Why are there only two qualities?</summary><p>Some videos are only offered as a standard and a high definition file, without a full list of resolutions. Drift lists what Facebook provides for that video and never enlarges the picture.</p></details></div>${more}`,
+  ],
+
+  "/youtube-transcript/": [
+    "YouTube Transcript Generator, Free | Drift",
+    "Get the transcript of a public YouTube video or Short from its captions. Copy the text or download subtitles as TXT, SRT or VTT. Free, no sign-up.",
+    `<div id="guide" tabindex="-1"><h2>How to get a YouTube transcript</h2><p>Copy the link to a public video or Short, paste it above and select Get transcript. Drift reads the caption tracks YouTube lists for that video and shows them as lines with timestamps. Select a timestamp to open the video at that moment, copy the whole transcript, or save it as TXT for reading, or SRT or VTT subtitles for a player or editor.</p></div>
+ <div class="quality-guide"><h2>Subtitles, auto captions and translations</h2><p>The track list keeps three things separate, because they are not equally trustworthy. Subtitles written by a person come first. Auto captions are YouTube's speech recognition in the video's own language, useful and often wrong about names, numbers and quiet speech. Machine translated tracks are that recognition translated again, so errors stack.</p><p>Drift does not recognise speech itself and never asks for your YouTube login. If YouTube has no captions for a video, there is no transcript here. A lecture you saved can still be <a href="/youtube-to-mp3/">kept as MP3</a>, and a clip can be <a href="/video-trimmer/">trimmed in your browser</a>.</p></div>
+ <div class="faq"><h2>YouTube transcript questions</h2>
+ <details><summary>Why does this video have no transcript?</summary><p>YouTube has no captions for it, or captions were turned off. New uploads can also take a while to get auto captions. Drift reads caption tracks only, so it cannot invent text from the sound.</p></details>
+ <details><summary>How accurate are auto captions?</summary><p>Good enough to search and skim, not good enough to quote without checking. Names, numbers, accents and speech over music are where they fail. Manual subtitles, when a video has them, are the ones to trust.</p></details>
+ <details><summary>Can I get subtitles in another language?</summary><p>Yes when YouTube offers them. Written subtitle languages are listed first, then the auto captions, then machine translations of those auto captions, labelled as translations.</p></details>
+ <details><summary>What about music, Shorts and live streams?</summary><p>Public Shorts work when they have captions. A music video may hold only a [Music] line or written lyrics. Live and upcoming streams are refused, because their captions usually settle after the stream ends.</p></details>
+ <details><summary>Which file should I download?</summary><p>TXT for notes and documents, with timestamps or without. SRT for most players and editors. VTT for the web. Only use transcripts of content you own or have permission to use.</p></details></div>${more}`,
   ],
 
   [blog]: [

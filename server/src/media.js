@@ -6,12 +6,9 @@ import {
   instagramVideo,
 } from "./instagram.js";
 import { downloadName } from "./filename.js";
+import { captionTracks, defaultTrack, fetchCaptions } from "./transcript.js";
 import { parseTikTok, tikTokStreams } from "./tiktok.js";
-import {
-  parseFacebook,
-  resolveFacebook,
-  facebookStreams,
-} from "./facebook.js";
+import { parseFacebook, resolveFacebook, facebookStreams } from "./facebook.js";
 import { videoFormats, audioFormats } from "../../client/src/formats.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
@@ -215,13 +212,7 @@ media.post(
     const tt = parseTikTok(link);
     const fb = parseFacebook(link);
     if (platform === "auto")
-      platform = ig
-        ? "instagram"
-        : tt
-          ? "tiktok"
-          : fb
-            ? "facebook"
-            : "youtube";
+      platform = ig ? "instagram" : tt ? "tiktok" : fb ? "facebook" : "youtube";
     const instagram = platform === "instagram",
       tiktok = platform === "tiktok",
       facebook = platform === "facebook";
@@ -251,9 +242,7 @@ media.post(
       [
         ...base,
         ...(tiktok ? ["--use-extractors", "vm.tiktok,tiktok"] : []),
-        ...(facebook
-          ? ["--use-extractors", "facebook,facebook:reel"]
-          : []),
+        ...(facebook ? ["--use-extractors", "facebook,facebook:reel"] : []),
         ...(instagram
           ? [
               "--use-extractors",
@@ -517,3 +506,77 @@ media.get("/file/:id", (req, res) => {
   if (!file) return res.sendStatus(404);
   res.download(file.path, file.name);
 });
+
+// Caption addresses stay on the server. The browser holds a short-lived
+// key and the track names, so switching language is one small fetch
+// instead of asking YouTube about the video all over again.
+const transcripts = new Map();
+const publicTrack = ({ id, code, name, kind }) => ({ id, code, name, kind });
+
+media.post(
+  "/transcript",
+  task(async ({ link }, res, signal) => {
+    res.locals.service = "YouTube";
+    const parsed = parseLink(link);
+    if (!parsed)
+      return res.status(400).json({
+        error:
+          "Paste one public YouTube video or Short link. For a playlist, open the specific video first.",
+      });
+    let raw;
+    await run(
+      resolveDownloader(),
+      [...base, "--skip-download", "--dump-single-json", parsed.url],
+      signal,
+      (line) => (raw = line),
+    );
+    const info = JSON.parse(raw);
+    if (info.id !== parsed.url.split("=")[1])
+      throw new Error("Unexpected video");
+    if (info.is_live || ["is_live", "is_upcoming"].includes(info.live_status))
+      return res.status(422).json({
+        error:
+          "This video is live or has not started yet. Captions usually appear after the stream ends.",
+      });
+    const tracks = captionTracks(info);
+    if (!tracks.length)
+      return res.status(422).json({
+        error:
+          "YouTube has no captions for this video, so there is no transcript to read. Drift reads captions, it does not recognise speech itself.",
+      });
+    const chosen = defaultTrack(tracks, info);
+    const segments = await fetchCaptions(chosen, signal);
+    const key = randomUUID();
+    transcripts.set(key, tracks);
+    setTimeout(() => transcripts.delete(key), 900000).unref();
+    res.json({
+      key,
+      id: info.id,
+      title: info.title?.trim() || info.id,
+      channel: info.uploader || info.creator || info.uploader_id,
+      seconds: info.duration,
+      short: !!parsed.short,
+      portrait: info.width ? info.height > info.width : !!parsed.short,
+      image: "https://i.ytimg.com/vi/" + info.id + "/hqdefault.jpg",
+      tracks: tracks.map(publicTrack),
+      track: chosen.id,
+      segments,
+    });
+  }),
+);
+
+media.post(
+  "/transcript/track",
+  task(async ({ key, track }, res, signal) => {
+    res.locals.service = "YouTube";
+    const chosen = transcripts.get(key)?.find((t) => t.id === track);
+    if (!chosen)
+      return res.status(400).json({
+        error: "Fetch the video again to refresh its caption tracks.",
+      });
+    res.json({
+      track: chosen.id,
+      segments: await fetchCaptions(chosen, signal),
+    });
+  }),
+);
