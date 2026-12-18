@@ -64,15 +64,25 @@ export const homeSections = `<section class="home-section" aria-labelledby="work
 
 export const exportSection = `<section class="home-section" aria-labelledby="exports-heading">
 <h2 id="exports-heading">What you save at the end</h2>
-<p class="section-lead">Few formats, on purpose. Each tool writes the file that plays in the most places, with no Drift watermark added.</p>
-<dl class="format-list">
-<dt>MP4</dt><dd>Trimmed, merged, split, compressed, resized and speed changed video, with the sound when the source has any. The safe default for phones, TVs, editors and chat.</dd>
-<dt>MOV, MKV, WebM</dt><dd>From the <a href="/video-converter/">video converter</a>. MOV for Apple editors, MKV for desktop players, WebM for a website, slow to encode where the browser has no native VP8 encoder.</dd>
-<dt>MP3</dt><dd>Audio cut from a recording, or the soundtrack of a video, at 128, 192 or 320 kbps.</dd>
-<dt>GIF</dt><dd>A silent looping animation up to 20 seconds, for chat, a README or a help page.</dd>
-<dt>JPEG, PNG, WebP</dt><dd>Cropped, compressed, converted, watermarked, filtered and blurred photos, with location and camera metadata removed. AVIF too, where the browser really encodes it.</dd>
-<dt>PDF</dt><dd>Images a page each, A4, Letter or fitted, built in the tab. Photos inside, so text is not searchable.</dd>
-<dt>TXT, SRT, VTT</dt><dd>A transcript for reading, or subtitles for a player, an editor or the web.</dd>
+<p class="section-lead">Few formats, on purpose. Each tool writes the file that plays in the most places, with no Drift watermark added. This is the folder they land in.</p>
+<div class="folder">
+<div class="folder-bar" aria-hidden="true"><i></i><i></i><i></i><b>Downloads</b><span>This device, not a server</span></div>
+<div class="folder-body">
+<div class="folder-side" aria-hidden="true"><b>This device</b><span class="side-on"><i></i>Downloads</span><span><i></i>Your recordings</span><span><i></i>Your photos</span><b>Drift's server</b><span class="side-none"><i></i>Your files<em>0</em></span><span class="side-none"><i></i>Accounts<em>0</em></span><p class="side-stamp">no watermark</p><p class="side-space">Your files on Drift<i></i><em>0 MB</em></p></div>
+<div class="folder-main">
+<div class="folder-cols" aria-hidden="true"><span>File</span><span>What is in it</span><span>Kind</span></div>
+<dl class="saved-files">
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="MP4"></i></span>MP4</dt><dd>Trimmed, merged, split, compressed, resized and speed changed video, with the sound when the source has any. The safe default for phones, TVs, editors and chat.</dd><dd class="file-kind">Video</dd></div>
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="MOV"></i><i data-ext="MKV"></i><i data-ext="WebM"></i></span>MOV, MKV, WebM</dt><dd>From the <a href="/video-converter/">video converter</a>. MOV for Apple editors, MKV for desktop players, WebM for a website, slow to encode where the browser has no native VP8 encoder.</dd><dd class="file-kind">Video</dd></div>
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="MP3"></i></span>MP3</dt><dd>Audio cut from a recording, or the soundtrack of a video, at 128, 192 or 320 kbps.</dd><dd class="file-kind">Sound</dd></div>
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="GIF"></i></span>GIF</dt><dd>A silent looping animation up to 20 seconds, for chat, a README or a help page.</dd><dd class="file-kind">Loop</dd></div>
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="JPEG"></i><i data-ext="PNG"></i><i data-ext="WebP"></i></span>JPEG, PNG, WebP</dt><dd>Cropped, compressed, converted, watermarked, filtered and blurred photos, with location and camera metadata removed. AVIF too, where the browser really encodes it.</dd><dd class="file-kind">Photos</dd></div>
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="PDF"></i></span>PDF</dt><dd>Images a page each, A4, Letter or fitted, built in the tab. Photos inside, so text is not searchable.</dd><dd class="file-kind">Pages</dd></div>
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="TXT"></i><i data-ext="SRT"></i><i data-ext="VTT"></i></span>TXT, SRT, VTT</dt><dd>A transcript for reading, or subtitles for a player, an editor or the web.</dd><dd class="file-kind">Text</dd></div>
 </dl>
-<p>Choosing between them? The blog compares <a href="/blog/mp3-vs-mp4/">MP3 and MP4</a>, works through <a href="/blog/mp3-bitrate/">MP3 bitrates</a> with real file sizes, and explains <a href="/blog/mp4-vs-webm-vs-mkv/">MP4, WebM and MKV</a> without pretending one extension is magic.</p>
+<p class="folder-readme"><b aria-hidden="true">README</b><span>Choosing between them? The blog compares <a href="/blog/mp3-vs-mp4/">MP3 and MP4</a>, works through <a href="/blog/mp3-bitrate/">MP3 bitrates</a> with real file sizes, and explains <a href="/blog/mp4-vs-webm-vs-mkv/">MP4, WebM and MKV</a> without pretending one extension is magic.</span></p>
+</div>
+</div>
+<p class="folder-status">7 kinds of file <i aria-hidden="true">·</i> 0 files uploaded <i aria-hidden="true">·</i> no Drift watermark <i aria-hidden="true">·</i> no account</p>
+</div>
 </section>`;
