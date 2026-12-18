@@ -80,6 +80,22 @@ export const editors = [
     "0.25x to 4x, pitch preserved, previewed live. Slow motion adds no new frames.",
   ],
   ["image","image-editor","Image editor","Crop, resize and rotate a photo.","Drag the frame over your photo, then set the output width. Choose PNG for transparency, JPEG for photos or WebP for a smaller web image.","Crop to a square, portrait or landscape and save a PNG, JPEG or WebP."],
+  [
+    "photocompress",
+    "photo-compressor",
+    "Photo compressor",
+    "Shrink up to twenty photos at once.",
+    "Drop the batch in, then pick a quality or a target like under 200 KB and watch every size change. Capping the long edge saves the most: a 4000 pixel phone photo sent at 1920 still looks sharp in chat and on a page. Results are JPEG or WebP, because a PNG photograph rarely gets smaller by being written again.",
+    "Twenty photos, quality or a target in KB, JPEG or WebP. Metadata removed, nothing uploaded.",
+  ],
+  [
+    "photoconvert",
+    "photo-converter",
+    "Photo converter",
+    "Convert photos to PNG, JPEG or WebP.",
+    "Open up to twenty images your browser can decode and write them all as PNG, JPEG or WebP, plus AVIF where the browser really encodes it. PNG keeps transparency and every pixel. JPEG is smallest for photographs and fills transparency with the colour you choose. Names keep their stem, so holiday.png becomes holiday.webp.",
+    "Twenty images to PNG, JPEG or WebP. No HEIC in most browsers, animated files keep one frame.",
+  ],
 ].map(([id, slug, title, intro, guide, detail]) => ({
   id,
   path: "/" + slug + "/",
@@ -94,6 +110,7 @@ export const editors = [
 // about where a tool lives.
 export const editorGroups = [
   ["Edit video", ["cut", "merge", "split", "speed", "resize", "gif"]],
-  ["Size and format", ["compress", "convert","image"]],
+  ["Size and format", ["compress", "convert"]],
+  ["Images", ["image", "photocompress", "photoconvert"]],
   ["Audio", ["trim", "extract"]],
 ];

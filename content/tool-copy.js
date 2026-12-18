@@ -4,7 +4,7 @@
 // playable file, the real presets, and no target file size anywhere.
 export const editorCopy = {
  image:{title:"Image Editor Online | Crop, Resize and Rotate | Drift",desc:"Crop, rotate and resize a photo online. Choose a square, portrait or landscape crop and save a JPEG, PNG or WebP directly in your browser.",
- body:`<div class="faq"><h2>Editing photos</h2><details><summary>Can I resize without stretching?</summary><p>Yes. Width and height stay linked to the crop. Change the crop shape to adjust the proportions.</p></details><details><summary>Can I keep a transparent background?</summary><p>Choose PNG or WebP to keep transparency. JPEG fills transparent areas with white.</p></details></div>`},
+ body:`<div class="quality-guide"><h2>One photo, framed properly</h2><p>This editor is for the picture itself: the crop, the turn, the exact width. For weight and format across a batch, the <a href="/photo-compressor/">photo compressor</a> shrinks twenty photos at once and the <a href="/photo-converter/">photo converter</a> writes them as PNG, JPEG or WebP.</p></div><div class="faq"><h2>Editing photos</h2><details><summary>Can I resize without stretching?</summary><p>Yes. Width and height stay linked to the crop. Change the crop shape to adjust the proportions.</p></details><details><summary>Can I keep a transparent background?</summary><p>Choose PNG or WebP to keep transparency. JPEG fills transparent areas with white.</p></details></div>`},
   cut: {
     title: "Video Trimmer and Cutter Online, Free | Drift",
     desc: "Cut a clip from a video online for free. Trim the start and end on a filmstrip, preview the cut and save an MP4. No upload, no watermark, no sign-up.",
@@ -95,5 +95,26 @@ export const editorCopy = {
  <details><summary>Will voices sound like chipmunks?</summary><p>No. The sound is time stretched with its pitch preserved. Very slow speech still sounds stretched, because it is.</p></details>
  <details><summary>How slow and how fast can I go?</summary><p>0.25x, 0.5x, 0.75x, 1.25x, 1.5x, 2x, 3x and 4x, from a playable file up to 500 MB. The new duration is shown before you export.</p></details>
  <details><summary>Is my video uploaded?</summary><p>No. The speed change runs in your browser and the MP4 has no watermark.</p></details></div>`,
+  },
+
+  photocompress: {
+    title: "Photo Compressor Online Free, No Upload | Drift",
+    desc: "Compress up to 20 photos at once. Reduce image size by quality or to under 500, 200 or 100 KB, as JPEG or WebP. No upload, no sign-up.",
+    body: `<div class="quality-guide"><h2>An image compressor that shows its work</h2><p>Drop in up to twenty photos and every size is shown before and after, live. Pick Smaller, Balanced or Sharper, fine tune the quality, or ask for a target: under 500, 200 or 100 KB per photo. Drift searches the quality by actually encoding, because bytes per quality point depend on the photo, and a detailed picture that cannot reach the target is labelled instead of quietly handed back bigger.</p><p>Reducing image size is mostly about pixels. Capping the long edge at 1920 or 1280 saves far more than squeezing quality alone, and a photo for chat or a web page rarely needs more. Results are JPEG or WebP. There is no PNG here, because a PNG photograph barely shrinks by being written again. To crop one photo first, use the <a href="/image-editor/">image editor</a>. To only change format, the <a href="/photo-converter/">photo converter</a>.</p></div>
+ <div class="faq"><h2>Photo compressor questions</h2>
+ <details><summary>Can I compress a photo to under 100 KB?</summary><p>Often. Choose the 100 KB target and Drift lowers quality until the file fits. A busy full-size photo may not get there at any quality worth keeping, so it is labelled target not reached. Capping the long edge at 1280 pixels usually finishes the job.</p></details>
+ <details><summary>Does compressing lose quality?</summary><p>Yes, that is the trade. Balanced is hard to tell from the original at normal sizes, Smaller shows softness in skies and text. Keep your originals; the compressed copy is for sending.</p></details>
+ <details><summary>Are my photos uploaded, and what about location data?</summary><p>Nothing is uploaded. Compression runs in this tab, and writing the picture again strips location and camera metadata, so the copy you send does not say where it was taken.</p></details>
+ <details><summary>Why did a photo get bigger?</summary><p>An already squeezed image can grow when written again at high quality, and a flat PNG screenshot can grow as JPEG. The before and after sizes are shown per photo, so keep the original when it already fits.</p></details></div>`,
+  },
+  photoconvert: {
+    title: "Photo Converter Online Free, No Upload | Drift",
+    desc: "Convert PNG to JPG, WebP to PNG or JPG to WebP, up to 20 images at once. A free image converter in your browser, with no upload or sign-up.",
+    body: `<div class="quality-guide"><h2>PNG to JPG, WebP to PNG, JPG to WebP</h2><p>Formats are about where the picture is going. PNG keeps transparency and every pixel, right for screenshots, logos and anything with text. JPEG is smallest for photographs and accepted everywhere, at the cost of transparency, which becomes white or black here, your choice. WebP keeps transparency and usually weighs less than both, which is why websites like it. AVIF appears only when your browser really encodes it, not as a button that secretly writes PNG.</p><p>Up to twenty images convert in one batch, names keep their stem, and two files that would collide are numbered. Converting cannot add detail: a squeezed JPEG saved as PNG is a bigger file of the same picture. For smaller files rather than a different extension, use the <a href="/photo-compressor/">photo compressor</a>. For a crop, the <a href="/image-editor/">image editor</a>.</p></div>
+ <div class="faq"><h2>Image converter questions</h2>
+ <details><summary>Can I convert HEIC photos from an iPhone?</summary><p>Usually not here. Most browsers cannot decode HEIC, and Drift only converts what your browser opens. On the phone, share or export the photo as JPEG first, or set the camera to Most Compatible.</p></details>
+ <details><summary>Which images can I open?</summary><p>Whatever this browser decodes: JPEG, PNG and WebP everywhere, often AVIF, BMP and GIF too. An animated GIF or WebP keeps its first frame, because a still format has nowhere to put the rest.</p></details>
+ <details><summary>Does converting remove location metadata?</summary><p>Yes. The picture is drawn and written again in your browser, so location and camera metadata do not carry over, and nothing is uploaded in the first place.</p></details>
+ <details><summary>Why is my PNG so much bigger than the JPG?</summary><p>PNG stores photographs almost pixel by pixel. That is right for text and transparency, wasteful for a holiday photo. JPEG or WebP is the smaller copy.</p></details></div>`,
   },
 };

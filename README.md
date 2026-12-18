@@ -37,7 +37,7 @@ The transcript tool needs outbound access to YouTube. Private, live and sign-in 
 
 ## Structure
 
-- client/src contains the React UI, the eleven browser editors and the transcript page.
+- client/src contains the React UI, the thirteen browser editors and the transcript page.
 - server/src contains Express, the caption endpoints and static serving. No media is fetched, converted or stored there.
 - content contains the generated SEO pages, homepage sections, footer and blog guides.
 - .agents/skills contains the Drift frontend and UI review skills.
@@ -47,6 +47,8 @@ Editing depends on the visitor's device, which is why files stop at 500 MB and a
 ## Editors
 
 - Image editor: crop, rotate and resize locally and save JPEG, WebP or PNG.
+- Photo compressor: up to twenty photos, quality presets or a searched target under 500, 200 or 100 KB, optional long-edge cap, JPEG or WebP. Missed targets are labelled.
+- Photo converter: up to twenty images the browser can decode, to PNG, JPEG or WebP, plus AVIF only where the browser really encodes it. No HEIC in most browsers, animated files keep one frame, metadata removed.
 
 - Video trimmer: one continuous clip as MP4 at the original frame size, with the selection looping while the cut is judged.
 - Video compressor: Smaller, Balanced and Sharper levels with an estimated size. There is no exact target in megabytes.

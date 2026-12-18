@@ -1,4 +1,4 @@
-import { Image } from "lucide-react";
+import { FileImage, Image, ImageDown } from "lucide-react";
 import {
   AudioLines,
   Clapperboard,
@@ -14,6 +14,8 @@ import {
 
 export const toolIcons = {
   image: Image,
+  photocompress: ImageDown,
+  photoconvert: FileImage,
   cut: Scissors,
   compress: Minimize2,
   resize: Scaling,
