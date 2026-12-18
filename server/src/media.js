@@ -7,6 +7,11 @@ import {
 } from "./instagram.js";
 import { downloadName } from "./filename.js";
 import { parseTikTok, tikTokStreams } from "./tiktok.js";
+import {
+  parseFacebook,
+  resolveFacebook,
+  facebookStreams,
+} from "./facebook.js";
 import { videoFormats, audioFormats } from "../../client/src/formats.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
@@ -34,6 +39,7 @@ const services = {
   youtube: "YouTube",
   tiktok: "TikTok",
   instagram: "Instagram",
+  facebook: "Facebook",
 };
 const sessions = new Map(),
   files = new Map();
@@ -173,7 +179,7 @@ function task(handler) {
               ? "This server’s network blocked " +
                 service +
                 ". Try a network with access."
-              : /sign in|bot|403|blocked|private|no suitable extractor/i.test(
+              : /sign in|logged|login|no video found|bot|403|blocked|private|no suitable extractor/i.test(
                     e.message,
                   )
                 ? "Cannot access this " +
@@ -207,17 +213,27 @@ media.post(
   task(async ({ link, platform = "youtube" }, res, signal) => {
     const ig = parseInstagram(link);
     const tt = parseTikTok(link);
+    const fb = parseFacebook(link);
     if (platform === "auto")
-      platform = ig ? "instagram" : tt ? "tiktok" : "youtube";
+      platform = ig
+        ? "instagram"
+        : tt
+          ? "tiktok"
+          : fb
+            ? "facebook"
+            : "youtube";
     const instagram = platform === "instagram",
-      tiktok = platform === "tiktok";
+      tiktok = platform === "tiktok",
+      facebook = platform === "facebook";
     const parsed = instagram
       ? await resolveInstagram(ig, signal)
-      : tiktok
-        ? tt
-        : platform === "youtube"
-          ? parseLink(link)
-          : null;
+      : facebook
+        ? await resolveFacebook(fb, signal)
+        : tiktok
+          ? tt
+          : platform === "youtube"
+            ? parseLink(link)
+            : null;
     res.locals.service = services[platform];
     if (!parsed)
       return res.status(400).json({
@@ -225,7 +241,9 @@ media.post(
           ? "Paste the full link to a public Instagram Reel or video post."
           : tiktok
             ? "Paste a TikTok video link or a TikTok share link."
-            : "Paste one video link. For a playlist, open the specific video first.",
+            : facebook
+              ? "Paste the link to a public Facebook video, Reel or video post."
+              : "Paste one video link. For a playlist, open the specific video first.",
       });
     let raw;
     await run(
@@ -233,6 +251,9 @@ media.post(
       [
         ...base,
         ...(tiktok ? ["--use-extractors", "vm.tiktok,tiktok"] : []),
+        ...(facebook
+          ? ["--use-extractors", "facebook,facebook:reel"]
+          : []),
         ...(instagram
           ? [
               "--use-extractors",
@@ -255,7 +276,11 @@ media.post(
       });
     if (platform === "youtube" && info.id !== parsed.url.split("=")[1])
       throw new Error("Unexpected video");
-    const formats = tiktok ? tikTokStreams(info, parsed) : info.formats || [];
+    const formats = tiktok
+      ? tikTokStreams(info, parsed)
+      : facebook
+        ? facebookStreams(info, parsed)
+        : info.formats || [];
     if (instagram)
       for (const f of formats) {
         if (f.ext === "mp4" && f.vcodec !== "none") {
@@ -267,7 +292,7 @@ media.post(
       }
     const title =
       info.title?.trim() || info.description?.split("\n")[0] || info.id;
-    const options = choices(formats, instagram);
+    const options = choices(formats, instagram || facebook);
     const audio = audioSource(formats);
     if (info.is_live || (!options.length && !audio))
       return res.status(422).json({
@@ -304,7 +329,7 @@ media.post(
       short: !!parsed.short,
       portrait: info.width ? info.height > info.width : !!parsed.reel,
       image:
-        tiktok || instagram
+        tiktok || instagram || facebook
           ? info.thumbnail?.startsWith("https://")
             ? info.thumbnail
             : null

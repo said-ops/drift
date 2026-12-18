@@ -1,6 +1,6 @@
 # Drift
 
-A Vite and React app for downloading authorized public Instagram Reels, Instagram video posts, TikTok videos, YouTube videos and Shorts as MP4, WebM or MKV video and MP3, M4A, Opus or WAV audio. Use only for media you own or have permission to download. Respect platform terms.
+A Vite and React app for downloading authorized public Instagram Reels, Instagram video posts, TikTok videos, public Facebook videos and Reels, YouTube videos and Shorts as MP4, WebM or MKV video and MP3, M4A, Opus or WAV audio. Use only for media you own or have permission to download. Respect platform terms.
 
 ## Run locally
 
@@ -65,6 +65,10 @@ The page sends `platform: "tiktok"` to the shared lookup endpoint. YouTube remai
 
 ## Instagram and automatic detection
 
-The homepage detects a single YouTube, Instagram or TikTok link in pasted text. Each dedicated tool accepts its own platform. Open **Our Tools → Instagram Downloader** at `/instagram-downloader/` for public Reels and video posts. For a carousel, copy the video slide link including `img_index`. If a share redirect fails, use the full post URL. Stories, photos and login-required content are unsupported. Silent videos have no audio export.
+The homepage detects a single YouTube, Instagram, TikTok or Facebook link in pasted text. Each dedicated tool accepts its own platform. Open **Our Tools → Instagram Downloader** at `/instagram-downloader/` for public Reels and video posts. For a carousel, copy the video slide link including `img_index`. If a share redirect fails, use the full post URL. Stories, photos and login-required content are unsupported. Silent videos have no audio export.
+
+## Facebook
+
+Open **Our Tools → Facebook Downloader** at `/facebook-downloader/`. Watch links, Reels, a page's individual video, public video posts and `fb.watch` or `/share/` links are validated and rebuilt before yt-dlp sees them; share redirects are followed only while they still parse as a public Facebook video. Profiles, photos, Stories, live streams and the ads library are unsupported. Facebook puts many public-looking videos behind a sign-in wall: if a link asks for a login in a private window, Drift cannot fetch it, and it never asks for a Facebook login or cookies. Measured DASH streams are preferred over the unmeasured sd/hd copies of the same video.
 
 The browser receives the media title with unsafe filename characters removed and the selected extension. The media ID is the fallback. Browser settings control the save location.

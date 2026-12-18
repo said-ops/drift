@@ -6,6 +6,7 @@ import {
   Film,
   Music2,
   Camera,
+  MonitorPlay,
   Scissors,
   Minimize2,
   Scaling,
@@ -95,6 +96,10 @@ export default function ToolsMenu({ mobileOpen }) {
           <a href="/instagram-downloader/">
             <Camera />
             Instagram Downloader
+          </a>
+          <a href="/facebook-downloader/">
+            <MonitorPlay />
+            Facebook Downloader
           </a>
           {[
             [videoFormats, "YouTube video"],

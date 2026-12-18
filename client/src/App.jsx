@@ -58,13 +58,17 @@ export default function App({ path }) {
       ? "Instagram"
       : path === "/tiktok-downloader/"
         ? "TikTok"
-        : "YouTube";
+        : path === "/facebook-downloader/"
+          ? "Facebook"
+          : "YouTube";
   const subject =
     service === "Instagram"
       ? "Instagram Reels and videos"
       : service === "TikTok"
         ? "TikTok videos"
-        : "YouTube videos and Shorts";
+        : service === "Facebook"
+          ? "Facebook videos and Reels"
+          : "YouTube videos and Shorts";
   const tool = editors.find((t) => t.path === path);
   const blog = path.startsWith("/blog");
   const [format, setFormat] = useState(formatFromPath(path));
@@ -128,7 +132,7 @@ export default function App({ path }) {
       input.current.focus();
       fail(
         home
-          ? "Paste a YouTube, TikTok or Instagram video link."
+          ? "Paste a YouTube, TikTok, Instagram or Facebook video link."
           : "Paste a video link from " + service + ".",
       );
       return;
@@ -195,7 +199,7 @@ export default function App({ path }) {
               {home
                 ? "Download " +
                   (audio ? "audio" : "videos") +
-                  " from YouTube, TikTok and Instagram."
+                  " from YouTube, TikTok, Instagram and Facebook."
                 : audio
                   ? "Save audio from " + subject + " as " + name + "."
                   : "Download " + subject + " in " + name + "."}
@@ -334,7 +338,7 @@ export default function App({ path }) {
                     <div className="tag">
                       <Play size={18} fill="currentColor" />
                       {video.reel
-                        ? "Instagram Reel"
+                        ? video.service + " Reel"
                         : video.short
                           ? "YouTube Short"
                           : video.service + " video"}

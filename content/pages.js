@@ -205,7 +205,7 @@ const cards = (items) =>
     )
     .join("");
 const links =
-  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/instagram-downloader/">Instagram Downloader</a><a href="/blog/">Blog</a></nav>';
+  '<nav class="site-links"><a href="/">Drift</a><a href="/youtube-to-mp3/">YouTube to MP3</a><a href="/youtube-to-mp4/">YouTube to MP4</a><a href="/tiktok-downloader/">TikTok Downloader</a><a href="/instagram-downloader/">Instagram Downloader</a><a href="/facebook-downloader/">Facebook Downloader</a><a href="/blog/">Blog</a></nav>';
 const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards(posts.slice(0, 3))}</div></div>`;
 const blog = "/blog/";
 export const pages = {
@@ -230,6 +230,18 @@ export const pages = {
  <details><summary>Can I paste a short TikTok share link?</summary><p>Yes. Drift accepts vm.tiktok.com, vt.tiktok.com and tiktok.com/t/ links. If the link has expired, open the post in your browser and copy its full address.</p></details>
  <details><summary>Which posts are supported?</summary><p>Use individual public videos you own or have permission to save. Profiles, photo slideshows, private posts and live streams are unsupported.</p></details>
  <details><summary>Why is only one resolution available?</summary><p>TikTok may provide a single playable stream for a post. Drift lists the available resolutions without enlarging the picture.</p></details></div>${more}`,
+  ],
+
+  "/facebook-downloader/": [
+    "Facebook Video and Reels Downloader | Drift",
+    "Save public Facebook videos and Reels as MP4, or extract the sound as MP3. Paste a Watch, Reel or fb.watch link, choose a format and save the file.",
+    `<div id="guide" tabindex="-1"><h2>How to download a Facebook video</h2>
+ <p>Open a public video or Reel and choose Share, then Copy link. Paste the link above and select Fetch video. Check the page name and preview, choose your format and select Prepare. When the file is ready, click Download.</p></div>
+ <div class="quality-guide"><h2>Facebook to MP3</h2><p>For an interview, a talk or a clip you want to listen to, choose Audio and MP3, then a bitrate. Drift uses the video's own soundtrack. A silent video has no sound to extract, so only video formats are offered.</p></div>
+ <div class="faq"><h2>Facebook download questions</h2>
+ <details><summary>Which Facebook links work?</summary><p>Watch links, Reels, a page's individual video, a public video post, and share links such as fb.watch or facebook.com/share/v/. Profiles, photos, Stories, live streams and the ads library are unsupported.</p></details>
+ <details><summary>Why did a public-looking video fail?</summary><p>Facebook asks many visitors to sign in, even for posts marked public. Open the link in a private browser window: if it asks you to log in there, Drift cannot fetch it either. Drift never asks for your Facebook login or cookies.</p></details>
+ <details><summary>Why are there only two qualities?</summary><p>Some videos are only offered as a standard and a high definition file, without a full list of resolutions. Drift lists what Facebook provides for that video and never enlarges the picture.</p></details></div>${more}`,
   ],
 
   [blog]: [

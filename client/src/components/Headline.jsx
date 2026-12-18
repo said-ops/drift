@@ -7,7 +7,9 @@ export default function Headline({ format, path }) {
       ? "TikTok"
       : path === "/instagram-downloader/"
         ? "Instagram"
-        : null;
+        : path === "/facebook-downloader/"
+          ? "Facebook"
+          : null;
   const prefix = social
     ? social + " "
     : dedicated
