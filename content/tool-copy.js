@@ -117,4 +117,33 @@ export const editorCopy = {
  <details><summary>Does converting remove location metadata?</summary><p>Yes. The picture is drawn and written again in your browser, so location and camera metadata do not carry over, and nothing is uploaded in the first place.</p></details>
  <details><summary>Why is my PNG so much bigger than the JPG?</summary><p>PNG stores photographs almost pixel by pixel. That is right for text and transparency, wasteful for a holiday photo. JPEG or WebP is the smaller copy.</p></details></div>`,
   },
+  watermark: {
+    title: "Watermark Images Online Free, No Upload | Drift",
+    desc: "Add a text or logo watermark to up to 20 photos at once. Corner or tiled, opacity and tilt, one zip. No upload, no sign-up, nothing to install.",
+    body: `<div class="quality-guide"><h2>Your name on your photos, in one batch</h2><p>To add a watermark to a photo, open the batch, type a name or choose a logo, and judge it on the live preview. A corner mark with a soft shadow suits a portfolio. A tiled mark repeated across the picture at a tilt is the one that survives cropping, right for proofs and listings. Sizes are shares of each photo, so a phone picture and a small screenshot get a mark that matches.</p><p>A watermark discourages casual reuse and says whose picture it is. It does not make a photo impossible to copy, and anyone determined can paint over a corner. Keep the unwatermarked originals. To shrink the batch afterwards, use the <a href="/photo-compressor/">photo compressor</a>.</p></div>
+ <div class="faq"><h2>Watermark questions</h2>
+ <details><summary>Can I watermark twenty photos at once?</summary><p>Yes. Set the mark once, preview it on any photo in the batch, then download all of them in one zip. The preview and the export are drawn by the same code.</p></details>
+ <details><summary>What logo works best?</summary><p>A PNG with transparency. Drift scales it as a share of each photo width and respects the opacity you set, so one logo fits the whole batch.</p></details>
+ <details><summary>Does a watermark protect my photo?</summary><p>It discourages casual reuse and identifies the picture. It does not prevent copying, and a corner mark can be cropped off, which is what the tiled option is for.</p></details>
+ <details><summary>Are my photos uploaded?</summary><p>No. The mark is drawn in this tab, and writing the copy again removes location and camera metadata.</p></details></div>`,
+  },
+  imagepdf: {
+    title: "Image to PDF Online Free, JPG to PDF | Drift",
+    desc: "Turn JPG, PNG or WebP images into one PDF, a page each. A4, Letter or fit to image, in your order. No upload, no sign-up, nothing to install.",
+    body: `<div class="quality-guide"><h2>JPG to PDF, images to PDF, one page each</h2><p>Receipts, scanned pages, ID photos and homework usually need to arrive as one document. Put up to fifty images in order, choose A4 or Letter for printing or a page that fits each picture exactly, and save one PDF. Auto orientation turns the paper for wide photos, and margins are yours to keep or drop.</p><p>The PDF is written in your browser with no library and no server, which matters most for exactly the documents people make PDFs of. Pictures are JPEG inside, so keep quality high for small text. To lighten photos first, the <a href="/photo-compressor/">photo compressor</a> helps.</p></div>
+ <div class="faq"><h2>Image to PDF questions</h2>
+ <details><summary>Is the text in my scan searchable?</summary><p>No. Each page is a photo, so words stay pixels. Drift does no text recognition, and a searchable scan needs a tool that does.</p></details>
+ <details><summary>Which page size should I choose?</summary><p>A4 or Letter when someone may print it or a form asks for it. Fit image when the PDF only needs to be looked at, because no picture is shrunk into paper it never meets.</p></details>
+ <details><summary>Why is my PDF large?</summary><p>Fifty full size photos are fifty full size photos. Lower the photo quality here, or compress the batch first and cap the long edge.</p></details>
+ <details><summary>Are my documents uploaded?</summary><p>No. The PDF is built in this tab from your files, and nothing is sent anywhere.</p></details></div>`,
+  },
+  colorpicker: {
+    title: "Color Picker from Image, HEX and RGB | Drift",
+    desc: "Pick a colour from an image and copy its HEX, RGB or HSL code. A free hex color picker with a palette, shades and tints. No upload, no sign-up.",
+    body: `<div class="quality-guide"><h2>The exact colour, not a guess at it</h2><p>Open a photo, a screenshot or a logo and click the pixel you mean. The hex color picker shows HEX for the web, RGB for most editors and HSL for adjusting, each with a copy button. The palette pulls the colours the image is mostly made of, and shades and tints give you the family around the one you picked, which is usually what a design needs next.</p><p>Where the browser supports an eyedropper, Drift can also pick from anywhere on your screen. The image itself is never uploaded; it is read in this tab and forgotten when you leave.</p></div>
+ <div class="faq"><h2>Color picker questions</h2>
+ <details><summary>How exact is the colour?</summary><p>It is the pixel you clicked, as your browser decoded it. JPEG photos vary pixel to pixel, so click a flat area, or take the palette colour, which averages a region.</p></details>
+ <details><summary>What is the difference between HEX, RGB and HSL?</summary><p>Same colour, three spellings. HEX is the web habit, RGB is what editors ask for, and HSL separates hue from lightness, which makes it the easiest to adjust by hand.</p></details>
+ <details><summary>Can I pick a colour outside the image?</summary><p>Where the browser offers an eyedropper, yes: the Pick from screen button appears and samples anywhere. Where it does not, a screenshot opened here does the same job.</p></details></div>`,
+  },
 };

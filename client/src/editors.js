@@ -96,6 +96,30 @@ export const editors = [
     "Open up to twenty images your browser can decode and write them all as PNG, JPEG or WebP, plus AVIF where the browser really encodes it. PNG keeps transparency and every pixel. JPEG is smallest for photographs and fills transparency with the colour you choose. Names keep their stem, so holiday.png becomes holiday.webp.",
     "Twenty images to PNG, JPEG or WebP. No HEIC in most browsers, animated files keep one frame.",
   ],
+  [
+    "watermark",
+    "watermark-images",
+    "Watermark images",
+    "Put your name or logo on up to twenty photos.",
+    "Type a name or open a logo, place it in a corner or tile it across the picture, and judge the opacity on the live preview. The same drawing code makes the preview and the export, so nothing moves between them. A watermark discourages casual reuse; it does not make a photo impossible to copy, and a tiled mark is the harder one to crop away.",
+    "Twenty photos, text or logo, corner or tiled, one zip. Discourages reuse, does not prevent it.",
+  ],
+  [
+    "imagepdf",
+    "image-to-pdf",
+    "Image to PDF",
+    "Turn images into one PDF, a page each.",
+    "Put the images in order, choose A4, Letter or a page that fits each picture, and save one PDF. Auto orientation turns the paper for wide photos. Pictures are JPEG inside the file, so screenshots with small text want the quality kept high, and words inside a photo stay a photo, not searchable text.",
+    "Fifty images, A4, Letter or fit, one per page. Photos are JPEG inside, text is not searchable.",
+  ],
+  [
+    "colorpicker",
+    "color-picker",
+    "Color picker",
+    "Pick a colour from an image and copy its code.",
+    "Click anywhere on the picture for the exact pixel, or start from the palette Drift pulls out of it. HEX, RGB and HSL are shown together with copy buttons, plus shades and tints of the colour you picked. Where the browser allows it, the eyedropper picks from anywhere on your screen too.",
+    "HEX, RGB and HSL from any pixel, a palette, shades and tints. The image is never uploaded.",
+  ],
 ].map(([id, slug, title, intro, guide, detail]) => ({
   id,
   path: "/" + slug + "/",
@@ -111,6 +135,6 @@ export const editors = [
 export const editorGroups = [
   ["Edit video", ["cut", "merge", "split", "speed", "resize", "gif"]],
   ["Size and format", ["compress", "convert"]],
-  ["Images", ["image", "photocompress", "photoconvert"]],
+  ["Images", ["image", "photocompress", "photoconvert", "watermark", "imagepdf", "colorpicker"]],
   ["Audio", ["trim", "extract"]],
 ];

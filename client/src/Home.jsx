@@ -10,7 +10,7 @@ export default function Home() {
     <main className="home">
       <Headline prefix="Video tools that stay " accent="on your device." />
       <p className="intro">
-        Trim, merge, split, compress, convert and resize video, edit and compress photos, make a GIF, or
+        Trim, merge, split, compress, convert and resize video, edit, watermark and compress photos, make a PDF or a GIF, or
         cut audio, free in your browser. Your file is never uploaded.
       </p>
       <ul className="promises">
@@ -18,7 +18,7 @@ export default function Home() {
           <ShieldCheck size={17} /> No upload
         </li>
         <li>
-          <Sparkles size={17} /> No watermark
+          <Sparkles size={17} /> No Drift watermark
         </li>
         <li>
           <UserX size={17} /> No sign-up

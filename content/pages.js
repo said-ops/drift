@@ -139,7 +139,7 @@ for (const tool of editors) {
   pages[tool.path] = [
     copy.title,
     copy.desc,
-    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Then save your copy before leaving the page.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div>${copy.body}<details><summary>Where does my file go?</summary><p>Your file stays in this tab.${["image","photocompress","photoconvert"].includes(tool.id) ? " Photos use the browser's own image codecs, so there is no engine to download, and location and camera metadata are removed from the copy." : " Drift downloads the processing engine on first use (about 10 MB compressed). For limited device memory, try shorter clips."} Save the result before leaving the page.</p></details>${editorLinks(tool)}`,
+    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Then save your copy before leaving the page.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div>${copy.body}<details><summary>Where does my file go?</summary><p>Your file stays in this tab.${["image","photocompress","photoconvert","watermark","imagepdf","colorpicker"].includes(tool.id) ? " Photos use the browser's own image codecs, so there is no engine to download, and location and camera metadata are removed from the copy." : " Drift downloads the processing engine on first use (about 10 MB compressed). For limited device memory, try shorter clips."} Save the result before leaving the page.</p></details>${editorLinks(tool)}`,
   ];
 }
 for (const p of posts) {

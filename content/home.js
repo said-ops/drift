@@ -13,18 +13,19 @@ export const homeSections = `<section class="home-section" aria-labelledby="work
 </div>
 </section>
 <div class="quality-guide home-section"><h2>Your file never leaves your device</h2>
-<p>The thirteen editors never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing and converting and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why files stop at 500 MB. The processing engine downloads on first use, about 10 MB compressed. After that, your recording is nobody's business but yours.</p>
+<p>The sixteen tools never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing, converting and watermarking, image PDFs, colour picking and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why files stop at 500 MB. The processing engine downloads on first use, about 10 MB compressed. After that, your recording is nobody's business but yours.</p>
 <p>The transcript tool is the one exception, and it holds no file of yours. Drift's server reads the caption tracks of the public YouTube link you paste and sends the text back. There are no accounts anywhere on Drift, and nothing asks for your login or cookies.</p></div>`;
 
 export const exportSection = `<section class="home-section" aria-labelledby="exports-heading">
 <h2 id="exports-heading">What you save at the end</h2>
-<p class="section-lead">Few formats, on purpose. Each tool writes the file that plays in the most places, with no watermark added.</p>
+<p class="section-lead">Few formats, on purpose. Each tool writes the file that plays in the most places, with no Drift watermark added.</p>
 <dl class="format-list">
 <dt>MP4</dt><dd>Trimmed, merged, split, compressed, resized and speed changed video, with the sound when the source has any. The safe default for phones, TVs, editors and chat.</dd>
 <dt>MOV, MKV, WebM</dt><dd>From the <a href="/video-converter/">video converter</a>. MOV for Apple editors, MKV for desktop players, WebM for a website, slow to encode where the browser has no native VP8 encoder.</dd>
 <dt>MP3</dt><dd>Audio cut from a recording, or the soundtrack of a video, at 128, 192 or 320 kbps.</dd>
 <dt>GIF</dt><dd>A silent looping animation up to 20 seconds, for chat, a README or a help page.</dd>
-<dt>JPEG, PNG, WebP</dt><dd>Cropped, compressed and converted photos, with location and camera metadata removed. AVIF too, where the browser really encodes it.</dd>
+<dt>JPEG, PNG, WebP</dt><dd>Cropped, compressed, converted and watermarked photos, with location and camera metadata removed. AVIF too, where the browser really encodes it.</dd>
+<dt>PDF</dt><dd>Images a page each, A4, Letter or fitted, built in the tab. Photos inside, so text is not searchable.</dd>
 <dt>TXT, SRT, VTT</dt><dd>A transcript for reading, or subtitles for a player, an editor or the web.</dd>
 </dl>
 <p>Choosing between them? The blog compares <a href="/blog/mp3-vs-mp4/">MP3 and MP4</a>, works through <a href="/blog/mp3-bitrate/">MP3 bitrates</a> with real file sizes, and explains <a href="/blog/mp4-vs-webm-vs-mkv/">MP4, WebM and MKV</a> without pretending one extension is magic.</p>

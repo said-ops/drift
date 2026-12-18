@@ -6,17 +6,41 @@
 // JavaScript array; only the CRC pass reads them, streamed in chunks so
 // memory stays bounded however big the parts are.
 
-const table = new Uint32Array(256);
+// Slicing-by-8 tables: table 0 is the plain CRC32 table, each next
+// table is the previous one advanced by a byte. A 500 MB split is
+// checksummed eight bytes at a time instead of one, which is the
+// difference between a couple of seconds of "Zipping…" and ten.
+const tables = [new Uint32Array(256)];
 for (let n = 0; n < 256; n++) {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  table[n] = c;
+  tables[0][n] = c;
+}
+for (let t = 1; t < 8; t++) {
+  tables.push(new Uint32Array(256));
+  for (let n = 0; n < 256; n++)
+    tables[t][n] = (tables[t - 1][n] >>> 8) ^ tables[0][tables[t - 1][n] & 0xff];
 }
 
-// Incremental: crc32(second, crc32(first)) is crc32 of both together.
+// Incremental: crc32(second, crc32(first)) is crc32 of both together,
+// whatever size the chunks arrive in.
 export function crc32(bytes, previous = 0) {
   let c = previous ^ 0xffffffff;
-  for (const b of bytes) c = table[(c ^ b) & 0xff] ^ (c >>> 8);
+  const whole = bytes.length - (bytes.length % 8);
+  for (let i = 0; i < whole; i += 8) {
+    c ^= bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | (bytes[i + 3] << 24);
+    c =
+      tables[7][c & 0xff] ^
+      tables[6][(c >>> 8) & 0xff] ^
+      tables[5][(c >>> 16) & 0xff] ^
+      tables[4][c >>> 24] ^
+      tables[3][bytes[i + 4]] ^
+      tables[2][bytes[i + 5]] ^
+      tables[1][bytes[i + 6]] ^
+      tables[0][bytes[i + 7]];
+  }
+  for (let i = whole; i < bytes.length; i++)
+    c = tables[0][(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 

@@ -1,5 +1,6 @@
 import ImageEditor from "./ImageEditor.jsx";
 import Photos from "./Photos.jsx";
+import ImageTools from "./ImageTools.jsx";
 import Editor from "./Editor.jsx";
 import Merge from "./Merge.jsx";
 import Home from "./Home.jsx";
@@ -36,7 +37,7 @@ export default function App({ path }) {
       {tool && (
         <>
           <Waves />
-          {tool.id === "image" ? <ImageEditor /> : tool.id.startsWith("photo") ? <Photos tool={tool} /> : tool.id === "merge" ? <Merge tool={tool} /> : <Editor tool={tool} />}
+          {tool.id === "image" ? <ImageEditor /> : tool.id.startsWith("photo") ? <Photos tool={tool} /> : ["watermark","imagepdf","colorpicker"].includes(tool.id) ? <ImageTools tool={tool} /> : tool.id === "merge" ? <Merge tool={tool} /> : <Editor tool={tool} />}
         </>
       )}
       {path === "/youtube-transcript/" && (

@@ -12,6 +12,15 @@ test("CRC32 matches the known vectors, streamed or whole", () => {
     crc32(bytes("56789"), crc32(bytes("1234"))),
     crc32(bytes("123456789")),
   );
+  // Long enough to take the eight-at-a-time path, with a remainder,
+  // fed in chunks that do not line up with it. The expected value is
+  // zlib's CRC32 of the same bytes.
+  const long = new Uint8Array(100003).map((_, i) => (i * 37 + 11) % 256);
+  assert.equal(crc32(long), 0xc73e0346);
+  let streamed = 0;
+  for (let at = 0; at < long.length; at += 9999)
+    streamed = crc32(long.subarray(at, at + 9999), streamed);
+  assert.equal(streamed, 0xc73e0346);
 });
 
 test("zip names lose paths and never collide", () => {
