@@ -17,7 +17,7 @@ test("each editor has a distinct landing page and local export", () => {
   assert.equal(new Set(editors.map((t) => t.path)).size, 6);
   for (const tool of editors) {
     const page = pages[tool.path];
-    assert.ok(page[0].includes(tool.title));
+    assert.ok(page[0].toLowerCase().includes(tool.title.toLowerCase()));
     assert.match(page[2], /id="guide"/);
     const args = command(tool.id, settings, 2);
     assert.equal(args[args.indexOf("-i") + 1], "input");

@@ -1,4 +1,5 @@
 import { editors } from "../client/src/editors.js";
+import { editorCopy, youtubeCopy, socialCopy } from "./tool-copy.js";
 const posts = [
   {
     slug: "instagram-reels-to-mp4",
@@ -141,56 +142,56 @@ const posts = [
 ];
 const tools = {
   mp3: [
-    "YouTube to MP3 — Audio Downloader",
-    "Save the audio from your videos and Shorts as MP3. Compare 128, 192 and 320 kbps and estimate the size before preparing your file.",
+    "YouTube to MP3 Converter, 320 kbps",
+    "Convert public YouTube videos and Shorts to MP3 at 128, 192 or 320 kbps. Free online, no sign-up and nothing to install. Check the size first.",
     "How to save YouTube audio as MP3",
     "Choose Audio and MP3, paste a link and fetch the video. Pick a bitrate, then select Prepare MP3. When encoding finishes, select Download MP3 to save your audio.",
     "Which bitrate fits your recording?",
     "Try 128 kbps for speech, 192 kbps for mixed content or 320 kbps to reduce additional compression. A higher bitrate increases the file size and cannot restore missing detail.",
   ],
   webm: [
-    "YouTube to WebM — VP9 video",
-    "Prepare YouTube videos and Shorts as WebM with VP9 video and Opus audio.",
+    "YouTube to WebM Converter Online",
+    "Convert a public YouTube video or Short to WebM with VP9 video and Opus audio, for playback in modern browsers. Free online, no sign-up needed.",
     "How to save a WebM video",
     "Fetch your link, choose a resolution and select Prepare WebM. Keep the page open while Drift encodes the video. Click Download WebM when the file is ready.",
     "When should I choose WebM?",
     "WebM works well for playback in modern browsers. Drift converts the picture and sound, so preparation may take longer than MP4. Try a shorter clip first if you need to check player support.",
   ],
   mkv: [
-    "YouTube to MKV — Matroska video",
-    "Save an available video and audio pair in an MKV file without re-encoding the tracks.",
+    "YouTube to MKV Converter Online",
+    "Save a public YouTube video as MKV, with the available picture and sound copied into a Matroska file and no second compression pass. Free online.",
     "How to save a Matroska video",
     "Paste your link and choose an available resolution. Select Prepare MKV to combine the picture and audio, then Download MKV.",
     "Does MKV change video quality?",
     "Drift copies the tracks into a Matroska container without another compression pass. The player needs to support both MKV and the codecs in the source. Try MP4 for devices with limited format support.",
   ],
   m4a: [
-    "YouTube to M4A — AAC audio",
-    "Extract audio from your YouTube videos into an M4A file for listening on compatible devices.",
+    "YouTube to M4A Converter, AAC Audio",
+    "Extract audio from a public YouTube video or Short into an M4A file with AAC sound, for phone and desktop music players. Free, no sign-up needed.",
     "How to save M4A audio",
     "Fetch your video, select Prepare M4A and wait for the download button. Save the file to your music library.",
     "What is inside an M4A file?",
     "Drift uses AAC audio for M4A. If the available audio is already AAC, it can often be copied directly. M4A works in many phone and desktop music players.",
   ],
   opus: [
-    "YouTube to Opus — Audio downloader",
-    "Save a voice recording or music track from YouTube as an Opus audio file.",
+    "YouTube to Opus Converter Online",
+    "Save speech or music from a public YouTube video as an Opus audio file, small for its quality in players that support it. Free online, no sign-up.",
     "How to save Opus audio",
     "Copy your video link and fetch it in Drift. Choose Prepare Opus and download the audio once it is ready.",
     "Will my player open Opus files?",
     "Many modern players support Opus, which is useful for speech and music. If you plan to listen on an older car stereo, check a short file first or choose MP3.",
   ],
   wav: [
-    "YouTube to WAV — PCM audio",
-    "Prepare a WAV file from your video for trimming, waveform editing or use in an audio project.",
+    "YouTube to WAV Converter, PCM Audio",
+    "Prepare uncompressed WAV audio from a public YouTube video for trimming, waveform editing, sampling or an audio project. Free online, no sign-up.",
     "How to save a WAV file",
     "Paste the video link, fetch it and choose Prepare WAV. Check your free space before downloading a long recording.",
     "Why are WAV files larger?",
     "Drift decodes audio to uncompressed PCM. At 48 kHz, a minute of 16-bit stereo uses about 11.5 MB. This makes editing straightforward but cannot recover detail lost during upload.",
   ],
   mp4: [
-    "YouTube to MP4 — Video Downloader",
-    "Download your YouTube videos and vertical Shorts with audio. Choose a resolution and save the complete MP4 when ready.",
+    "YouTube to MP4 and Shorts Downloader",
+    "Download public YouTube videos and vertical Shorts as MP4 with sound, at a resolution the upload really offers. Free online, no sign-up or install.",
     "How to save a video as MP4",
     "Choose Video and MP4 and paste the link to a single video or Short. Fetch the video, compare available resolutions and select Prepare MP4. Click Download MP4 when the file is ready.",
     "Why do quality options vary?",
@@ -211,9 +212,10 @@ const blog = "/blog/";
 export const pages = {
   "/instagram-downloader/": [
     "Instagram Reels and Video Downloader | Drift",
-    "Save public Instagram Reels and video posts as MP4, or extract sound as MP3. Paste a post link, choose a format and save the prepared file.",
+    "Download public Instagram Reels, video posts and carousel clips as MP4, or save the sound as MP3. Free online with no login and nothing to install.",
     `<div id="guide" tabindex="-1"><h2>How to download Instagram Reels</h2><p>Open your Reel and tap Share, then Copy link. Paste the address above and select Fetch video. Check the creator and preview, choose MP4 and select Prepare MP4. When the file is ready, select Download MP4.</p></div>
  <div class="quality-guide"><h2>Instagram to MP3</h2><p>For a recording with speech or music, choose Audio and MP3. Select a bitrate and prepare the file. A silent post has no audio track to extract, so Drift offers video formats only.</p></div>
+ ${socialCopy.instagram}
  <div class="faq"><h2>Instagram download questions</h2>
  <details><summary>Can I download one video from a carousel?</summary><p>Open the slide you want in a browser. Copy the address with its img_index parameter so Drift knows which slide to fetch. Without that parameter Drift requests the first slide. Photo slides are unsupported.</p></details>
  <details><summary>Why did a shared link fail?</summary><p>Shared links can expire or lead to a sign-in screen. Open the post in a browser and copy the full address containing /reel/ or /p/. If the post requires sign-in, Drift cannot fetch it.</p></details>
@@ -222,10 +224,11 @@ export const pages = {
 
   "/tiktok-downloader/": [
     "TikTok Video and Audio Downloader | Drift",
-    "Save your TikTok videos in MP4, MKV or WebM, or extract the audio. Paste a public post link, choose a format and download when ready.",
+    "Download public TikTok videos as MP4 with sound, or save the TikTok audio as MP3. Short share links work. Free online, no login and no app needed.",
     `<div id="guide" tabindex="-1"><h2>How to download a TikTok video</h2>
  <p>Open a public video in TikTok and choose Share → Copy link. Paste the link above and select Fetch video. Check the creator and preview, choose your format and select Prepare. When the file is ready, click Download.</p></div>
  <div class="quality-guide"><h2>Keep the video or save the sound</h2><p>Choose MP4 for a video that keeps its original orientation. For a voice recording or a clip you want to listen to offline, choose Audio. Drift extracts the sound from the post, including speech and effects mixed into the video.</p></div>
+ ${socialCopy.tiktok}
  <div class="faq"><h2>TikTok download questions</h2>
  <details><summary>Can I paste a short TikTok share link?</summary><p>Yes. Drift accepts vm.tiktok.com, vt.tiktok.com and tiktok.com/t/ links. If the link has expired, open the post in your browser and copy its full address.</p></details>
  <details><summary>Which posts are supported?</summary><p>Use individual public videos you own or have permission to save. Profiles, photo slideshows, private posts and live streams are unsupported.</p></details>
@@ -238,6 +241,7 @@ export const pages = {
     `<div id="guide" tabindex="-1"><h2>How to download a Facebook video</h2>
  <p>Open a public video or Reel and choose Share, then Copy link. Paste the link above and select Fetch video. Check the page name and preview, choose your format and select Prepare. When the file is ready, click Download.</p></div>
  <div class="quality-guide"><h2>Facebook to MP3</h2><p>For an interview, a talk or a clip you want to listen to, choose Audio and MP3, then a bitrate. Drift uses the video's own soundtrack. A silent video has no sound to extract, so only video formats are offered.</p></div>
+ ${socialCopy.facebook}
  <div class="faq"><h2>Facebook download questions</h2>
  <details><summary>Which Facebook links work?</summary><p>Watch links, Reels, a page's individual video, a public video post, and share links such as fb.watch or facebook.com/share/v/. Profiles, photos, Stories, live streams and the ads library are unsupported.</p></details>
  <details><summary>Why did a public-looking video fail?</summary><p>Facebook asks many visitors to sign in, even for posts marked public. Open the link in a private browser window: if it asks you to log in there, Drift cannot fetch it either. Drift never asks for your Facebook login or cookies.</p></details>
@@ -259,11 +263,11 @@ const editorLinks = (current) =>
     )
     .join("")}</div></div>`;
 for (const tool of editors) {
+  const copy = editorCopy[tool.id];
   pages[tool.path] = [
-    tool.title + " online | Drift",
-    tool.intro +
-      " Process files privately in your browser and preview the result before downloading.",
-    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Preview the result and select Download to save your copy.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div><details><summary>Where does my file go?</summary><p>Your file stays in this tab. Drift downloads the processing engine on first use (about 10 MB compressed). Save the result before leaving the page. For limited device memory, try shorter clips.</p></details>${editorLinks(tool)}`,
+    copy.title,
+    copy.desc,
+    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Preview the result and select Download to save your copy.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div>${copy.body}<details><summary>Where does my file go?</summary><p>Your file stays in this tab. Drift downloads the processing engine on first use (about 10 MB compressed). Save the result before leaving the page. For limited device memory, try shorter clips.</p></details>${editorLinks(tool)}`,
   ];
 }
 for (const [
@@ -273,7 +277,7 @@ for (const [
   pages["/youtube-to-" + format + "/"] = [
     title + " | Drift",
     desc,
-    `<div id="guide" tabindex="-1"><h2>${heading}</h2><p>${steps}</p></div><div class="quality-guide"><h2>${question}</h2><p>${answer}</p></div>${more}`,
+    `<div id="guide" tabindex="-1"><h2>${heading}</h2><p>${steps}</p></div><div class="quality-guide"><h2>${question}</h2><p>${answer}</p></div>${youtubeCopy[format] || ""}${more}`,
   ];
 }
 for (const p of posts) {
@@ -282,6 +286,28 @@ for (const p of posts) {
     p.intro,
     `<div class="reading"><a href="/blog/">← Drift blog</a><h1>${p.title}</h1><p class="lead">${p.intro}</p>${p.body}<a class="cta" href="${p.platform ? "/" + p.platform.toLowerCase() + "-downloader/" : "/youtube-to-" + p.format + "/"}">Open the ${p.platform || p.format.toUpperCase()} downloader →</a></div>`,
   ];
+}
+// FAQ structured data read back out of the copy above, so the schema can
+// never promise something the page does not say.
+export function faqData(body) {
+  const text = (part) =>
+    part
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim();
+  const questions = [
+    ...body.matchAll(
+      /<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g,
+    ),
+  ].map(([, q, a]) => ({
+    "@type": "Question",
+    name: text(q),
+    acceptedAnswer: { "@type": "Answer", text: text(a) },
+  }));
+  return questions.length
+    ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions }
+    : null;
 }
 export function render(html, path) {
   const page = pages[path];
@@ -310,5 +336,11 @@ export function render(html, path) {
       `<script type="application/ld+json">${JSON.stringify(data)}</script></head>`,
     );
   }
+  const faq = page && !path.startsWith(blog) && faqData(page[2]);
+  if (faq)
+    html = html.replace(
+      "</head>",
+      `<script type="application/ld+json">${JSON.stringify(faq).replace(/</g, "\\u003c")}</script></head>`,
+    );
   return html.replace("</body>", links + "</body>");
 }
