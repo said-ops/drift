@@ -4,12 +4,58 @@
 export const homeSections = `<section class="home-section" aria-labelledby="workflows-heading">
 <h2 id="workflows-heading">One file, a few small jobs</h2>
 <p class="section-lead">Most recordings need more than one step. These are the paths people actually take through Drift, and the file stays on your device for every editor step.</p>
-<div class="workflow-grid">
-<div><h3>A clip that fits in chat</h3><p><a href="/video-trimmer/">Trim the part you mean</a> first, then <a href="/video-compressor/">compress it for Discord, WhatsApp or email</a> and check the estimated size against the limit you are trying to meet. Cutting a long video down usually saves more than squeezing the picture harder.</p></div>
-<div><h3>A vertical post</h3><p>Cut the moment first, then open the <a href="/video-resizer/">video resizer</a> and choose 9:16 for TikTok, Reels or Shorts. Preview the edges: a centre crop is where captions and faces get lost.</p></div>
-<div><h3>A ringtone or a sample</h3><p>Turn a video of your own into sound with <a href="/mp4-to-mp3/">MP4 to MP3</a>, then cut the chorus on the waveform in the <a href="/audio-trimmer/">audio trimmer and MP3 cutter</a> and listen to it loop before you save it.</p></div>
-<div><h3>Several clips, one file</h3><p><a href="/video-trimmer/">Trim each clip</a> to the part that matters, then <a href="/video-merge/">merge them in order</a>. The first clip sets the frame, so put the shape you want first. Too long instead? <a href="/video-split/">Split it into equal parts</a>.</p></div>
-<div><h3>Notes from a lecture</h3><p>Read the <a href="/youtube-transcript/">transcript</a> with timestamps, save it as TXT for your notes, and turn one diagram or reaction from your own recording into a <a href="/video-to-gif/">looping GIF</a>.</p></div>
+<div class="route-map">
+<div class="route">
+<svg class="route-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C70 6 125 6 190 30 C285 54 365 54 460 30 C575 4 665 4 775 30"/></svg>
+<span class="route-file" aria-hidden="true">MP4</span>
+<ol>
+<li class="stop start"><i aria-hidden="true"></i><b>Your recording</b><span>Long, and too big to send.</span></li>
+<li class="stop meet"><i aria-hidden="true"></i><a href="/video-trimmer/">Trim the part you mean</a><span>Cutting a long video down usually saves more than squeezing the picture harder.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/video-compressor/">Compress it for Discord, WhatsApp or email</a><span>Check the estimated size against the limit you are trying to meet.</span></li>
+<li class="stop end"><i aria-hidden="true"></i><h3>A clip that fits in chat</h3></li>
+</ol>
+</div>
+<div class="route">
+<svg class="route-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C70 54 125 54 190 30 C285 6 365 6 460 30 C575 56 665 56 775 30"/></svg>
+<span class="route-file" aria-hidden="true">MP4</span>
+<ol>
+<li class="stop start"><i aria-hidden="true"></i><b>Your recording</b><span>One moment worth posting.</span></li>
+<li class="stop meet"><i aria-hidden="true"></i><a href="/video-trimmer/">Trim the moment first</a><span>Keep the seconds people will actually watch.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/video-resizer/">Video resizer, 9:16</a><span>For TikTok, Reels or Shorts. Preview the edges: a centre crop is where captions and faces get lost.</span></li>
+<li class="stop end"><i aria-hidden="true"></i><h3>A vertical post</h3></li>
+</ol>
+</div>
+<div class="route">
+<svg class="route-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C70 10 125 10 190 30 C285 50 365 50 460 30 C575 8 665 8 775 30"/></svg>
+<span class="route-file" aria-hidden="true">MP4</span>
+<ol>
+<li class="stop start"><i aria-hidden="true"></i><b>A video of your own</b><span>The song is in there somewhere.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/mp4-to-mp3/">MP4 to MP3</a><span>Turn it into sound, nothing else.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/audio-trimmer/">Audio trimmer and MP3 cutter</a><span>Cut the chorus on the waveform, and listen to it loop before you save it.</span></li>
+<li class="stop end"><i aria-hidden="true"></i><h3>A ringtone or a sample</h3></li>
+</ol>
+</div>
+<div class="route">
+<svg class="route-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C70 52 125 52 190 30 C285 8 365 8 460 30 C575 54 665 54 775 30"/></svg>
+<span class="route-file" aria-hidden="true">Clips</span>
+<ol>
+<li class="stop start"><i aria-hidden="true"></i><b>Several clips</b><span>Or one that runs too long.</span></li>
+<li class="stop meet"><i aria-hidden="true"></i><a href="/video-trimmer/">Trim each clip</a><span>To the part that matters, one by one.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/video-merge/">Merge them in order</a><span>The first clip sets the frame, so put the shape you want first. Too long instead? <a href="/video-split/">Split it into equal parts</a>.</span></li>
+<li class="stop end"><i aria-hidden="true"></i><h3>One file</h3></li>
+</ol>
+</div>
+<div class="route">
+<svg class="route-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C70 8 125 8 190 30 C285 52 365 52 460 30 C575 6 665 6 775 30"/></svg>
+<span class="route-file" aria-hidden="true">Link</span>
+<ol>
+<li class="stop start"><i aria-hidden="true"></i><b>A lecture</b><span>A public YouTube link.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/youtube-transcript/">Transcript, with timestamps</a><span>The one server step: Drift reads the captions, you save the TXT for your notes.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/video-to-gif/">A looping GIF</a><span>One diagram or reaction, from your own recording.</span></li>
+<li class="stop end"><i aria-hidden="true"></i><h3>Notes from a lecture</h3></li>
+</ol>
+</div>
+<p class="route-legend"><i class="legend-stop" aria-hidden="true"></i> a tool <i class="legend-meet" aria-hidden="true"></i> the trimmer, where three routes meet <i class="legend-end" aria-hidden="true"></i> what you save</p>
 </div>
 </section>
 <div class="quality-guide home-section"><h2>Your file never leaves your device</h2>
