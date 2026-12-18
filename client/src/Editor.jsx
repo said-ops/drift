@@ -67,8 +67,11 @@ export default function Editor({ tool }) {
     preview.current = false;
   }
   function change(k, v) {
-    if (trim) player.current.pause();
-    clear();
+    // Export preferences leave the current selection preview running.
+    if (trim && (k === "fade" || k === "rate")) {
+      save(null);
+      fail("");
+    } else clear();
     settings((old) => ({ ...old, [k]: v }));
   }
   function select(f) {
@@ -242,7 +245,31 @@ export default function Editor({ tool }) {
           </small>
         </button>
       ) : (
-        <section className="desk">
+        <section
+          className="desk"
+          onPointerDownCapture={
+            trim
+              ? (event) => {
+                  event.currentTarget.dataset.pointer = "true";
+                }
+              : undefined
+          }
+          onKeyDownCapture={
+            trim
+              ? (event) => {
+                  delete event.currentTarget.dataset.pointer;
+                }
+              : undefined
+          }
+          onBlurCapture={
+            trim
+              ? (event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    delete event.currentTarget.dataset.pointer;
+                }
+              : undefined
+          }
+        >
           <div className="filebar">
             <Icon />
             <strong>{file.name}</strong>

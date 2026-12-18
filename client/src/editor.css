@@ -667,3 +667,13 @@
     font-size: 12px;
   }
 }
+
+/* The time inputs already have a visible caret. Avoid a second ring around their labels. */
+.sound-desk label:focus-within,
+.desk[data-pointer] .sound-desk :focus-visible {
+  outline: none;
+}
+.sound-desk .markers input:focus-visible {
+  outline-color: #211e1c;
+  outline-offset: -3px;
+}
