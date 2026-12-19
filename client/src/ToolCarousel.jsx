@@ -240,7 +240,19 @@ export default function ToolCarousel() {
             key={name}
             type="button"
             aria-pressed={i === active}
-            onClick={() => setActive(i)}
+            onClick={(event) => {
+              setActive(i);
+              const tab = event.currentTarget;
+              const row = tab.parentElement;
+              if (row.scrollWidth <= row.clientWidth) return;
+              const offset = tab.getBoundingClientRect().left - row.getBoundingClientRect().left;
+              row.scrollBy({
+                left: offset + (tab.offsetWidth - row.offsetWidth) / 2,
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              });
+            }}
           >
             {name}
             <span>{tools.length}</span>

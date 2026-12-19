@@ -1409,22 +1409,27 @@ html:not(.dark) .brand img {
     --arc-ratio: 0.94;
   }
 }
-@media (max-width: 375px) {
-  .arc-tabs button {
-    padding: 7px 9px;
-    font-size: 12.5px;
-  }
-  .arc-tabs button span {
-    display: none;
-  }
-}
 @media (max-width: 640px) {
   .tool-carousel {
     --arc-card: min(74vw, 290px);
     --arc-ratio: 0.8;
   }
+  .arc-tabs {
+    max-width: calc(100% - 24px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    vertical-align: middle;
+  }
+  .arc-tabs::-webkit-scrollbar {
+    display: none;
+  }
   .arc-tabs button {
-    padding: 8px 12px;
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+    min-height: 44px;
+    padding: 8px 16px;
     font-size: 13.5px;
     gap: 6px;
   }
@@ -2496,8 +2501,4 @@ html.dark .toasts .toast.success {
 @media (prefers-reduced-motion: reduce) {
   .faq-list summary:before,
   .faq-list summary:after { transition: none; }
-}
-@media (max-width: 510px) {
-  .arc-tabs {display:grid;grid-template-columns:1fr 1fr;border-radius:24px}
-  .arc-tabs button {min-height:42px;justify-content:center}
 }
