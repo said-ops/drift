@@ -90,7 +90,7 @@ const editorLinksFor = (ids) =>
 export const footer = `<footer class="site-footer">
 <div class="footer-grid">
 <div class="footer-brand"><a class="brand" href="/"><img src="/drift.svg" width="48" height="40" alt="">Drift</a>
-<p>Eighteen tools to trim, merge, split, compress and convert video, edit photos, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
+<p>Twenty-one tools to trim, merge, split, compress and convert video, edit photos, work with PDFs, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
 ${editorGroups.map(([title, ids]) => column(title, editorLinksFor(ids))).join("")}
 ${column("Drift", [
   ["/", "All tools"],
@@ -125,7 +125,7 @@ for (const tool of editors) {
   pages[tool.path] = [
     copy.title,
     copy.desc,
-    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Then save your copy before leaving the page.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div>${copy.body}<details><summary>Where does my file go?</summary><p>Your file stays in this tab.${["image","photocompress","photoconvert","watermark","imagepdf","colorpicker","filters","blur"].includes(tool.id) ? " Photos use the browser's own image codecs, so there is no engine to download, and location and camera metadata are removed from the copy." : " Drift downloads the processing engine on first use (about 10 MB compressed). For limited device memory, try shorter clips."} Save the result before leaving the page.</p></details>${editorLinks(tool)}`,
+    `<div id="guide" tabindex="-1"><h2>How it works</h2><p>Choose a file from your device, adjust the settings and start the export. Then save your copy before leaving the page.</p></div><div class="quality-guide"><h2>${tool.title} tips</h2><p>${tool.guide}</p></div>${copy.body}<details><summary>Where does my file go?</summary><p>Your file stays in this tab.${tool.id.startsWith("pdf") ? " PDF processing happens locally. Use unlocked documents only." : ["image","photocompress","photoconvert","watermark","imagepdf","colorpicker","filters","blur"].includes(tool.id) ? " Photos use the browser's own image codecs, so there is no engine to download, and location and camera metadata are removed from the copy." : " Drift downloads the processing engine on first use (about 10 MB compressed). For limited device memory, try shorter clips."} Save the result before leaving the page.</p></details>${editorLinks(tool)}`,
   ];
 }
 for (const p of posts) {

@@ -1,3 +1,4 @@
+import PdfTools from "./PdfTools.jsx";
 import ImageEditor from "./ImageEditor.jsx";
 import Photos from "./Photos.jsx";
 import ImageTools from "./ImageTools.jsx";
@@ -37,7 +38,7 @@ export default function App({ path }) {
       {tool && (
         <>
           <Waves />
-          {tool.id === "image" ? <ImageEditor tool={tool} /> : tool.id.startsWith("photo") ? <Photos tool={tool} /> : ["watermark","imagepdf","colorpicker"].includes(tool.id) ? <ImageTools tool={tool} /> : ["filters","blur"].includes(tool.id) ? <PhotoEffects tool={tool} /> : tool.id === "merge" ? <Merge tool={tool} /> : <Editor tool={tool} />}
+          {tool.id.startsWith("pdf") ? <PdfTools tool={tool}/> : tool.id === "image" ? <ImageEditor tool={tool} /> : tool.id.startsWith("photo") ? <Photos tool={tool} /> : ["watermark","imagepdf","colorpicker"].includes(tool.id) ? <ImageTools tool={tool} /> : ["filters","blur"].includes(tool.id) ? <PhotoEffects tool={tool} /> : tool.id === "merge" ? <Merge tool={tool} /> : <Editor tool={tool} />}
         </>
       )}
       {path === "/" && (
@@ -52,7 +53,7 @@ export default function App({ path }) {
             That page is <em>not here.</em>
           </h1>
           <p className="intro">
-            Drift is eighteen video, photo and audio tools that run in your
+            Drift is twenty-one video, photo, PDF and audio tools that run in your
             browser, with no upload and no account.
           </p>
           <p>

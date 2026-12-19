@@ -3,7 +3,7 @@ import "./tray.css";
 
 // Keep controls mounted across section changes so focused inputs and file
 // pickers can retain their state. Each child is one group of settings.
-export default function Tray({ labels, children, ready = true }) {
+export default function Tray({ labels, children, ready = true, onSelect }) {
   const [active, select] = useState(0),
     ref = useRef();
   useEffect(() => {
@@ -21,7 +21,10 @@ export default function Tray({ labels, children, ready = true }) {
             type="button"
             key={label}
             aria-pressed={active === i}
-            onClick={() => select(i)}
+            onClick={() => {
+              select(i);
+              onSelect?.(i);
+            }}
           >
             {label}
           </button>

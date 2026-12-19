@@ -49,23 +49,29 @@ export default function ImageEditor({ tool }) {
     [saved, setSaved] = useState(null),
     [busy, setBusy] = useState(false);
   useErrorToast(error);
-  useEffect(() => setSaved(null), [quality, flip, turn, crop, width, format]);
+
   const img = photo?.img,
     w = turn % 2 ? img?.height : img?.width,
     h = turn % 2 ? img?.width : img?.height;
-  const sourceWidth = Math.max(1, Math.round((w * crop.width) / 100)),
-    sourceHeight = Math.max(1, Math.round((h * crop.height) / 100));
+  const [panel, setPanel] = useState(0),
+    [useCrop, setUseCrop] = useState(true);
+  const frame = useCrop ? crop : full;
+  useEffect(() => setSaved(null), [quality, flip, turn, frame, width, format]);
+  const sourceWidth = Math.max(1, Math.round((w * frame.width) / 100)),
+    sourceHeight = Math.max(1, Math.round((h * frame.height) / 100));
   const outW = width ?? sourceWidth,
     outH = Math.max(1, Math.round((outW * sourceHeight) / sourceWidth));
   useEffect(() => () => img?.close(), [img]);
   useEffect(() => {
     if (!img) return;
     const canvas = preview.current,
-      scale = Math.min(1, 1400 / w, 1050 / h);
-    canvas.width = Math.max(1, Math.round(w * scale));
-    canvas.height = Math.max(1, Math.round(h * scale));
-    paint(canvas, img, turn, w, h, full, flip);
-  }, [img, turn, w, h, flip]);
+      pw = panel ? Number(outW) || sourceWidth : w,
+      ph = panel && outW ? outH : h,
+      scale = Math.min(1, 1400 / pw, 1050 / ph);
+    canvas.width = Math.max(1, Math.round(pw * scale));
+    canvas.height = Math.max(1, Math.round(ph * scale));
+    paint(canvas, img, turn, w, h, panel ? frame : full, flip);
+  }, [img, turn, w, h, flip, panel, frame, outW, outH, sourceWidth]);
   function reset(next = 0) {
     rotate(next);
     setFlip(false);
@@ -102,6 +108,8 @@ export default function ImageEditor({ tool }) {
       const bitmap = await createImageBitmap(f);
       reset();
       setSaved(null);
+      setPanel(0);
+      setUseCrop(true);
       setPhoto({ img: bitmap, name: f.name });
       setFormat(f.type.split("/")[1].toUpperCase());
     } catch {
@@ -138,7 +146,7 @@ export default function ImageEditor({ tool }) {
         ctx.fillStyle = "white";
         ctx.fillRect(0, 0, outW, outH);
       }
-      paint(canvas, img, turn, w, h, crop, flip);
+      paint(canvas, img, turn, w, h, frame, flip);
       const blob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/" + format.toLowerCase(), quality / 100),
       );
@@ -220,25 +228,42 @@ export default function ImageEditor({ tool }) {
           <div className="photo-work">
             <div className="photo-stage">
               <Print name={photo.name} detail={`${w} × ${h}`}>
-                <ReactCrop
-                  crop={crop}
-                  aspect={ratios[shape]}
-                  disabled={busy}
-                  keepSelection
-                  ruleOfThirds
-                  onChange={(_, c) => {
-                    if (c.width && c.height) {
-                      setCrop(c);
-                      setWidth(null);
-                    }
-                  }}
-                >
-                  <canvas ref={preview} aria-label="Photo crop preview" />
-                </ReactCrop>
+                {panel ? (
+                  <canvas ref={preview} aria-label="Export preview" />
+                ) : (
+                  <ReactCrop
+                    crop={crop}
+                    aspect={ratios[shape]}
+                    disabled={busy}
+                    keepSelection
+                    ruleOfThirds
+                    onChange={(_, c) => {
+                      if (c.width && c.height) {
+                        setCrop(c);
+                        setWidth(null);
+                      }
+                    }}
+                  >
+                    <canvas ref={preview} aria-label="Photo crop preview" />
+                  </ReactCrop>
+                )}
               </Print>
             </div>
             <fieldset disabled={busy} className="controls">
-              <Tray labels={["Crop", "Resize", "Export"]}>
+              <Tray
+                onSelect={(i) => {
+                  setPanel(i);
+                  if (i === 0 && !useCrop) {
+                    setUseCrop(true);
+                    setWidth(null);
+                  }
+                  if (i === 1 && panel === 0) {
+                    setUseCrop(false);
+                    setWidth(null);
+                  }
+                }}
+                labels={["Crop", "Resize", "Export"]}
+              >
                 <>
                   <div className="choices">
                     <div>
@@ -284,6 +309,19 @@ export default function ImageEditor({ tool }) {
                   </small>
                 </>
                 <>
+                  {(crop.width < 100 || crop.height < 100) && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={useCrop}
+                        onChange={(e) => {
+                          setUseCrop(e.target.checked);
+                          setWidth(null);
+                        }}
+                      />{" "}
+                      Resize cropped area only
+                    </label>
+                  )}
                   <div className="pixels">
                     <label>
                       Width
