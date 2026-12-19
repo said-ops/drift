@@ -716,9 +716,11 @@ function ImagePdf({ tool }) {
   const grid = useRef(),
     drag = useRef(null);
   const [held, setHeld] = useState(null);
+  const dragged = useRef(false);
   const grip = (i) => ({
     onPointerDown: (e) => {
       if (busy || e.button > 0) return;
+      dragged.current = false;
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       drag.current = {
@@ -741,6 +743,10 @@ function ImagePdf({ tool }) {
     },
     onPointerMove: (e) => {
       if (!drag.current || held?.from !== i) return;
+      if (
+        Math.hypot(e.clientX - drag.current.x, e.clientY - drag.current.y) > 5
+      )
+        dragged.current = true;
       // Fifty pages do not fit a screen: nudge the page along when
       // the pointer rides an edge.
       const strip = grid.current;
@@ -1016,7 +1022,7 @@ function ImagePdf({ tool }) {
               <strong>Page order</strong>
               {items.length > 1 && (
                 <small className="pdf-drag-hint">
-                  Drag a page by its grip to reorder it.
+                  Drag a page to reorder it. Tap to edit.
                 </small>
               )}
               <ul className="pdf-pages" ref={grid}>
@@ -1052,7 +1058,7 @@ function ImagePdf({ tool }) {
                         held?.from === i
                           ? "held"
                           : held?.to === i
-                            ? "drop-on"
+                            ? "drop-on " + (held.from < i ? "after" : "before")
                             : ""
                       }
                       style={
@@ -1066,6 +1072,13 @@ function ImagePdf({ tool }) {
                       <button
                         type="button"
                         className="pdf-page"
+                        {...(items.length > 1 ? grip(i) : {})}
+                        onClickCapture={(e) => {
+                          if (e.detail && dragged.current) {
+                            e.stopPropagation();
+                            dragged.current = false;
+                          }
+                        }}
                         aria-pressed={one.key === chosen}
                         aria-label={`Edit page ${i + 1}, ${one.file.name}`}
                         onClick={() =>

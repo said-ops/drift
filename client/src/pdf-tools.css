@@ -104,3 +104,199 @@
     padding-inline: 4px;
   }
 }
+.sheets {
+  min-width: 0;
+}
+.sheetline,
+.sheetstrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sheetline strong {
+  margin-right: auto;
+  font-size: 14px;
+}
+.sheetline button {
+  font-weight: 700;
+}
+.sheetstrip {
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding: 5px 2px;
+  scroll-snap-type: x proximity;
+}
+.sheet {
+  flex: 0 0 88px;
+  scroll-snap-align: start;
+}
+.sheet button {
+  width: 100%;
+  font-weight: 700;
+}
+.sheet .paper {
+  position: relative;
+  height: 112px;
+  padding: 4px;
+  background: #8882;
+  border: 2px solid transparent;
+  border-radius: 9px;
+}
+.sheet .paper[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.paper span {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid #8888;
+}
+.paper[aria-pressed="true"] span {
+  background: var(--accent);
+  color: white;
+}
+.paper canvas,
+.bigpage canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.sheets dialog {
+  margin: auto;
+  width: min(94vw, 850px);
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.sheets dialog::backdrop {
+  background: #080c20bb;
+}
+.bigpage {
+  height: 68dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #8882;
+}
+@media (max-width: 500px) {
+  .sheet {
+    flex-basis: 78px;
+  }
+  .sheet .paper {
+    height: 96px;
+  }
+}
+.pdfstack {
+  padding: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.pdfstack > div {
+  position: relative;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  cursor: grab;
+  user-select: none;
+}
+.pdfstack .moving {
+  cursor: grabbing;
+  z-index: 2;
+  opacity: 0.82;
+  box-shadow: 0 10px 28px #12123035;
+  background: var(--panel);
+  border-color: var(--accent);
+}
+.doccover {
+  position: relative;
+  width: 44px;
+  height: 56px;
+  background: #8882;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  margin-right: 6px;
+}
+.doccover img {
+  max-height: 56px;
+  max-width: 44px;
+  box-shadow: 0 2px 4px #1112;
+}
+.doccover b {
+  position: absolute;
+  bottom: -3px;
+  left: -4px;
+  background: var(--accent);
+  color: white;
+  font-size: 11px;
+  border-radius: 12px;
+  padding: 2px 6px;
+}
+.pdfstack .land-before::before,
+.pdfstack .land-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  z-index: 3;
+}
+.pdfstack .land-before::before {
+  top: -8px;
+}
+.pdfstack .land-after::after {
+  bottom: -8px;
+}
+.pdf-pages li:not(:only-child) .pdf-page {
+  touch-action: none;
+  cursor: grab;
+}
+.pdf-pages .drop-on {
+  position: relative;
+}
+.pdf-pages .drop-on::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -6px;
+  width: 4px;
+  background: var(--accent);
+  border-radius: 4px;
+  z-index: 6;
+}
+.pdf-pages .drop-on.after::before {
+  left: auto;
+  right: -6px;
+}
+@media (max-width: 520px) {
+  .pdfstack > div {
+    display: grid;
+    grid-template-columns: 44px 1fr 38px 38px 38px;
+    gap: 3px;
+  }
+  .pdfstack .doccover {
+    grid-row: 1/3;
+  }
+  .pdfstack span {
+    grid-column: 2/-1;
+  }
+  .pdfstack button:first-of-type {
+    grid-column: 3;
+  }
+}
+.pdfstack :is(.doccover, span) {
+  touch-action: none;
+}

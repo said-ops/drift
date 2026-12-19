@@ -1,16 +1,10 @@
+import PdfPreview from "./PdfPreview.jsx";
 import { useState, useRef, useEffect } from "react";
-import {
-  ChevronUp,
-  ChevronDown,
-  GripVertical,
-  X,
-  Download,
-  Plus,
-} from "lucide-react";
+import { ChevronUp, ChevronDown, X, Download, Plus } from "lucide-react";
 import { ToolHead } from "./Bench.jsx";
 import { EmptyTable } from "./LightTable.jsx";
 import { zipBlob } from "./zip.js";
-import { ranges, openJpg, combine, jpg } from "./pdf-pages.js";
+import { ranges, openJpg, combine, jpg, cover } from "./pdf-pages.js";
 import "./pdf-tools.css";
 
 export default function PdfTools({ tool }) {
@@ -31,9 +25,9 @@ export default function PdfTools({ tool }) {
     total = files.reduce((n, f) => n + f.count, 0);
   useEffect(
     () => () => {
-      if (images) first?.doc.destroy();
+      if (!merge) first?.doc.destroy();
     },
-    [first, images],
+    [first, merge],
   );
   useEffect(() => {
     if (first && matchMedia("(max-width:760px)").matches)
@@ -43,7 +37,8 @@ export default function PdfTools({ tool }) {
     invalid = "";
   if (first && !merge)
     try {
-      groups = ranges(range, total);
+      if (range === "none") invalid = "Select a page to export.";
+      else groups = ranges(range, total);
     } catch (e) {
       invalid = e.message;
     }
@@ -64,14 +59,20 @@ export default function PdfTools({ tool }) {
     try {
       for (const file of incoming) {
         status("Opening " + file.name + "…");
-        const doc = images
+        const doc = !merge
           ? await openJpg(file)
           : await (
               await import("pdf-lib")
             ).PDFDocument.load(await file.arrayBuffer());
-        const count = images ? doc.numPages : doc.getPageCount();
+        const count = !merge ? doc.numPages : doc.getPageCount();
         if (!count) throw Error();
-        next.push({ name: file.name, count, doc });
+        next.push({
+          name: file.name,
+          count,
+          doc,
+          file,
+          thumbnail: merge ? await cover(file) : null,
+        });
       }
       list(next);
     } catch {
@@ -107,6 +108,9 @@ export default function PdfTools({ tool }) {
           });
         }
       } else {
+        const source = await (
+          await import("pdf-lib")
+        ).PDFDocument.load(await first.file.arrayBuffer());
         const batches =
           mode === "one"
             ? [pages]
@@ -123,7 +127,7 @@ export default function PdfTools({ tool }) {
               "-" +
               (mode === "one" ? "extracted" : "part-" + (results.length + 1)) +
               ".pdf",
-            blob: await combine([{ doc: first.doc, pages: batch }]),
+            blob: await combine([{ doc: source, pages: batch }]),
           });
         }
       }
@@ -211,41 +215,93 @@ export default function PdfTools({ tool }) {
             </div>
             {merge ? (
               <>
+                <small>Drag a document into place or use the arrows.</small>
                 <div className="pdfstack" {...drop}>
                   {files.map((f, i) => (
                     <div
                       key={i}
                       data-pos={i}
-                      className={moving === i ? "moving" : ""}
+                      className={
+                        moving?.from === i
+                          ? "moving"
+                          : moving?.to === i
+                            ? moving.from < i
+                              ? "land-after"
+                              : "land-before"
+                            : ""
+                      }
+                      onPointerDown={(e) => {
+                        if (
+                          busy ||
+                          files.length < 2 ||
+                          !e.isPrimary ||
+                          e.button !== 0 ||
+                          e.target.closest("button")
+                        )
+                          return;
+                        const row = e.currentTarget;
+                        row.setPointerCapture(e.pointerId);
+                        move({
+                          from: i,
+                          to: i,
+                          y: e.clientY,
+                          scroll: row.parentNode.scrollTop,
+                          dy: 0,
+                        });
+                      }}
+                      onPointerMove={(e) => {
+                        const row = e.currentTarget;
+                        if (
+                          moving?.from !== i ||
+                          !row.hasPointerCapture(e.pointerId)
+                        )
+                          return;
+                        const stack = row.parentNode,
+                          box = stack.getBoundingClientRect();
+                        if (e.clientY < box.top + 22) stack.scrollTop -= 12;
+                        if (e.clientY > box.bottom - 22) stack.scrollTop += 12;
+                        let to = i;
+                        for (const [n, other] of Array.from(
+                          stack.children,
+                        ).entries()) {
+                          if (n === i) continue;
+                          const r = other.getBoundingClientRect(),
+                            mid = n < i ? r.bottom - 8 : r.top + 8;
+                          if (n < i && e.clientY < mid) to = Math.min(n, to);
+                          if (n > i && e.clientY > mid) to = Math.max(n, to);
+                        }
+                        move({
+                          ...moving,
+                          to,
+                          dy:
+                            e.clientY -
+                            moving.y +
+                            stack.scrollTop -
+                            moving.scroll,
+                        });
+                      }}
+                      style={
+                        moving?.from === i
+                          ? {
+                              transform:
+                                "translateY(" + moving.dy + "px) scale(.96)",
+                            }
+                          : undefined
+                      }
+                      onPointerUp={(e) => {
+                        if (moving?.from === i && e.isPrimary) {
+                          reorder(i, moving.to);
+                          move(null);
+                        }
+                      }}
+                      onLostPointerCapture={() => move(null)}
                     >
-                      <button
-                        className="grip"
-                        aria-label={"Drag document " + (i + 1)}
-                        onPointerDown={(e) => {
-                          e.currentTarget.setPointerCapture(e.pointerId);
-                          move(i);
-                        }}
-                        onLostPointerCapture={() => move(null)}
-                        onPointerMove={(e) => {
-                          if (moving === null) return;
-                          const stack = e.currentTarget.parentNode.parentNode,
-                            box = stack.getBoundingClientRect();
-                          if (e.clientY < box.top + 26) stack.scrollTop -= 16;
-                          if (e.clientY > box.bottom - 26)
-                            stack.scrollTop += 16;
-                          const row = document
-                            .elementFromPoint(e.clientX, e.clientY)
-                            ?.closest("[data-pos]");
-                          if (row && stack.contains(row)) {
-                            const target = Number(row.dataset.pos);
-                            reorder(moving, target);
-                            move(target);
-                          }
-                        }}
-                      >
-                        <GripVertical size={19} />
-                        {i + 1}
-                      </button>
+                      <div className="doccover">
+                        {f.thumbnail && (
+                          <img draggable={false} src={f.thumbnail} alt="" />
+                        )}
+                        <b>{i + 1}</b>
+                      </div>
                       <span>
                         <strong>{f.name}</strong>
                         <small>
@@ -284,12 +340,15 @@ export default function PdfTools({ tool }) {
               </>
             ) : (
               <>
+                <PdfPreview doc={first.doc} groups={groups} select={select} />
                 <label>
                   Pages
                   <input
                     type="text"
-                    value={range}
-                    placeholder="All pages"
+                    value={range === "none" ? "" : range}
+                    placeholder={
+                      range === "none" ? "No pages selected" : "All pages"
+                    }
                     onChange={(e) => select(e.target.value)}
                   />
                 </label>

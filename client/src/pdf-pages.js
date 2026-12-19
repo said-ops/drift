@@ -61,3 +61,29 @@ export async function jpg(doc, index, dpi, quality) {
     page.cleanup();
   }
 }
+
+// Keep only the small cover after opening a document for merging.
+export async function cover(file) {
+  let doc;
+  try {
+    doc = await openJpg(file);
+    const page = await doc.getPage(1);
+    const size = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({
+      scale: 180 / Math.max(size.width, size.height),
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await page.render({
+      canvas,
+      canvasContext: canvas.getContext("2d"),
+      viewport,
+    }).promise;
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } catch {
+    return null;
+  } finally {
+    await doc?.destroy();
+  }
+}
