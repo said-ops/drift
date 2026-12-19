@@ -1,3 +1,4 @@
+import Tray from "./Tray.jsx";
 import { useState, useRef, useEffect } from "react";
 import ReactCrop from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
@@ -17,7 +18,7 @@ const ratios = {
   "16:9": 16 / 9,
   "9:16": 9 / 16,
 };
-function paint(canvas, img, turn, w, h, crop) {
+function paint(canvas, img, turn, w, h, crop, flip) {
   const ctx = canvas.getContext("2d");
   ctx.save();
   ctx.scale(
@@ -25,6 +26,7 @@ function paint(canvas, img, turn, w, h, crop) {
     canvas.height / ((h * crop.height) / 100),
   );
   ctx.translate(w * (0.5 - crop.x / 100), h * (0.5 - crop.y / 100));
+  if (flip) ctx.scale(-1, 1);
   ctx.rotate((turn * Math.PI) / 2);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, -img.width / 2, -img.height / 2);
@@ -32,6 +34,8 @@ function paint(canvas, img, turn, w, h, crop) {
 }
 
 export default function ImageEditor({ tool }) {
+  const [quality, setQuality] = useState(93),
+    [flip, setFlip] = useState(false);
   const picker = useRef(),
     preview = useRef();
   const [photo, setPhoto] = useState(null),
@@ -45,6 +49,7 @@ export default function ImageEditor({ tool }) {
     [saved, setSaved] = useState(null),
     [busy, setBusy] = useState(false);
   useErrorToast(error);
+  useEffect(() => setSaved(null), [quality, flip, turn, crop, width, format]);
   const img = photo?.img,
     w = turn % 2 ? img?.height : img?.width,
     h = turn % 2 ? img?.width : img?.height;
@@ -59,17 +64,20 @@ export default function ImageEditor({ tool }) {
       scale = Math.min(1, 1400 / w, 1050 / h);
     canvas.width = Math.max(1, Math.round(w * scale));
     canvas.height = Math.max(1, Math.round(h * scale));
-    paint(canvas, img, turn, w, h, full);
-  }, [img, turn, w, h]);
+    paint(canvas, img, turn, w, h, full, flip);
+  }, [img, turn, w, h, flip]);
   function reset(next = 0) {
     rotate(next);
+    setFlip(false);
+    setQuality(93);
     setCrop(full);
     setWidth(null);
     setShape("Free");
     fail("");
   }
   function turnPhoto(right) {
-    rotate((turn + (right ? 1 : 3)) % 4);
+    const clockwise = flip ? !right : right;
+    rotate((turn + (clockwise ? 1 : 3)) % 4);
     const { x, y, width, height } = crop;
     setCrop({
       unit: "%",
@@ -130,9 +138,9 @@ export default function ImageEditor({ tool }) {
         ctx.fillStyle = "white";
         ctx.fillRect(0, 0, outW, outH);
       }
-      paint(canvas, img, turn, w, h, crop);
+      paint(canvas, img, turn, w, h, crop, flip);
       const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, "image/" + format.toLowerCase(), 0.93),
+        canvas.toBlob(resolve, "image/" + format.toLowerCase(), quality / 100),
       );
       if (!blob) throw Error();
       const a = document.createElement("a");
@@ -212,105 +220,154 @@ export default function ImageEditor({ tool }) {
           <div className="photo-work">
             <div className="photo-stage">
               <Print name={photo.name} detail={`${w} × ${h}`}>
-              <ReactCrop
-                crop={crop}
-                aspect={ratios[shape]}
-                disabled={busy}
-                keepSelection
-                ruleOfThirds
-                onChange={(_, c) => {
-                  if (c.width && c.height) {
-                    setCrop(c);
-                    setWidth(null);
-                  }
-                }}
-              >
-                <canvas ref={preview} aria-label="Photo crop preview" />
-              </ReactCrop>
+                <ReactCrop
+                  crop={crop}
+                  aspect={ratios[shape]}
+                  disabled={busy}
+                  keepSelection
+                  ruleOfThirds
+                  onChange={(_, c) => {
+                    if (c.width && c.height) {
+                      setCrop(c);
+                      setWidth(null);
+                    }
+                  }}
+                >
+                  <canvas ref={preview} aria-label="Photo crop preview" />
+                </ReactCrop>
               </Print>
             </div>
             <fieldset disabled={busy} className="controls">
-              <div className="choices">
-                <strong>Crop</strong>
-                <div>
-                  {Object.keys(ratios).map((key) => (
-                    <button
-                      key={key}
-                      aria-pressed={shape === key}
-                      onClick={() => choose(key)}
-                    >
-                      {key}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="choices">
-                <div>
-                  <button
-                    aria-label="Rotate left"
-                    onClick={() => turnPhoto(false)}
-                  >
-                    <RotateCcw size={17} /> Left
-                  </button>
-                  <button
-                    aria-label="Rotate right"
-                    onClick={() => turnPhoto(true)}
-                  >
-                    <RotateCw size={17} /> Right
-                  </button>
-                  <button onClick={() => reset()}>Reset</button>
-                </div>
-              </div>
-              <small>
-                Drag a corner to crop. Drag inside the frame to move it.
-              </small>
-              <div className="pixels">
-                <label>
-                  Width
-                  <input
-                    type="number"
-                    min="1"
-                    value={outW}
-                    onChange={(e) => setWidth(e.target.value)}
-                  />
-                </label>
-                <Link2 size={17} />
-                <label>
-                  Height
-                  <input
-                    type="number"
-                    min="1"
-                    value={outW ? outH : ""}
-                    onChange={(e) =>
-                      setWidth(
-                        e.target.value
-                          ? Math.max(
-                              1,
-                              Math.round(
-                                (e.target.value * sourceWidth) / sourceHeight,
-                              ),
-                            )
-                          : "",
-                      )
-                    }
-                  />
-                </label>
-              </div>
-              <small>Pixels · Proportions locked</small>
-              <div className="choices">
-                <strong>Save as</strong>
-                <div>
-                  {["JPEG", "PNG", "WEBP"].map((f) => (
-                    <button
-                      key={f}
-                      aria-pressed={format === f}
-                      onClick={() => setFormat(f)}
-                    >
-                      {f === "WEBP" ? "WebP" : f}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Tray labels={["Crop", "Resize", "Export"]}>
+                <>
+                  <div className="choices">
+                    <div>
+                      {Object.keys(ratios).map((key) => (
+                        <button
+                          key={key}
+                          aria-pressed={shape === key}
+                          onClick={() => choose(key)}
+                        >
+                          {key}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="choices">
+                    <div>
+                      <button
+                        aria-label="Rotate left"
+                        onClick={() => turnPhoto(false)}
+                      >
+                        <RotateCcw size={17} /> Left
+                      </button>
+                      <button
+                        aria-label="Rotate right"
+                        onClick={() => turnPhoto(true)}
+                      >
+                        <RotateCw size={17} /> Right
+                      </button>
+                      <button
+                        aria-pressed={flip}
+                        onClick={() => {
+                          setFlip(!flip);
+                          setCrop({ ...crop, x: 100 - crop.x - crop.width });
+                        }}
+                      >
+                        Flip
+                      </button>
+                      <button onClick={() => reset()}>Reset</button>
+                    </div>
+                  </div>
+                  <small>
+                    Drag a corner to crop. Drag inside the frame to move it.
+                  </small>
+                </>
+                <>
+                  <div className="pixels">
+                    <label>
+                      Width
+                      <input
+                        type="number"
+                        min="1"
+                        value={outW}
+                        onChange={(e) => setWidth(e.target.value)}
+                      />
+                    </label>
+                    <Link2 size={17} />
+                    <label>
+                      Height
+                      <input
+                        type="number"
+                        min="1"
+                        value={outW ? outH : ""}
+                        onChange={(e) =>
+                          setWidth(
+                            e.target.value
+                              ? Math.max(
+                                  1,
+                                  Math.round(
+                                    (e.target.value * sourceWidth) /
+                                      sourceHeight,
+                                  ),
+                                )
+                              : "",
+                          )
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="choices">
+                    <div>
+                      {[0.25, 0.5, 0.75, 1].map((n) => (
+                        <button
+                          key={n}
+                          onClick={() =>
+                            setWidth(Math.max(1, Math.round(sourceWidth * n)))
+                          }
+                        >
+                          {n * 100}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <small>Pixels · Proportions locked</small>
+                </>
+                <>
+                  <div className="choices">
+                    <strong>Save as</strong>
+                    <div>
+                      {["JPEG", "PNG", "WEBP"].map((f) => (
+                        <button
+                          key={f}
+                          aria-pressed={format === f}
+                          onClick={() => setFormat(f)}
+                        >
+                          {f === "WEBP" ? "WebP" : f}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {format !== "PNG" && (
+                    <label className="photo-quality">
+                      Quality · {quality}%
+                      <input
+                        type="range"
+                        min="25"
+                        max="100"
+                        value={quality}
+                        onChange={(e) => setQuality(+e.target.value)}
+                      />
+                    </label>
+                  )}
+                  <small>
+                    {outW} × {outH} px ·{" "}
+                    {format === "JPEG"
+                      ? "White background"
+                      : "Transparency preserved"}
+                  </small>
+                </>
+              </Tray>
               <button
                 className="primary"
                 disabled={

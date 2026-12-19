@@ -1,3 +1,4 @@
+import Tray from "./Tray.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Download, Plus, X } from "lucide-react";
 import {
@@ -19,8 +20,8 @@ import "./image-editor.css";
 // codecs. No engine to download: a canvas re-encode is the whole job,
 // which is also why location and camera metadata never survive it.
 const MAX = 20;
-const targets = [0, 500, 200, 100];
-const edges = [0, 2560, 1920, 1280, 800];
+const targets = [0, 50, 100, 200, 500];
+const edges = [0, 2560, 1920, 1280, 800, 640];
 
 async function decode(file) {
   try {
@@ -42,6 +43,7 @@ async function canWrite(format) {
 }
 
 export default function Photos({ tool }) {
+  const [compare, inspect] = useState(null);
   const compress = tool.id === "photocompress";
   const picker = useRef(),
     run = useRef(0);
@@ -58,23 +60,26 @@ export default function Photos({ tool }) {
     [drag, setDrag] = useState(false);
 
   useEffect(() => {
-    Promise.all(["WebP", "AVIF"].map(async (f) => (await canWrite(f)) && f)).then(
-      (found) => setWritable(["JPEG", "PNG", ...found.filter(Boolean)]),
-    );
+    Promise.all(
+      ["WebP", "AVIF"].map(async (f) => (await canWrite(f)) && f),
+    ).then((found) => setWritable(["JPEG", "PNG", ...found.filter(Boolean)]));
   }, []);
-  const offered = (compress ? ["JPEG", "WebP"] : ["PNG", "JPEG", "WebP", "AVIF"])
-    .filter((f) => writable.includes(f));
+  const offered = (
+    compress ? ["JPEG", "WebP"] : ["PNG", "JPEG", "WebP", "AVIF"]
+  ).filter((f) => writable.includes(f));
   const chosen = offered.includes(format) ? format : offered[0];
 
   async function add(files) {
     const room = MAX - items.length;
     const incoming = [...files];
     if (incoming.length > room)
-      toast(`Twenty photos at a time. The first ${Math.max(room, 0)} were taken.`);
+      toast(
+        `Twenty photos at a time. The first ${Math.max(room, 0)} were taken.`,
+      );
     const opened = [];
     for (const file of incoming.slice(0, Math.max(room, 0))) {
-      if (!file.size || file.size > 100e6) {
-        toast(`${file.name} is empty or over 100 MB, so it was skipped.`);
+      if (!file.size || file.size > 500e6) {
+        toast(`${file.name} is empty or over 500 MB, so it was skipped.`);
         continue;
       }
       try {
@@ -96,12 +101,23 @@ export default function Photos({ tool }) {
     if (opened.length) setItems((old) => [...old, ...opened].slice(0, MAX));
   }
 
+  const batch = items.map((i) => i.key).join();
+  const settings = JSON.stringify([
+    batch,
+    chosen,
+    quality,
+    target,
+    edge,
+    background,
+  ]);
   // Results follow the settings: change a slider and the batch is written
   // again, one photo at a time so twenty large bitmaps never sit in memory
   // together. A newer change abandons the older run where it stands.
   useEffect(() => {
     if (!items.length) return;
     const mine = ++run.current;
+    setSaved(null);
+    setBusy(true);
     const timer = setTimeout(async () => {
       setBusy(true);
       const names = uniqueNames(
@@ -116,20 +132,21 @@ export default function Photos({ tool }) {
           const { width, height } = fitDimensions(
             bitmap.width,
             bitmap.height,
-            compress ? edge : 0,
+            edge,
           );
           const canvas = document.createElement("canvas");
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext("2d");
           if (chosen === "JPEG") {
-            ctx.fillStyle = compress ? "white" : background;
+            ctx.fillStyle = background;
             ctx.fillRect(0, 0, width, height);
           }
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(bitmap, 0, 0, width, height);
           bitmap.close();
           const encode = async (q) => {
+            if (run.current !== mine) throw Error("Superseded");
             const blob = await new Promise((r) =>
               canvas.toBlob(r, photoFormats[chosen].mime, q),
             );
@@ -137,7 +154,8 @@ export default function Photos({ tool }) {
               throw Error("encode");
             return blob;
           };
-          let blob, missed = false;
+          let blob,
+            missed = false;
           if (compress && target) {
             // Never grow a photo just because the target allows it.
             const found = await qualityForTarget(
@@ -155,6 +173,7 @@ export default function Photos({ tool }) {
               return {
                 ...i,
                 result: {
+                  settings,
                   blob,
                   url: URL.createObjectURL(blob),
                   name: names[index],
@@ -168,17 +187,23 @@ export default function Photos({ tool }) {
           );
         } catch {
           if (run.current === mine)
-            toast(`${item.file.name} could not be written at this size. Try a smaller long edge.`);
+            toast(
+              `${item.file.name} could not be written at this size. Try a smaller long edge.`,
+            );
         }
       }
       if (run.current === mine) setBusy(false);
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      run.current++;
+      clearTimeout(timer);
+      setBusy(false);
+    };
     // Items are read for their files; results written back must not loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.map((i) => i.key).join(), chosen, quality, target, edge, background]);
+  }, [settings]);
 
-  const done = items.filter((i) => i.result?.format === chosen);
+  const done = items.filter((i) => i.result?.settings === settings);
   const before = done.reduce((n, i) => n + i.file.size, 0),
     after = done.reduce((n, i) => n + i.result.blob.size, 0);
   // One zip, not twenty downloads and a permission prompt. A single
@@ -301,53 +326,140 @@ export default function Photos({ tool }) {
           </div>
           <div className="photo-batch">
             <fieldset className="controls">
-              {choices(compress ? "Save as" : "Convert to", offered, chosen, setFormat)}
-              {compress &&
-                choices("Target size", targets, target, setTarget, (v) =>
-                  v ? `Under ${v} KB` : "Off",
-                )}
-              {photoFormats[chosen].lossy && !(compress && target) && (
+              <Tray
+                labels={
+                  compress
+                    ? ["Quality", "Target", "Resize"]
+                    : ["Format", "Resize"]
+                }
+              >
                 <>
-                  {compress &&
-                    choices("Quality", [60, 78, 90], quality, setQuality, (v) =>
-                      v === 60 ? "Smaller" : v === 78 ? "Balanced" : "Sharper",
+                  {choices(
+                    compress ? "Save as" : "Convert to",
+                    offered,
+                    chosen,
+                    setFormat,
+                  )}
+                  {photoFormats[chosen].lossy && !(compress && target) && (
+                    <>
+                      {compress &&
+                        choices(
+                          "Quality",
+                          [60, 78, 90],
+                          quality,
+                          setQuality,
+                          (v) =>
+                            v === 60
+                              ? "Smaller"
+                              : v === 78
+                                ? "Balanced"
+                                : "Sharper",
+                        )}
+                      <label className="photo-quality">
+                        <span>
+                          {compress ? "Fine tune" : "Quality"} · {quality}
+                        </span>
+                        <input
+                          type="range"
+                          min="25"
+                          max="95"
+                          value={quality}
+                          aria-label="Quality"
+                          onChange={(e) => setQuality(+e.target.value)}
+                        />
+                      </label>
+                    </>
+                  )}
+                  {compress && target > 0 && (
+                    <button className="sample" onClick={() => setTarget(0)}>
+                      Under {target} KB · Switch to manual
+                    </button>
+                  )}
+
+                  {!compress &&
+                    chosen === "JPEG" &&
+                    choices(
+                      "Transparency",
+                      ["white", "black"],
+                      background,
+                      setBackground,
+                      (v) => (v === "white" ? "White" : "Black"),
                     )}
-                  <label className="photo-quality">
-                    <span>
-                      {compress ? "Fine tune" : "Quality"} · {quality}
-                    </span>
+                  {chosen === "PNG" && (
+                    <small>
+                      Lossless with transparency. Choose JPEG or WebP for
+                      smaller photos.
+                    </small>
+                  )}
+                </>
+                {compress && (
+                  <>
+                    {choices("Maximum size", targets, target, setTarget, (v) =>
+                      v ? v + " KB" : "Off",
+                    )}
+                    <label className="field-pair">
+                      Custom KB
+                      <input
+                        type="number"
+                        className="text-field"
+                        min="1"
+                        max="100000"
+                        placeholder="Off"
+                        value={target || ""}
+                        onChange={(e) =>
+                          setTarget(
+                            Math.max(
+                              0,
+                              Math.min(100000, Math.round(+e.target.value)),
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <small>
+                      Quality adapts to each photo. If a target is missed,
+                      reduce its dimensions under Resize.
+                    </small>
+                  </>
+                )}
+                <>
+                  {choices("Long edge", edges, edge, setEdge, (v) =>
+                    v ? v + " px" : "Original",
+                  )}
+                  <label className="field-pair">
+                    Custom px
                     <input
-                      type="range"
-                      min="25"
-                      max="95"
-                      value={quality}
-                      aria-label="Quality"
-                      onChange={(e) => setQuality(+e.target.value)}
+                      className="text-field"
+                      type="number"
+                      min="1"
+                      max="16384"
+                      placeholder="Original"
+                      value={edge || ""}
+                      onChange={(e) =>
+                        setEdge(
+                          Math.max(
+                            0,
+                            Math.min(16384, Math.round(+e.target.value)),
+                          ),
+                        )
+                      }
                     />
                   </label>
+                  {compress &&
+                    chosen === "JPEG" &&
+                    choices(
+                      "Transparency",
+                      ["white", "black"],
+                      background,
+                      setBackground,
+                      (v) => (v === "white" ? "White" : "Black"),
+                    )}
+                  <small>
+                    Smaller photos keep their original size. Camera and location
+                    data are removed.
+                  </small>
                 </>
-              )}
-              {compress && target > 0 && (
-                <small>
-                  Quality is searched per photo until it fits. A detailed
-                  photo at full size may not reach it; that one is labelled,
-                  and a smaller long edge usually gets there.
-                </small>
-              )}
-              {compress &&
-                choices("Long edge", edges, edge, setEdge, (v) =>
-                  v ? v + " px" : "Original",
-                )}
-              {!compress && chosen === "JPEG" &&
-                choices("Transparency becomes", ["white", "black"], background, setBackground, (v) =>
-                  v === "white" ? "White" : "Black",
-                )}
-              <small>
-                {compress
-                  ? "JPEG fills transparency with white. WebP keeps it and usually weighs less."
-                  : "PNG keeps every pixel and transparency. JPEG is smallest for photographs. Animated files keep their first frame."}{" "}
-                Location and camera metadata are removed either way.
-              </small>
+              </Tray>
               <div className="photo-actions">
                 <button
                   className="sample"
@@ -356,7 +468,11 @@ export default function Photos({ tool }) {
                 >
                   <Plus size={17} /> Add photos
                 </button>
-                <button className="primary" disabled={!done.length || busy || zipping !== null} onClick={downloadAll}>
+                <button
+                  className="primary"
+                  disabled={!done.length || busy || zipping !== null}
+                  onClick={downloadAll}
+                >
                   <Download size={18} />
                   {busy
                     ? "Working…"
@@ -376,13 +492,16 @@ export default function Photos({ tool }) {
                   <div>
                     <strong title={item.file.name}>{item.file.name}</strong>
                     <small>
-                      {item.width} × {item.height} · {formatBytes(item.file.size)}
-                      {item.result?.format === chosen && (
+                      {item.width} × {item.height} ·{" "}
+                      {formatBytes(item.file.size)}
+                      {item.result?.settings === settings && (
                         <>
                           {" → "}
                           <b>{formatBytes(item.result.blob.size)}</b>
                           {item.result.width !== item.width &&
                             ` · ${item.result.width} × ${item.result.height}`}
+                          {item.file.size < item.result.blob.size &&
+                            " · larger than original"}
                           {item.file.size > item.result.blob.size &&
                             ` · ${savedPercent(item.file.size, item.result.blob.size)}% smaller`}
                           {item.result.missed && " · target not reached"}
@@ -391,24 +510,36 @@ export default function Photos({ tool }) {
                     </small>
                   </div>
                   <div className="photo-card-actions">
-                  {item.result?.format === chosen && (
-                    <a
-                      className="photo-save"
-                      href={item.result.url}
-                      download={item.result.name}
-                      aria-label={"Download " + item.result.name}
+                    {item.result?.settings === settings && (
+                      <button
+                        className="compare-open"
+                        onClick={() => inspect(item)}
+                      >
+                        Compare
+                      </button>
+                    )}
+                    {item.result?.settings === settings && (
+                      <a
+                        className="photo-save"
+                        href={item.result.url}
+                        download={item.result.name}
+                        aria-label={"Download " + item.result.name}
+                      >
+                        <Download size={17} />
+                      </a>
+                    )}
+                    <button
+                      aria-label={"Remove " + item.file.name}
+                      onClick={() => {
+                        URL.revokeObjectURL(item.thumb);
+                        if (item.result) URL.revokeObjectURL(item.result.url);
+                        setItems((old) =>
+                          old.filter((i) => i.key !== item.key),
+                        );
+                      }}
                     >
-                      <Download size={17} />
-                    </a>
-                  )}
-                  <button
-                    aria-label={"Remove " + item.file.name}
-                    onClick={() =>
-                      setItems((old) => old.filter((i) => i.key !== item.key))
-                    }
-                  >
-                    <X size={17} />
-                  </button>
+                      <X size={17} />
+                    </button>
                   </div>
                 </li>
               ))}
@@ -416,7 +547,55 @@ export default function Photos({ tool }) {
           </div>
         </section>
       )}
+      {compare && <Comparison item={compare} close={() => inspect(null)} />}
       <BenchPrivacy>Your photos stay on this device</BenchPrivacy>
     </main>
+  );
+}
+
+function Comparison({ item, close }) {
+  const dialog = useRef();
+  const [split, setSplit] = useState(50);
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+  return (
+    <dialog
+      className="compare-sheet"
+      ref={dialog}
+      aria-label="Compare images"
+      onClose={close}
+    >
+      <div className="compare-caption">
+        <strong>Before & after</strong>
+        <button
+          aria-label="Close comparison"
+          onClick={() => dialog.current.close()}
+        >
+          <X />
+        </button>
+      </div>
+      <div className="compare-frame">
+        <img src={item.thumb} alt="Original" />
+        <img
+          src={item.result.url}
+          alt="Export"
+          style={{ clipPath: "inset(0 0 0 " + split + "%)" }}
+        />
+        <span style={{ left: split + "%" }} />
+        <input
+          aria-label="Comparison divider"
+          type="range"
+          value={split}
+          onChange={(e) => setSplit(+e.target.value)}
+        />
+      </div>
+      <div className="compare-caption">
+        <small>Original · {formatBytes(item.file.size)}</small>
+        <small>
+          {item.result.format} · {formatBytes(item.result.blob.size)}
+        </small>
+      </div>
+    </dialog>
   );
 }
