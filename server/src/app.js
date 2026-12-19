@@ -1,10 +1,10 @@
-import { transcript } from "./routes/transcript.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { health } from "./routes/health.js";
 
+// Static only. Every tool works on the visitor's device, so the
+// server sends the built site and answers a health check, nothing else.
 export const app = express();
-app.use("/api", express.json({ limit: "4kb" }), transcript);
 app.get("/api/health", health);
 const dist = fileURLToPath(new URL("../../client/dist/", import.meta.url));
 app.get(/^\/assets\/ffmpeg-core-[\w-]+\.wasm$/, (req, res, next) => {

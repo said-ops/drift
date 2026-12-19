@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ChevronDown, ChevronUp, Copy, Download, FileText, GripVertical, Images, Pipette,
-  Plus, ShieldCheck, Stamp, Upload, X,
+  ChevronDown, ChevronUp, Copy, Download, GripVertical, Images, Pipette,
+  Plus, Upload, X,
 } from "lucide-react";
 import { formatBytes, photoFormats, uniqueNames } from "./photos.js";
 import { markCentre, markSpot, tileCentres, rgbToHex, hexToRgb, rgbToHsl, paletteFrom, shadesOf } from "./image-tools.js";
@@ -9,6 +9,8 @@ import { buildPdf, dropTarget, effectivePage, pageDiffers, pageLayout, rotatedSi
 import { reorder } from "./export-options.js";
 import { toast } from "./Toast.jsx";
 import { downloadZip } from "./zip.js";
+import { BenchPrivacy, FileSheet, ToolHead } from "./Bench.jsx";
+import { EmptyTable, Print } from "./LightTable.jsx";
 import "./image-editor.css";
 
 // Watermark, image to PDF and the colour picker. Same promise as the
@@ -80,7 +82,7 @@ export const slider = (label, value, set, min, max, shown = value) => (
       onChange={(e) => set(+e.target.value)} />
   </label>
 );
-export function Dropzone({ picker, add, icon: Icon, title, small, multiple = true }) {
+export function Dropzone({ picker, add, tool, title, note, formats, kind, multiple = true }) {
   const [drag, setDrag] = useState(false);
   return (
     <>
@@ -91,16 +93,14 @@ export function Dropzone({ picker, add, icon: Icon, title, small, multiple = tru
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}>
-        <span className="stack"><Icon size={36} /></span>
-        <span className="primary"><Upload size={18} /> {title}</span>
-        <span>or drag and drop here</span>
-        <small>{small}</small>
+        <EmptyTable tool={tool} drag={drag} kind={kind} action={title}
+          note={note} formats={formats} />
       </button>
     </>
   );
 }
 export const Privacy = () => (
-  <p className="privacy"><ShieldCheck size={18} /> Your photos stay on your device.</p>
+  <BenchPrivacy>Your photos stay on this device</BenchPrivacy>
 );
 
 /* ---------------- Watermark ---------------- */
@@ -156,6 +156,7 @@ function Watermark({ tool }) {
   const [selected, setSelected] = useState(0),
     [logo, setLogo] = useState(null),
     [busy, setBusy] = useState(false),
+    [saved, setSaved] = useState(null),
     [s, setS] = useState({
       mode: "text", text: "© Your name", size: 6, scale: 22, opacity: 70,
       color: "#ffffff", spot: { x: 0.82, y: 0.9 }, tile: false, rotation: 0, format: "JPEG",
@@ -249,17 +250,21 @@ function Watermark({ tool }) {
         files.push({ name: names[i], blob: await exported(one) });
       if (files.length === 1) save(files[0].blob, files[0].name);
       else await downloadZip(files, "drift-watermarked-photos.zip");
+      setSaved(files.length === 1
+        ? { name: files[0].name, detail: `saved · ${formatBytes(files[0].blob.size)}` }
+        : { name: "drift-watermarked-photos.zip",
+            detail: `saved · ${files.length} photos` });
     } catch {
       toast("The watermark could not be written. Try fewer or smaller photos.");
     } finally { setBusy(false); }
   }
   return (
-    <main className="editor">
-      <h1>Watermark <em>images</em></h1>
-      <p className="intro">{tool.intro}</p>
+    <main className="editor light-table">
+      <ToolHead tool={tool} />
       {!items.length ? (
-        <Dropzone picker={picker} add={add} icon={Stamp} title="Choose photos"
-          small="Up to 20 photos · Text or your logo · No upload" />
+        <Dropzone picker={picker} add={add} tool={tool} kind="batch" title="Choose photos"
+          note="Your name or your logo, dragged where you want it, in the same place on every photo."
+          formats="up to 20 photos · text or logo · no upload" />
       ) : (
         <section className="desk">
           <input type="file" hidden multiple ref={picker} accept="image/*"
@@ -275,9 +280,11 @@ function Watermark({ tool }) {
           <div className="photo-work watermark-work">
             <div>
               <div className="photo-stage">
+                <Print name={item?.file.name} detail={item && `${item.width} × ${item.height}`}>
                 <canvas ref={preview} {...dragProps}
                   className={s.tile ? "" : "mark-drag"} tabIndex={s.tile ? -1 : 0}
                   aria-label={s.tile ? "Watermark preview" : "Watermark preview. Drag the watermark to move it, or use the arrow keys."} />
+                </Print>
               </div>
               {!s.tile && <small className="drag-hint">Drag the watermark where you want it, or tap a spot and it comes there. It keeps that place on every photo.</small>}
               <ul className="photo-thumbs">
@@ -344,6 +351,7 @@ function Watermark({ tool }) {
                   {busy ? "Working…" : items.length > 1 ? `Download all ${items.length} (.zip)` : "Download photo"}
                 </button>
               </div>
+              {saved && <FileSheet name={saved.name} detail={saved.detail} />}
             </fieldset>
           </div>
         </section>
@@ -475,12 +483,12 @@ function ImagePdf({ tool }) {
     } finally { setBusy(false); }
   }
   return (
-    <main className="editor">
-      <h1>Image to <em>PDF</em></h1>
-      <p className="intro">{tool.intro}</p>
+    <main className="editor light-table">
+      <ToolHead tool={tool} />
       {!items.length ? (
-        <Dropzone picker={picker} add={add} icon={FileText} title="Choose images"
-          small="Up to 50 images · One per page, in your order · No upload" />
+        <Dropzone picker={picker} add={add} tool={tool} kind="pages" title="Choose images"
+          note="Up to fifty images, one per page. Drag the pages on the glass until the order is right."
+          formats="A4, Letter or fit · no upload" />
       ) : (
         <section className="desk">
           <input type="file" hidden multiple ref={picker} accept="image/*"
@@ -532,7 +540,8 @@ function ImagePdf({ tool }) {
                   {busy ? "Making PDF…" : result ? `Download again · ${formatBytes(result.blob.size)}` : `Make PDF · ${items.length} page${items.length > 1 ? "s" : ""}`}
                 </button>
               </div>
-              {result && <small>{result.name} · {formatBytes(result.blob.size)}</small>}
+              {result && <FileSheet name={result.name}
+                detail={`saved · ${items.length} page${items.length > 1 ? "s" : ""} · ${formatBytes(result.blob.size)}`} />}
             </fieldset>
             <div className="pdf-preview">
               <strong>Pages, as the PDF will print them</strong>
@@ -673,9 +682,8 @@ function ColourPicker({ tool }) {
     </div>
   );
   return (
-    <main className="editor">
-      <h1>Color <em>picker</em></h1>
-      <p className="intro">{tool.intro}</p>
+    <main className="editor light-table">
+      <ToolHead tool={tool} />
       {image && <input type="file" hidden ref={picker} accept="image/*"
         onChange={(e) => { open(e.target.files); e.target.value = ""; }} />}
       <section className="desk">
@@ -684,16 +692,19 @@ function ColourPicker({ tool }) {
             {image ? (
               <>
                 <div className="photo-stage colour-stage">
+                  <Print name={image.name} detail={`${image.width} × ${image.height}`}>
                   <canvas ref={canvas} aria-label="Click the image to pick a colour"
                     onClick={(e) => pick(sample(e))}
                     onPointerMove={(e) => setHover(sample(e))}
                     onPointerLeave={() => setHover(null)} />
+                  </Print>
                 </div>
-                <small>{image.name} · {image.width} × {image.height} · Click anywhere to pick{hover && ` · under the cursor ${rgbToHex(hover)}`}</small>
+                <small className="drag-hint">Click anywhere on the print to pick the exact pixel{hover && ` · under the cursor ${rgbToHex(hover)}`}</small>
               </>
             ) : (
-              <Dropzone picker={picker} add={open} icon={Pipette} title="Choose an image"
-                small="Pick colours from it here · Nothing is uploaded" multiple={false} />
+              <Dropzone picker={picker} add={open} tool={tool} kind="colour" title="Choose an image"
+                note="Click any pixel for its exact code. No image yet? The colour card beside this already works."
+                formats="nothing is uploaded" multiple={false} />
             )}
           </div>
           <fieldset className="controls">

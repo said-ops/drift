@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Images, Plus, ShieldCheck, Upload, X } from "lucide-react";
+import { Download, Plus, X } from "lucide-react";
 import {
   fitDimensions,
   formatBytes,
@@ -10,6 +10,8 @@ import {
 } from "./photos.js";
 import { toast } from "./Toast.jsx";
 import { downloadZip } from "./zip.js";
+import { BenchPrivacy, FileSheet, ToolHead } from "./Bench.jsx";
+import { EmptyTable } from "./LightTable.jsx";
 import "./image-editor.css";
 
 // The batch photo tools. The image editor crops one photo; these take up
@@ -52,6 +54,7 @@ export default function Photos({ tool }) {
     [writable, setWritable] = useState(["JPEG", "PNG", "WebP"]),
     [busy, setBusy] = useState(false),
     [zipping, setZipping] = useState(null),
+    [saved, setSaved] = useState(null),
     [drag, setDrag] = useState(false);
 
   useEffect(() => {
@@ -186,15 +189,23 @@ export default function Photos({ tool }) {
       a.href = done[0].result.url;
       a.download = done[0].result.name;
       a.click();
+      setSaved({ name: a.download, detail: `saved · ${formatBytes(after)}` });
       return;
     }
     setZipping(0);
     try {
+      const name = compress
+        ? "drift-compressed-photos.zip"
+        : "drift-converted-photos.zip";
       await downloadZip(
         done.map((i) => ({ name: i.result.name, blob: i.result.blob })),
-        compress ? "drift-compressed-photos.zip" : "drift-converted-photos.zip",
+        name,
         setZipping,
       );
+      setSaved({
+        name,
+        detail: `saved · ${done.length} photos · ${formatBytes(after)}`,
+      });
     } catch (e) {
       toast(
         e instanceof Error && /over 4 GB/.test(e.message)
@@ -219,11 +230,8 @@ export default function Photos({ tool }) {
   );
 
   return (
-    <main className="editor">
-      <h1>
-        Photo <em>{compress ? "compressor" : "converter"}</em>
-      </h1>
-      <p className="intro">{tool.intro}</p>
+    <main className="editor light-table">
+      <ToolHead tool={tool} />
       <input
         type="file"
         hidden
@@ -250,22 +258,23 @@ export default function Photos({ tool }) {
             add(e.dataTransfer.files);
           }}
         >
-          <span className="stack">
-            <Images size={36} />
-          </span>
-          <span className="primary">
-            <Upload size={18} /> Choose photos
-          </span>
-          <span>or drag and drop here</span>
-          <small>
-            Up to 20 photos · JPEG, PNG, WebP and whatever else this browser
-            opens · No upload
-          </small>
+          <EmptyTable
+            tool={tool}
+            drag={drag}
+            kind="batch"
+            action="Choose photos"
+            note={
+              compress
+                ? "Up to twenty at once. Pick a quality or a target in kilobytes and watch every size change."
+                : "Up to twenty at once, written as PNG, JPEG or WebP, with their names kept."
+            }
+            formats="JPEG, PNG, WebP and whatever else this browser opens"
+          />
         </button>
       ) : (
         <section className="desk">
           <div className="filebar">
-            <Images />
+            <span className="table-kicker">On the table</span>
             <strong>
               {items.length} photo{items.length > 1 ? "s" : ""}
             </strong>
@@ -358,8 +367,9 @@ export default function Photos({ tool }) {
                         : `Download ${chosen}`}
                 </button>
               </div>
+              {saved && <FileSheet name={saved.name} detail={saved.detail} />}
             </fieldset>
-            <ul className="photo-list">
+            <ul className="photo-list" aria-busy={busy}>
               {items.map((item) => (
                 <li key={item.key}>
                   <img src={item.thumb} alt="" />
@@ -380,6 +390,7 @@ export default function Photos({ tool }) {
                       )}
                     </small>
                   </div>
+                  <div className="photo-card-actions">
                   {item.result?.format === chosen && (
                     <a
                       className="photo-save"
@@ -398,16 +409,14 @@ export default function Photos({ tool }) {
                   >
                     <X size={17} />
                   </button>
+                  </div>
                 </li>
               ))}
             </ul>
           </div>
         </section>
       )}
-      <p className="privacy">
-        <ShieldCheck size={18} />
-        Your photos stay on your device.
-      </p>
+      <BenchPrivacy>Your photos stay on this device</BenchPrivacy>
     </main>
   );
 }

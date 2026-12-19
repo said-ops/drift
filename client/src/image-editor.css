@@ -200,3 +200,668 @@
      scroll of their own when the window is short. */
   .pdf-settings { position: sticky; top: calc(var(--bar) + 16px); max-height: calc(100dvh - var(--bar) - 32px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 }
+
+/* ============================================================
+   The light table. Image tools only (.light-table), so the
+   cutting bench is untouched. Video is a dark room around a
+   screen; photos lie on backlit glass in a print studio: cream
+   desk and cool daylight glow by day, a warm lamp in a dark
+   studio by night. The glass is lit in both themes, so words
+   on it are always dark. Stations, mono labels and the sheet
+   of paper are shared with the bench.
+   ============================================================ */
+.editor.light-table {
+  max-width: 1080px;
+  text-align: left;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --frame: #c6b998;
+  --ruler: #9a8a68;
+  --glow-ink: #2a2419;
+  --glow-muted: #6d6250;
+  --glow-accent: #4744ce;
+  --table-grid:
+    linear-gradient(#4744ce12 1px, transparent 1px),
+    linear-gradient(90deg, #4744ce12 1px, transparent 1px);
+  --table-glow: radial-gradient(
+    95% 95% at 50% 40%,
+    #ffffff 0%,
+    #f1f2ff 55%,
+    #d9ddf6 100%
+  );
+  --print-paper: linear-gradient(175deg, #fffefa, #f3eedf);
+  --print-shadow: 0 22px 44px #45351c38, 0 3px 8px #45351c26;
+}
+html.dark .editor.light-table {
+  --frame: #463523;
+  --ruler: #8a6f52;
+  --glow-accent: #b23c00;
+  --table-grid:
+    linear-gradient(#7a4a1e1f 1px, transparent 1px),
+    linear-gradient(90deg, #7a4a1e1f 1px, transparent 1px);
+  --table-glow: radial-gradient(
+    95% 95% at 50% 40%,
+    #fff4e2 0%,
+    #f6d8b0 55%,
+    #dda06a 100%
+  );
+}
+.light-table h1 { font-size: clamp(42px, 5.6vw, 68px); }
+.light-table .intro { margin: 10px 0 0; max-width: 560px; }
+
+/* The studio. Local variables, so every existing control inside
+   adapts without being rewritten. A ruler runs along the top. */
+.light-table .desk {
+  --ink: #262019;
+  --muted: #6f6455;
+  --line: #ddd2bd;
+  --panel: #fffdf7;
+  --tint: #e9ebff;
+  --accent: #4744ce;
+  --handle: #4744ce;
+  --track: #ece3d0;
+  --field: #ffffff;
+  position: relative;
+  max-width: none;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fbf7ec, #f0e8d8);
+  border: 1px solid #e0d5bd;
+  border-radius: 26px;
+  padding: 34px 26px 26px;
+  box-shadow:
+    0 30px 70px #6b583322,
+    0 4px 14px #6b583318,
+    inset 0 1px 0 #ffffffcc;
+}
+html.dark .light-table .desk {
+  --ink: #fff6ec;
+  --muted: #c4b2a6;
+  --line: #ffffff1f;
+  --panel: #2a211a;
+  --tint: #453128;
+  --accent: #ff8f5c;
+  --handle: #e8480a;
+  --track: #1a130e;
+  --field: #1c150f;
+  background:
+    radial-gradient(110% 60% at 50% -10%, #3d2c20 0%, transparent 60%),
+    linear-gradient(180deg, #241b15, #191310);
+  border-color: #ffffff14;
+  box-shadow: 0 30px 70px #00000066, inset 0 1px 0 #ffffff1a;
+}
+.light-table .desk::before,
+.light-table .dropzone::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 32px;
+  right: 32px;
+  height: 9px;
+  opacity: 0.5;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(90deg, var(--ruler) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(90deg, var(--ruler) 0 1px, transparent 1px 14px);
+  background-size: 100% 9px, 100% 5px;
+  background-repeat: no-repeat;
+}
+
+/* Lit glass, wherever photos lie: the empty table, a single
+   print's stage, the batch and the PDF pages. */
+.light-table .dropzone,
+.light-table .photo-stage,
+.light-table .photo-list,
+.light-table .pdf-preview {
+  background-image: var(--table-grid), var(--table-glow);
+  background-size: 28px 28px, 28px 28px, auto;
+  border: 8px solid var(--frame);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 55px #ffffff90,
+    0 10px 30px #6b58331f;
+}
+html.dark .light-table .photo-stage,
+html.dark .light-table .photo-list,
+html.dark .light-table .pdf-preview {
+  box-shadow:
+    inset 0 0 55px #fff1dc66,
+    0 0 70px #e88a3c2e,
+    0 14px 34px #00000055;
+}
+
+/* Empty: an invitation and blank prints on the lit glass. */
+.light-table .dropzone {
+  max-width: none;
+  min-height: 384px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 30px;
+  outline: none;
+  padding: 50px 52px 44px;
+  text-align: left;
+  overflow: hidden;
+  color: var(--glow-ink);
+  border-width: 9px;
+  border-radius: 24px;
+  transition: box-shadow 0.25s, border-color 0.25s;
+}
+html.dark .light-table .dropzone {
+  box-shadow:
+    inset 0 0 70px #fff1dc66,
+    0 0 100px #e88a3c38,
+    0 30px 70px #00000077;
+}
+.light-table .dropzone.drag {
+  border-color: var(--glow-accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--glow-accent) 55%, transparent),
+    inset 0 0 70px #ffffff,
+    0 30px 70px #6b583333;
+}
+.table-kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--glow-accent);
+}
+.table-invite { display: grid; justify-items: start; gap: 14px; }
+.table-line {
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.table-note {
+  color: var(--glow-muted);
+  font-size: 15.5px;
+  line-height: 1.55;
+  max-width: 400px;
+}
+.light-table .dropzone .primary {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  height: 52px;
+  border-radius: 14px;
+}
+.table-formats {
+  font-family: var(--mono);
+  font-size: 11.5px !important;
+  letter-spacing: 0.06em;
+  color: var(--glow-muted) !important;
+  line-height: 1.6;
+}
+.prints-waiting { display: grid; gap: 20px; justify-items: center; }
+.blank-prints { position: relative; width: 308px; height: 238px; flex: none; }
+.blank-print {
+  position: absolute;
+  background: var(--print-paper);
+  border-radius: 3px;
+  box-shadow: var(--print-shadow);
+  transition: rotate 0.3s, translate 0.3s;
+}
+.blank-print.behind::before {
+  content: "";
+  position: absolute;
+  inset: 11px 11px 30px;
+  background: linear-gradient(155deg, #e3dfef, #d5cdb8);
+  box-shadow: inset 0 0 0 1px #0000000d;
+}
+html.dark .blank-print.behind::before {
+  background: linear-gradient(155deg, #e8d3b4, #d3b48e);
+}
+.blank-print.left { width: 216px; height: 182px; left: 0; top: 30px; rotate: -8deg; }
+.blank-print.right { width: 206px; height: 172px; right: 0; top: 24px; rotate: 6deg; }
+.blank-print.front {
+  width: 238px;
+  left: 35px;
+  top: 6px;
+  rotate: -2deg;
+  padding: 12px 12px 11px;
+  display: grid;
+  gap: 10px;
+}
+.blank-picture {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  color: var(--glow-accent);
+  background:
+    radial-gradient(90% 90% at 50% 12%, color-mix(in srgb, var(--glow-accent) 22%, transparent), transparent),
+    linear-gradient(155deg, #e7e4f6, #d8d2c0);
+  box-shadow: inset 0 0 0 1px #00000010;
+}
+html.dark .blank-picture {
+  background:
+    radial-gradient(90% 90% at 50% 12%, color-mix(in srgb, var(--glow-accent) 20%, transparent), transparent),
+    linear-gradient(155deg, #f0ddc0, #dcc09c);
+}
+.blank-pencil {
+  height: 7px;
+  width: 46%;
+  border-radius: 99px;
+  background: #b3a284;
+  opacity: 0.75;
+}
+.blank-swatches { display: flex; gap: 5px; }
+.blank-swatches i { flex: 1; height: 14px; border-radius: 3px; }
+.prints-waiting.batch .blank-print.left { rotate: -13deg; top: 36px; }
+.prints-waiting.batch .blank-print.right { rotate: 11deg; top: 30px; }
+.prints-waiting.batch .blank-print.front { rotate: -1deg; }
+.prints-waiting.pages .blank-prints { height: 268px; }
+.prints-waiting.pages .blank-print.front { width: 182px; left: 63px; top: 2px; }
+.prints-waiting.pages .blank-picture { aspect-ratio: 3 / 3.7; }
+.prints-waiting.pages .blank-print.left { width: 168px; height: 228px; top: 22px; }
+.prints-waiting.pages .blank-print.right { width: 168px; height: 228px; top: 16px; }
+.dropzone:hover .blank-print.front,
+.dropzone.drag .blank-print.front { rotate: 0deg; translate: 0 -7px; }
+.prints-caption {
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-style: italic;
+  color: var(--glow-muted);
+  font-size: 15px;
+}
+
+/* Loaded: the print on the glass, controls in a paper tray. */
+.light-table .photo-work {
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+.light-table .photo-stage { min-height: 380px; padding: 28px; }
+.print {
+  background: var(--print-paper);
+  border-radius: 3px;
+  padding: 12px 12px 8px;
+  box-shadow: var(--print-shadow);
+  display: grid;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+/* Transparency still shows as a checker, inside the border. */
+.light-table .photo-stage canvas {
+  background: repeating-conic-gradient(#d8d8de 0 25%, #f4f4f6 0 50%) 50% / 18px 18px;
+  max-height: 460px;
+}
+.print-pencil {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7c6f58;
+}
+.print-pencil span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.print-pencil span:last-child { flex: none; }
+.light-table .drag-hint { line-height: 1.55; }
+.light-table .filebar {
+  gap: 14px;
+  padding-bottom: 15px;
+  margin-bottom: 22px;
+  justify-content: flex-start;
+}
+.light-table .filebar .table-kicker { color: var(--accent); flex: none; }
+.light-table .filebar strong { font-size: 15px; font-weight: 700; }
+.light-table .filebar small { font-family: var(--mono); font-size: 12px; }
+.light-table .filebar > button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  flex: none;
+  color: var(--ink);
+}
+.light-table .filebar > button:hover { color: var(--accent); border-color: var(--accent); }
+
+.light-table .controls {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  gap: 16px;
+  align-content: start;
+  box-shadow: 0 10px 26px #6b583314;
+}
+.light-table .choices > strong,
+.light-table .colour-row > strong {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.light-table .choices > div:not(.preset-grid):not(.swatch-row) {
+  padding: 4px;
+  background: var(--track);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  gap: 2px;
+}
+.light-table .choices > div:not(.preset-grid):not(.swatch-row) button {
+  border: none;
+  border-radius: 9px;
+  color: var(--muted);
+  min-height: 38px;
+}
+.light-table .choices > div:not(.preset-grid):not(.swatch-row) button:hover { color: var(--ink); }
+.light-table .choices > div:not(.preset-grid):not(.swatch-row) button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+html.dark .light-table .choices > div:not(.preset-grid):not(.swatch-row) button[aria-pressed="true"] {
+  background: #ff713d;
+  color: #2a1305;
+}
+.light-table .photo-quality > span {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.light-table input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 26px;
+  background: transparent;
+  cursor: pointer;
+}
+.light-table input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.light-table input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2.5px solid var(--accent);
+  box-shadow: 0 2px 7px #45351c33;
+}
+.light-table input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.light-table input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2.5px solid var(--accent);
+}
+.light-table .text-field,
+.light-table .pixels input {
+  background: var(--field);
+  color: var(--ink);
+  border-color: var(--line);
+  border-radius: 11px;
+}
+.light-table .pixels label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.light-table .pixels input { font-family: var(--mono); font-size: 15px; padding: 10px; }
+.light-table .controls small { line-height: 1.55; }
+.light-table .desk .primary { height: 54px; border-radius: 14px; font-size: 16.5px; width: 100%; }
+.light-table .sample {
+  border-radius: 12px;
+  color: var(--ink);
+  background: transparent;
+}
+.light-table .sample:hover { border-color: var(--accent); color: var(--accent); }
+.light-table .sample[aria-pressed="true"] { background: var(--tint); }
+
+/* Looks are little prints, named in pencil serif. */
+.light-table .preset-grid { gap: 9px; }
+.light-table .preset-grid button {
+  background: var(--print-paper);
+  border: none;
+  border-radius: 3px;
+  padding: 6px 6px 7px;
+  box-shadow: 0 6px 16px #45351c26;
+  transition: translate 0.18s, box-shadow 0.18s;
+}
+.light-table .preset-grid button:hover { translate: 0 -2px; }
+.light-table .preset-grid button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2.5px var(--accent), 0 10px 20px #45351c2e;
+  translate: 0 -2px;
+}
+.light-table .preset-grid img { border-radius: 1px; height: 48px; }
+.light-table .preset-grid span {
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-style: italic;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #4a4030;
+}
+.light-table .region-list li { background: var(--panel); }
+.light-table .photo-thumbs li > button:first-child {
+  background: var(--print-paper);
+  padding: 5px 5px 9px;
+  border: none;
+  border-radius: 3px;
+  box-shadow: 0 6px 16px #45351c26;
+}
+.light-table .photo-thumbs li > button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2.5px var(--accent), 0 8px 18px #45351c2e;
+}
+.light-table .photo-thumbs img { border-radius: 1px; }
+
+/* The batch as a contact sheet on the glass. */
+.light-table .photo-batch { gap: 26px; }
+.light-table .photo-list {
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 16px;
+  padding: 18px;
+  align-content: start;
+}
+.light-table .photo-list li {
+  display: grid;
+  gap: 9px;
+  align-items: start;
+  background: var(--print-paper);
+  border: none;
+  border-radius: 3px;
+  padding: 10px 10px 12px;
+  box-shadow: 0 14px 30px #45351c30, 0 2px 6px #45351c1f;
+  color: var(--glow-ink);
+}
+.light-table .photo-list img {
+  width: 100%;
+  height: 126px;
+  max-height: 126px;
+  object-fit: cover;
+  border-radius: 1px;
+  background: repeating-conic-gradient(#d8d8de 0 25%, #f4f4f6 0 50%) 50% / 14px 14px;
+}
+.light-table .photo-list[aria-busy="true"] img { opacity: 0.55; }
+.light-table .photo-list strong {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: #4a4030;
+}
+.light-table .photo-list small { color: var(--glow-muted); font-size: 12.5px; line-height: 1.5; }
+.light-table .photo-list b { color: var(--glow-accent); }
+.photo-card-actions { display: flex; gap: 8px; }
+.light-table .photo-save,
+.light-table .photo-list button {
+  border: 1px solid #ddd2bd;
+  border-radius: 9px;
+  color: #4a4030;
+  background: #fffdf7;
+  width: 36px;
+  height: 36px;
+}
+.light-table .photo-save:hover,
+.light-table .photo-list button:hover { border-color: var(--glow-accent); color: var(--glow-accent); }
+
+/* PDF pages lie on the same glass; words there stay dark. */
+.light-table .pdf-preview { padding: 20px; }
+.light-table .pdf-preview > strong {
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--glow-ink);
+}
+.light-table .pdf-drag-hint { color: var(--glow-muted); }
+.light-table .pdf-page {
+  border: none;
+  border-radius: 3px;
+  box-shadow: 0 14px 30px #45351c30, 0 2px 6px #45351c1f;
+}
+.light-table .pdf-page[aria-pressed="true"],
+.light-table .pdf-pages li.drop-on .pdf-page {
+  box-shadow: 0 0 0 2.5px var(--glow-accent), 0 14px 30px #45351c30;
+}
+.light-table .pdf-pages li.held .pdf-page { box-shadow: 0 24px 44px #45351c4d; }
+.light-table .pdf-caption strong {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--glow-ink);
+}
+.light-table .pdf-caption small { color: var(--glow-muted); }
+.light-table .pdf-own { background: var(--glow-accent); color: white; }
+.light-table .pdf-tools button,
+.light-table .pdf-grip {
+  background: #fffdf7e6;
+  border: 1px solid #ddd2bd;
+  color: #4a4030;
+}
+.light-table .pdf-tools button:hover,
+.light-table .pdf-grip:hover { border-color: var(--glow-accent); color: var(--glow-accent); }
+.light-table .pdf-scope strong {
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+/* Colour: the picked colour as a paint card in the tray. */
+.light-table .colour-hero {
+  height: 96px;
+  border: 6px solid #fffdf7;
+  border-radius: 6px;
+  box-shadow: 0 12px 26px #45351c2b;
+}
+.light-table .colour-hero span { font-family: var(--mono); font-size: 12.5px; }
+.light-table .code-row { background: var(--field); border-radius: 12px; }
+.light-table .code-row strong { font-family: var(--mono); letter-spacing: 0.08em; }
+.light-table .code-row button { background: transparent; color: var(--ink); }
+.light-table .swatch {
+  border: 3px solid #fffdf7;
+  border-radius: 6px;
+  box-shadow: 0 4px 10px #45351c26;
+}
+.light-table .colour-work .dropzone {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  padding: 36px 32px 32px;
+  gap: 24px;
+}
+.light-table .colour-work .prints-waiting { order: -1; }
+.light-table .colour-work .blank-prints { height: 214px; }
+
+/* Done: the same sheet of paper as the bench and the Downloads
+   folder, on the tray instead of the dark. */
+.light-table .file-sheet {
+  background: var(--track);
+  border-color: var(--line);
+  padding: 14px 16px;
+}
+.light-table .file-sheet .sheet { width: 50px; height: 64px; }
+
+@media (max-width: 860px) {
+  .light-table .dropzone {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 40px 30px 36px;
+    min-height: 0;
+    gap: 30px;
+  }
+  .prints-waiting { order: -1; }
+}
+@media (max-width: 760px) {
+  .light-table .photo-work,
+  .light-table .photo-batch { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .light-table .photo-stage { min-height: 0; padding: 18px; border-width: 6px; }
+  .light-table .photo-stage canvas { max-height: 46vh; }
+  .light-table .desk { padding: 28px 14px 18px; border-radius: 20px; }
+  .light-table .desk::before { left: 18px; right: 18px; }
+  .light-table .controls { padding: 16px; }
+  .light-table .photo-list,
+  .light-table .pdf-preview { border-width: 6px; padding: 14px; }
+  .light-table .filebar .table-kicker { display: none; }
+  /* The sizes get their own line instead of eating the name. */
+  .light-table .filebar { flex-wrap: wrap; }
+  .light-table .filebar small { order: 3; flex-basis: 100%; white-space: normal; }
+}
+@media (max-width: 480px) {
+  .light-table .dropzone { padding: 34px 20px 30px; border-width: 7px; }
+  .blank-prints { scale: 0.82; margin-block: -18px; }
+  .prints-waiting.pages .blank-prints { margin-block: -22px; }
+  .light-table .photo-list { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; }
+  .light-table .photo-list img { height: 96px; max-height: 96px; }
+}
+@media (max-width: 640px) {
+  .light-table h1 { font-size: clamp(38px, 11vw, 48px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blank-print, .light-table .preset-grid button { transition: none; }
+}
+
+/* Light table refinements from the first screenshots. */
+/* The old list rule made every div in a card a grid, actions too. */
+.light-table .photo-card-actions { display: flex; flex: none; }
+.light-table .swatch { flex: none; }
+.light-table .colour-row input[type="color"] {
+  flex: none;
+  width: 48px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--field);
+}
+.light-table .desk .dropzone .primary { width: auto; }
+/* Four target sizes on one line in the tray, not three and a stray. */
+.light-table .choices > div:not(.preset-grid):not(.swatch-row) button {
+  font-size: 13px;
+  padding-inline: 5px;
+  white-space: nowrap;
+}
+/* A narrow table centres the prints instead of clipping one side,
+   and the invitation button never breaks its words. */
+.prints-waiting { grid-template-columns: minmax(0, 1fr); }
+.blank-prints, .prints-caption { justify-self: center; }
+.light-table .dropzone .primary { white-space: nowrap; }
+@media (max-width: 480px) {
+  .blank-prints { scale: 0.74; margin-block: -26px; }
+  .prints-waiting.pages .blank-prints { margin-block: -30px; }
+  /* Two prints across a phone, not one wide one. */
+  .light-table .photo-list { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); }
+}

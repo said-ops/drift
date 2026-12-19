@@ -5,7 +5,6 @@ import PhotoEffects from "./PhotoEffects.jsx";
 import Editor from "./Editor.jsx";
 import Merge from "./Merge.jsx";
 import Home from "./Home.jsx";
-import Transcript from "./Transcript.jsx";
 import { editors } from "./editors.js";
 import Navigation from "./components/Navigation";
 import { Toasts } from "./Toast.jsx";
@@ -38,13 +37,7 @@ export default function App({ path }) {
       {tool && (
         <>
           <Waves />
-          {tool.id === "image" ? <ImageEditor /> : tool.id.startsWith("photo") ? <Photos tool={tool} /> : ["watermark","imagepdf","colorpicker"].includes(tool.id) ? <ImageTools tool={tool} /> : ["filters","blur"].includes(tool.id) ? <PhotoEffects tool={tool} /> : tool.id === "merge" ? <Merge tool={tool} /> : <Editor tool={tool} />}
-        </>
-      )}
-      {path === "/youtube-transcript/" && (
-        <>
-          <Waves />
-          <Transcript />
+          {tool.id === "image" ? <ImageEditor tool={tool} /> : tool.id.startsWith("photo") ? <Photos tool={tool} /> : ["watermark","imagepdf","colorpicker"].includes(tool.id) ? <ImageTools tool={tool} /> : ["filters","blur"].includes(tool.id) ? <PhotoEffects tool={tool} /> : tool.id === "merge" ? <Merge tool={tool} /> : <Editor tool={tool} />}
         </>
       )}
       {path === "/" && (
@@ -53,14 +46,14 @@ export default function App({ path }) {
           <Home />
         </>
       )}
-      {!tool && !blog && path !== "/" && path !== "/youtube-transcript/" && (
+      {!tool && !blog && path !== "/" && (
         <main>
           <h1>
             That page is <em>not here.</em>
           </h1>
           <p className="intro">
-            Drift is a set of video and audio editors that run in your browser,
-            plus a YouTube transcript tool.
+            Drift is eighteen video, photo and audio tools that run in your
+            browser, with no upload and no account.
           </p>
           <p>
             <a href="/">See all the tools →</a>

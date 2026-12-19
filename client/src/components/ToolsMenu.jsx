@@ -2,7 +2,7 @@ import { editors, editorGroups } from "../editors.js";
 import { toolIcons } from "../tool-icons.js";
 
 import { useEffect, useState, useRef } from "react";
-import { ChevronDown, Captions } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 export default function ToolsMenu({ mobileOpen }) {
   const [state, set] = useState("closed");
@@ -80,15 +80,6 @@ export default function ToolsMenu({ mobileOpen }) {
                 </a>
               );
             })}
-            {title === "Audio" && (
-              <>
-                <strong>Text</strong>
-                <a href="/youtube-transcript/">
-                  <Captions />
-                  YouTube Transcript
-                </a>
-              </>
-            )}
           </div>
         ))}
       </div>

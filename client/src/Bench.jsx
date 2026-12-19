@@ -6,8 +6,9 @@ import { toolIcons } from "./tool-icons.js";
 // The homepage route map already calls these tools stations, so a tool
 // page says which station you are standing at, and the work happens on
 // one dark bench in both themes, the way a screen wants a dark room.
-// Image tools keep their own light desks; everything here is scoped
-// under .bench in editor.css.
+// Image tools have the light table (LightTable.jsx) and borrow the
+// station head, the sheet of paper and the privacy line from here;
+// the bench itself is scoped under .bench in editor.css.
 
 export function station(id) {
   for (const [group, ids] of editorGroups) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Eye, EyeOff, Images, RotateCcw, SlidersHorizontal, Undo2, X } from "lucide-react";
-import { photoFormats, uniqueNames } from "./photos.js";
+import { Download, Eye, EyeOff, Images, RotateCcw, Undo2, X } from "lucide-react";
+import { formatBytes, photoFormats, uniqueNames } from "./photos.js";
 import {
   adjustments, blurRadius, filterString, grainCell, grainCells,
   noAdjustments, pixelCell, pixelGrid, presets, regionFrom, tintCast,
@@ -8,6 +8,8 @@ import {
 } from "./effects.js";
 import { Dropzone, Privacy, blobOf, choices, decode, save, slider } from "./ImageTools.jsx";
 import { toast } from "./Toast.jsx";
+import { FileSheet, ToolHead } from "./Bench.jsx";
+import { Print } from "./LightTable.jsx";
 import "./image-editor.css";
 
 // Filters and blur. One draw per tool for preview and export, at
@@ -47,14 +49,16 @@ function sized(canvas, bitmap, most) {
   return canvas;
 }
 
-async function download(image, format, suffix, draw, setBusy) {
+async function download(image, format, suffix, draw, setBusy, setSaved) {
   setBusy(true);
   try {
     const canvas = sized(document.createElement("canvas"), image.bitmap);
     draw(canvas);
     const blob = await blobOf(canvas, photoFormats[format].mime, 0.92);
     if (!blob) throw new Error("encode");
-    save(blob, uniqueNames([image.file.name], format, suffix)[0]);
+    const name = uniqueNames([image.file.name], format, suffix)[0];
+    save(blob, name);
+    setSaved({ name, detail: `saved · full size · ${formatBytes(blob.size)}` });
   } catch {
     toast("That photo could not be written. A smaller photo may fit this device's memory.");
   } finally { setBusy(false); }
@@ -142,9 +146,11 @@ function Filters({ tool }) {
     [format, setFormat] = useState("JPEG"),
     [comparing, setComparing] = useState(false),
     [thumbs, setThumbs] = useState([]),
+    [saved, setSaved] = useState(null),
     [busy, setBusy] = useState(false),
     [canFilter] = useState(filtersWork);
   const set = (key) => (value) => setS((old) => adjustments({ ...old, [key]: value }));
+  useEffect(() => setSaved(null), [image]);
 
   useEffect(() => {
     if (!image || !preview.current) return;
@@ -173,22 +179,24 @@ function Filters({ tool }) {
     ["Grain", "grain", 0, 100, (n) => n + "%"],
   ];
   return (
-    <main className="editor">
-      <h1>Filters <em>and adjustments</em></h1>
-      <p className="intro">{tool.intro}</p>
+    <main className="editor light-table">
+      <ToolHead tool={tool} />
       {!image ? (
-        <Dropzone picker={picker} add={open} icon={SlidersHorizontal} title="Choose a photo"
-          small="Presets and sliders · Full size out · No upload" multiple={false} />
+        <Dropzone picker={picker} add={open} tool={tool} title="Choose a photo"
+          note="Eight looks that only move the sliders, so anything can be pulled back afterwards."
+          formats="full size out · no upload" multiple={false} />
       ) : (
         <section className="desk">
           {reopen(picker, open)}
           <div className="photo-work watermark-work">
             <div>
               <div className="photo-stage">
+                <Print name={image.file.name} detail={`${image.bitmap.width} × ${image.bitmap.height}`}>
                 <canvas ref={preview} aria-label="Photo preview with your adjustments" />
+                </Print>
               </div>
               <small className="drag-hint">
-                {image.file.name} · {image.bitmap.width} × {image.bitmap.height} · The preview is smaller, the download is full size, drawn the same way.
+                The preview is smaller; the download is full size, drawn the same way.
               </small>
               <div className="effect-actions">
                 <button className="sample" aria-pressed={comparing}
@@ -230,10 +238,11 @@ function Filters({ tool }) {
                 {another(picker)}
                 <button className="primary" disabled={busy}
                   onClick={() => download(image, format, "-edited",
-                    (canvas) => drawAdjusted(canvas, image.bitmap, s, format), setBusy)}>
+                    (canvas) => drawAdjusted(canvas, image.bitmap, s, format), setBusy, setSaved)}>
                   <Download size={18} /> {busy ? "Working…" : "Download photo"}
                 </button>
               </div>
+              {saved && <FileSheet name={saved.name} detail={saved.detail} />}
             </fieldset>
           </div>
         </section>
@@ -343,8 +352,9 @@ function Blur({ tool }) {
     [whole, setWhole] = useState(false),
     [draft, setDraft] = useState(null),
     [format, setFormat] = useState("JPEG"),
+    [saved, setSaved] = useState(null),
     [busy, setBusy] = useState(false);
-  const open = (files) => { setRegions([]); setWhole(false); openPhoto(files); };
+  const open = (files) => { setRegions([]); setWhole(false); setSaved(null); openPhoto(files); };
   // One strength per kind, live on every box of that kind, so a face
   // that is still readable is one slider move from hidden.
   const setStrength = (value) => {
@@ -389,20 +399,22 @@ function Blur({ tool }) {
     : setWhole(false);
 
   return (
-    <main className="editor">
-      <h1>Blur <em>and pixelate</em></h1>
-      <p className="intro">{tool.intro}</p>
+    <main className="editor light-table">
+      <ToolHead tool={tool} />
       {!image ? (
-        <Dropzone picker={picker} add={open} icon={EyeOff} title="Choose a photo"
-          small="Faces, plates, documents · Never uploaded" multiple={false} />
+        <Dropzone picker={picker} add={open} tool={tool} title="Choose a photo"
+          note="Drag boxes over faces, plates and document lines. Baked into the pixels, metadata removed."
+          formats="faces, plates, documents · never uploaded" multiple={false} />
       ) : (
         <section className="desk">
           {reopen(picker, open)}
           <div className="photo-work watermark-work">
             <div>
               <div className="photo-stage">
+                <Print name={image.file.name} detail={`${image.bitmap.width} × ${image.bitmap.height}`}>
                 <canvas ref={preview} {...drawProps} className="cover-draw"
                   aria-label="Photo. Drag a box over anything that should not be readable." />
+                </Print>
               </div>
               <small className="drag-hint">
                 Drag a box over a face, a plate or a line of a document. Draw as many as you need, in any mix.
@@ -445,10 +457,11 @@ function Blur({ tool }) {
                   onClick={() => download(image, format, "-covered",
                     (canvas) => drawCovered(canvas, image.bitmap,
                       [...(whole ? [wholeRegion(mode, strength[mode] || 65)] : []), ...regions], format),
-                    setBusy)}>
+                    setBusy, setSaved)}>
                   <Download size={18} /> {busy ? "Working…" : "Download photo"}
                 </button>
               </div>
+              {saved && <FileSheet name={saved.name} detail={saved.detail} />}
             </fieldset>
           </div>
         </section>

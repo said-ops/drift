@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Captions, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { editors, editorGroups } from "./editors.js";
 import { toolIcons } from "./tool-icons.js";
 import {
@@ -7,30 +7,55 @@ import {
   cardPose,
   centreOn,
   rubberBand,
+  showsWholeGroup,
   snapTarget,
   wraps,
 } from "./carousel.js";
 
-// The transcript tool rides with audio: three cards make an arc, two
-// make a seesaw. Its card carries the same honest limit the old callout
-// did.
-const transcript = {
-  id: "transcript",
-  path: "/youtube-transcript/",
-  title: "YouTube transcript",
-  intro: "Only need the words? Read a public video's captions.",
-  detail:
-    "Human subtitles kept apart from auto captions, as TXT, SRT or VTT. No captions, no transcript.",
-};
-
 const groups = editorGroups.map(([name, ids]) => [
-  name === "Audio" ? "Audio & text" : name,
-  [
-    ...ids.map((id) => editors.find((t) => t.id === id)),
-    ...(name === "Audio" ? [transcript] : []),
-  ],
+  name,
+  ids.map((id) => editors.find((t) => t.id === id)),
 ]);
 
+function CardFace({ tool }) {
+  const Icon = toolIcons[tool.id];
+  return (
+    <>
+      <span className="arc-orb">
+        <Icon aria-hidden="true" />
+      </span>
+      <h3>{tool.title}</h3>
+      <p className="arc-intro">{tool.intro}</p>
+      <p className="arc-detail">{tool.detail}</p>
+      <strong>Open {tool.title} →</strong>
+    </>
+  );
+}
+
+// Two tools need no machinery. Audio stands as a pair on the same curve,
+// each card turned a little toward the other and both fully readable, so
+// a click opens the tool instead of first bringing it to the centre. No
+// arrows, no dots, no drag: there is nothing hidden to go and find.
+function Pair({ name, tools, hidden }) {
+  return (
+    <div className="arc" hidden={hidden} role="group" aria-label={`${name} tools`}>
+      <div className="arc-stage pair-stage">
+        {tools.map((tool, i) => (
+          <a
+            key={tool.id}
+            className="arc-card"
+            data-centre
+            href={tool.path}
+            aria-label={`${tool.title}, ${i + 1} of ${tools.length}`}
+          >
+            <CardFace tool={tool} />
+          </a>
+        ))}
+      </div>
+      <p className="arc-pair-note">Both in view · nothing to spin</p>
+    </div>
+  );
+}
 
 function Arc({ name, tools, hidden }) {
   const count = tools.length;
@@ -124,7 +149,6 @@ function Arc({ name, tools, hidden }) {
         }}
       >
         {tools.map((tool, i) => {
-          const Icon = tool.id === "transcript" ? Captions : toolIcons[tool.id];
           const offset = cardOffset(i, position, count);
           const pose = cardPose(offset);
           const isCentre = i === centre && !dragging;
@@ -159,13 +183,7 @@ function Arc({ name, tools, hidden }) {
                   setPosition(centreOn(i, position, count));
               }}
             >
-              <span className="arc-orb">
-                <Icon aria-hidden="true" />
-              </span>
-              <h3>{tool.title}</h3>
-              <p className="arc-intro">{tool.intro}</p>
-              <p className="arc-detail">{tool.detail}</p>
-              <strong>Open {tool.title} →</strong>
+              <CardFace tool={tool} />
             </a>
           );
         })}
@@ -229,10 +247,18 @@ export default function ToolCarousel() {
           </button>
         ))}
       </div>
-      {groups.map(([name, tools], i) => (
-        <Arc key={name} name={name} tools={tools} hidden={i !== active} />
-      ))}
-      <p className="arc-hint">Drag the cards, or use the arrows.</p>
+      {groups.map(([name, tools], i) =>
+        showsWholeGroup(tools.length) ? (
+          <Pair key={name} name={name} tools={tools} hidden={i !== active} />
+        ) : (
+          <Arc key={name} name={name} tools={tools} hidden={i !== active} />
+        ),
+      )}
+      <p className="arc-hint">
+        {showsWholeGroup(groups[active][1].length)
+          ? "Open either tool. Your file never leaves this device."
+          : "Drag the cards, or use the arrows."}
+      </p>
     </section>
   );
 }

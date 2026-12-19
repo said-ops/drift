@@ -1,48 +1,28 @@
 # Drift
 
-Free video and audio tools that run in the browser. Trim, merge, split, compress, convert and resize video, change its speed, make a GIF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. A playable file up to 500 MB stays on the visitor's device. The one server job is the YouTube transcript tool, which reads the caption tracks of a public video.
+Eighteen free tools that run in the browser: eight for video, eight for images and two for audio. Trim, merge, split, compress, convert and resize video, change its speed, make a GIF, crop, compress, convert, watermark, filter and blur photos, make a PDF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. Everything works on the visitor's device. The server is static only: it sends the built site and answers a health check, and no file ever reaches it.
 
 Only use content you own or have permission to use.
 
 ## Run locally
 
-### Windows
-
-Use Node 24. Stop any running Drift server, then run these commands in the repository folder.
-
-```powershell
-npm ci
-npm run setup
-npm run dev
-```
-
-Setup downloads the official standalone yt-dlp executable, checks its SHA-256 against the release manifest and saves it under .tools. Run setup again to update yt-dlp. That is the only external tool: the editors encode in the browser, so the server needs no FFmpeg. No Python activation is needed.
-
-### macOS and Linux
-
-Use Node 24, npm and Python 3.11+ with venv. From the repository root run
+Use Node 24, on Windows, macOS or Linux alike. There is nothing else to install: the tools encode in the browser, so the server needs no FFmpeg, no Python and no setup step.
 
 ```sh
 npm ci
-python3 -m venv .venv
-.venv/bin/python -m pip install -U 'yt-dlp[default]'
 npm run dev
 ```
 
-### Running Drift
-
 Open the Vite URL. Express listens on 127.0.0.1 port 3000. For a production build run `npm run build` then `npm start` and visit http://127.0.0.1:3000. Run `npm test` for the test suite.
-
-The transcript tool needs outbound access to YouTube. Private, live and sign-in videos are unsupported. Update yt-dlp if caption listing stops working.
 
 ## Structure
 
-- client/src contains the React UI, the eighteen browser tools and the transcript page.
-- server/src contains Express, the caption endpoints and static serving. No media is fetched, converted or stored there.
+- client/src contains the React UI and the eighteen browser tools.
+- server/src contains Express static serving and a health check. Nothing is fetched, converted or stored there.
 - content contains the generated SEO pages, homepage sections, footer and blog guides.
 - .agents/skills contains the Drift frontend and UI review skills.
 
-Editing depends on the visitor's device, which is why files stop at 500 MB and a long export on a phone may run out of memory. Before public hosting add rate limiting for the caption endpoints and access controls as needed.
+Editing depends on the visitor's device, which is why playable files stop at 500 MB and a long export on a phone may run out of memory.
 
 ## Editors
 
@@ -67,10 +47,6 @@ Editing depends on the visitor's device, which is why files stop at 500 MB and a
 - Video speed changer: 0.25x to 4x with pitch preserved and a live preview. Slow motion adds no new frames. Muted exports use the browser's native engine; pitch-preserved sound stays in FFmpeg WASM at CRF 25 with no faststart copy, as does merge, so long exports do not hold a second copy of themselves in WASM memory.
 
 FFmpeg WASM and mediabunny do the work in the tab. The processing engine downloads on first use, about 10 MB compressed.
-
-## YouTube transcript
-
-Open **Our Tools → YouTube Transcript** at `/youtube-transcript/`. Paste a public YouTube video or Short link and Drift reads the caption tracks yt-dlp lists for it: subtitles written by a person first, then YouTube's auto captions in the video's own language, then machine translations of those auto captions, labelled as such and never the default. Drift does not recognise speech, so a video with no captions has no transcript, and live, upcoming, private and sign-in videos are refused. Caption addresses stay on the server behind a 15 minute key and are checked against YouTube's timedtext endpoint before any fetch, redirects included. json3 is preferred, with VTT as a fallback whose rolling repeated lines are dropped. The page copies the text or saves TXT, SRT or VTT in the browser.
 
 ## Blog and indexing
 

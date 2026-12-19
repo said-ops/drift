@@ -3,10 +3,12 @@
 //
 // Long groups wrap around: with eight tools the card opposite the centre
 // is faded out completely, so it can change sides unseen and the arc is
-// always full on both sides. A short group (audio and text, three cards)
-// would show that trick, because every card is visible, so it clamps at
-// the ends with a little rubber band instead.
+// always full on both sides. A group of three to five would show that
+// trick, because every card is visible, so it clamps at the ends with a
+// little rubber band instead. Two cards are not a carousel at all: audio
+// shows its whole group side by side, with nothing to spin.
 export const wraps = (count) => count >= 6;
+export const showsWholeGroup = (count) => count <= 2;
 
 // How far a card sits from the centre, in cards. Wrapping takes the
 // shorter way round, so the last tool stands left of the first.

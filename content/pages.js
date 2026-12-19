@@ -90,9 +90,8 @@ const editorLinksFor = (ids) =>
 export const footer = `<footer class="site-footer">
 <div class="footer-grid">
 <div class="footer-brand"><a class="brand" href="/"><img src="/drift.svg" width="48" height="40" alt="">Drift</a>
-<p>Trim, merge, split, compress and convert video, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
+<p>Eighteen tools to trim, merge, split, compress and convert video, edit photos, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
 ${editorGroups.map(([title, ids]) => column(title, editorLinksFor(ids))).join("")}
-${column("Text", [["/youtube-transcript/", "YouTube transcript"]])}
 ${column("Drift", [
   ["/", "All tools"],
   ["/blog/", "Blog"],
@@ -107,19 +106,6 @@ ${column("Drift", [
 const more = `<div class="more"><h2>From the Drift blog</h2><div class="stories">${cards(posts.slice(0, 3))}</div></div>`;
 const blog = "/blog/";
 export const pages = {
-  "/youtube-transcript/": [
-    "YouTube Transcript Generator, Free | Drift",
-    "Get the transcript of a public YouTube video or Short from its captions. Copy the text or download subtitles as TXT, SRT or VTT. Free, no sign-up.",
-    `<div id="guide" tabindex="-1"><h2>How to get a YouTube transcript</h2><p>Copy the link to a public video or Short, paste it above and select Get transcript. Drift reads the caption tracks YouTube lists for that video and shows them as lines with timestamps. Select a timestamp to open the video at that moment, copy the whole transcript, or save it as TXT for reading, or SRT or VTT subtitles for a player or editor.</p></div>
- <div class="quality-guide"><h2>Subtitles, auto captions and translations</h2><p>The track list keeps three things separate, because they are not equally trustworthy. Subtitles written by a person come first. Auto captions are YouTube's speech recognition in the video's own language, useful and often wrong about names, numbers and quiet speech. Machine translated tracks are that recognition translated again, so errors stack.</p><p>Drift does not recognise speech itself and never asks for your YouTube login. If YouTube has no captions for a video, there is no transcript here. A recording of your own can still be <a href="/video-trimmer/">trimmed in your browser</a> or <a href="/mp4-to-mp3/">turned into MP3</a>, without the file ever being uploaded.</p></div>
- <div class="faq"><h2>YouTube transcript questions</h2>
- <details><summary>Why does this video have no transcript?</summary><p>YouTube has no captions for it, or captions were turned off. New uploads can also take a while to get auto captions. Drift reads caption tracks only, so it cannot invent text from the sound.</p></details>
- <details><summary>How accurate are auto captions?</summary><p>Good enough to search and skim, not good enough to quote without checking. Names, numbers, accents and speech over music are where they fail. Manual subtitles, when a video has them, are the ones to trust.</p></details>
- <details><summary>Can I get subtitles in another language?</summary><p>Yes when YouTube offers them. Written subtitle languages are listed first, then the auto captions, then machine translations of those auto captions, labelled as translations.</p></details>
- <details><summary>What about music, Shorts and live streams?</summary><p>Public Shorts work when they have captions. A music video may hold only a [Music] line or written lyrics. Live and upcoming streams are refused, because their captions usually settle after the stream ends.</p></details>
- <details><summary>Which file should I download?</summary><p>TXT for notes and documents, with timestamps or without. SRT for most players and editors. VTT for the web. Only use transcripts of content you own or have permission to use.</p></details></div>${more}`,
-  ],
-
   [blog]: [
     "Drift blog, audio and video guides",
     "Guides to video formats, MP3 bitrates, vertical resolution and file sizes, for editing recordings in your browser without uploading them.",

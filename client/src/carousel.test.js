@@ -5,6 +5,7 @@ import {
   cardPose,
   centreOn,
   rubberBand,
+  showsWholeGroup,
   snapTarget,
   wraps,
 } from "./carousel.js";
@@ -47,8 +48,15 @@ test("the centre card faces you and neighbours turn, sink and fade", () => {
   // sides there without anyone seeing it jump.
   assert.equal(cardPose(4).opacity, 0);
   assert.equal(cardPose(-4).opacity, 0);
-  // But the far card of a three-card group is still plainly there.
+  // But the far card of a clamped group is still plainly there.
   assert.ok(cardPose(2).opacity > 0.7);
+});
+
+test("two tools are shown whole, three or more still get a carousel", () => {
+  assert.equal(showsWholeGroup(2), true);
+  assert.equal(showsWholeGroup(1), true);
+  assert.equal(showsWholeGroup(3), false);
+  assert.equal(showsWholeGroup(8), false);
 });
 
 test("a clamped group resists past its ends and settles back inside", () => {

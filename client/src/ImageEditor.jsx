@@ -1,18 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import ReactCrop from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
-import {
-  Upload,
-  Image,
-  RotateCcw,
-  RotateCw,
-  X,
-  Download,
-  Link2,
-  ShieldCheck,
-} from "lucide-react";
+import { RotateCcw, RotateCw, X, Download, Link2 } from "lucide-react";
 import { FILE_LIMIT_MB } from "./export-options.js";
 import { useErrorToast } from "./Toast.jsx";
+import { BenchPrivacy, FileSheet, ToolHead } from "./Bench.jsx";
+import { EmptyTable, Print } from "./LightTable.jsx";
+import { formatBytes } from "./photos.js";
 import "./image-editor.css";
 
 const full = { unit: "%", x: 0, y: 0, width: 100, height: 100 };
@@ -37,7 +31,7 @@ function paint(canvas, img, turn, w, h, crop) {
   ctx.restore();
 }
 
-export default function ImageEditor() {
+export default function ImageEditor({ tool }) {
   const picker = useRef(),
     preview = useRef();
   const [photo, setPhoto] = useState(null),
@@ -47,6 +41,8 @@ export default function ImageEditor() {
     [width, setWidth] = useState(null),
     [format, setFormat] = useState("PNG"),
     [error, fail] = useState(""),
+    [drag, setDrag] = useState(false),
+    [saved, setSaved] = useState(null),
     [busy, setBusy] = useState(false);
   useErrorToast(error);
   const img = photo?.img,
@@ -97,6 +93,7 @@ export default function ImageEditor() {
     try {
       const bitmap = await createImageBitmap(f);
       reset();
+      setSaved(null);
       setPhoto({ img: bitmap, name: f.name });
       setFormat(f.type.split("/")[1].toUpperCase());
     } catch {
@@ -145,6 +142,10 @@ export default function ImageEditor() {
         "-edited." +
         blob.type.split("/")[1];
       a.click();
+      setSaved({
+        name: a.download,
+        detail: `saved · ${outW} × ${outH} · ${formatBytes(blob.size)}`,
+      });
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     } catch {
       fail("Unable to save this size. Reduce the width and try again.");
@@ -153,11 +154,8 @@ export default function ImageEditor() {
     }
   }
   return (
-    <main className="editor">
-      <h1>
-        Image <em>editor</em>
-      </h1>
-      <p className="intro">Crop, resize and rotate your photo in one place.</p>
+    <main className="editor light-table">
+      <ToolHead tool={tool} />
       <input
         type="file"
         hidden
@@ -170,29 +168,32 @@ export default function ImageEditor() {
       />
       {!photo ? (
         <button
-          className="dropzone"
+          className={"dropzone " + (drag ? "drag" : "")}
           disabled={busy}
           onClick={() => picker.current.click()}
-          onDragOver={(e) => e.preventDefault()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
           onDrop={(e) => {
             e.preventDefault();
+            setDrag(false);
             open(e.dataTransfer.files[0]);
           }}
         >
-          <span className="stack">
-            <Image size={36} />
-          </span>
-          <span className="primary">
-            <Upload size={18} />
-            {busy ? "Opening…" : "Choose image"}
-          </span>
-          <span>or drag and drop here</span>
-          <small>JPEG, PNG, WebP · Up to 500 MB</small>
+          <EmptyTable
+            tool={tool}
+            drag={drag}
+            action={busy ? "Opening…" : "Choose image"}
+            note="Crop with the frame, turn it, set the exact pixels. The original never leaves this device."
+            formats="JPEG, PNG, WebP · up to 500 MB"
+          />
         </button>
       ) : (
         <section className="desk">
           <div className="filebar">
-            <Image />
+            <span className="table-kicker">On the table</span>
             <strong>{photo.name}</strong>
             <small>
               {w} × {h}
@@ -210,6 +211,7 @@ export default function ImageEditor() {
           </div>
           <div className="photo-work">
             <div className="photo-stage">
+              <Print name={photo.name} detail={`${w} × ${h}`}>
               <ReactCrop
                 crop={crop}
                 aspect={ratios[shape]}
@@ -225,6 +227,7 @@ export default function ImageEditor() {
               >
                 <canvas ref={preview} aria-label="Photo crop preview" />
               </ReactCrop>
+              </Print>
             </div>
             <fieldset disabled={busy} className="controls">
               <div className="choices">
@@ -328,15 +331,13 @@ export default function ImageEditor() {
                   Use up to 64 megapixels and 16,384 pixels per side.
                 </small>
               ) : null}
+              {saved && <FileSheet name={saved.name} detail={saved.detail} />}
             </fieldset>
           </div>
         </section>
       )}
       {error && <p role="alert">{error}</p>}
-      <p className="privacy">
-        <ShieldCheck size={18} />
-        Your image stays on your device.
-      </p>
+      <BenchPrivacy>Your image stays on this device</BenchPrivacy>
     </main>
   );
 }

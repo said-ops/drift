@@ -3,7 +3,7 @@
 // 500 MB because the visitor's own device does the encoding.
 export const homeSections = `<section class="home-section" aria-labelledby="workflows-heading">
 <h2 id="workflows-heading">One file, a few small jobs</h2>
-<p class="section-lead">Most recordings need more than one step. These are the paths people actually take through Drift, and the file stays on your device for every editor step.</p>
+<p class="section-lead">Most files need more than one step. These are the paths people actually take through Drift, and the file stays on your device for every step of every one. There is no server step.</p>
 <div class="route-map">
 <div class="route">
 <svg class="route-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C70 6 125 6 190 30 C285 54 365 54 460 30 C575 4 665 4 775 30"/></svg>
@@ -47,20 +47,20 @@ export const homeSections = `<section class="home-section" aria-labelledby="work
 </div>
 <div class="route">
 <svg class="route-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C70 8 125 8 190 30 C285 52 365 52 460 30 C575 6 665 6 775 30"/></svg>
-<span class="route-file" aria-hidden="true">Link</span>
+<span class="route-file" aria-hidden="true">Photo</span>
 <ol>
-<li class="stop start"><i aria-hidden="true"></i><b>A lecture</b><span>A public YouTube link.</span></li>
-<li class="stop"><i aria-hidden="true"></i><a href="/youtube-transcript/">Transcript, with timestamps</a><span>The one server step: Drift reads the captions, you save the TXT for your notes.</span></li>
-<li class="stop"><i aria-hidden="true"></i><a href="/video-to-gif/">A looping GIF</a><span>One diagram or reaction, from your own recording.</span></li>
-<li class="stop end"><i aria-hidden="true"></i><h3>Notes from a lecture</h3></li>
+<li class="stop start"><i aria-hidden="true"></i><b>A document someone asked for</b><span>An ID, a receipt, a screenshot.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/blur-image/">Blur what they do not need</a><span>Faces, plates and document lines, baked into the pixels, with location and camera metadata removed.</span></li>
+<li class="stop"><i aria-hidden="true"></i><a href="/image-to-pdf/">Turn it into one PDF</a><span>A page each, in your order, A4, Letter or fitted to the picture.</span></li>
+<li class="stop end"><i aria-hidden="true"></i><h3>One PDF, private lines hidden</h3></li>
 </ol>
 </div>
 <p class="route-legend"><i class="legend-stop" aria-hidden="true"></i> a tool <i class="legend-meet" aria-hidden="true"></i> the trimmer, where three routes meet <i class="legend-end" aria-hidden="true"></i> what you save</p>
 </div>
 </section>
 <div class="quality-guide home-section"><h2>Your file never leaves your device</h2>
-<p>The eighteen tools never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing, converting, watermarking, filtering and blurring, image PDFs, colour picking and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why files stop at 500 MB. The processing engine downloads on first use, about 10 MB compressed. After that, your recording is nobody's business but yours.</p>
-<p>The transcript tool is the one exception, and it holds no file of yours. Drift's server reads the caption tracks of the public YouTube link you paste and sends the text back. There are no accounts anywhere on Drift, and nothing asks for your login or cookies.</p></div>`;
+<p>All eighteen tools never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing, converting, watermarking, filtering and blurring, image PDFs, colour picking and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why there are size limits at all. The video engine downloads on first use, about 10 MB compressed; photos use your browser's own codecs. After that, your recording is nobody's business but yours.</p>
+<p>There is no exception to that. Every tool on Drift works on your device, and the server only sends you the page itself. There are no accounts anywhere on Drift, and nothing asks for your login or cookies.</p></div>`;
 
 export const exportSection = `<section class="home-section" aria-labelledby="exports-heading">
 <h2 id="exports-heading">What you save at the end</h2>
@@ -78,7 +78,7 @@ export const exportSection = `<section class="home-section" aria-labelledby="exp
 <div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="GIF"></i></span>GIF</dt><dd>A silent looping animation up to 20 seconds, for chat, a README or a help page.</dd><dd class="file-kind">Loop</dd></div>
 <div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="JPEG"></i><i data-ext="PNG"></i><i data-ext="WebP"></i></span>JPEG, PNG, WebP</dt><dd>Cropped, compressed, converted, watermarked, filtered and blurred photos, with location and camera metadata removed. AVIF too, where the browser really encodes it.</dd><dd class="file-kind">Photos</dd></div>
 <div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="PDF"></i></span>PDF</dt><dd>Images a page each, A4, Letter or fitted, built in the tab. Photos inside, so text is not searchable.</dd><dd class="file-kind">Pages</dd></div>
-<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="TXT"></i><i data-ext="SRT"></i><i data-ext="VTT"></i></span>TXT, SRT, VTT</dt><dd>A transcript for reading, or subtitles for a player, an editor or the web.</dd><dd class="file-kind">Text</dd></div>
+<div class="saved-file"><dt><span class="file-icons" aria-hidden="true"><i data-ext="ZIP"></i></span>ZIP</dt><dd>Several results in one file: every part of a <a href="/video-split/">split video</a>, or a batch of compressed, converted or watermarked photos, instead of twenty downloads.</dd><dd class="file-kind">Bundle</dd></div>
 </dl>
 <p class="folder-readme"><b aria-hidden="true">README</b><span>Choosing between them? The blog compares <a href="/blog/mp3-vs-mp4/">MP3 and MP4</a>, works through <a href="/blog/mp3-bitrate/">MP3 bitrates</a> with real file sizes, and explains <a href="/blog/mp4-vs-webm-vs-mkv/">MP4, WebM and MKV</a> without pretending one extension is magic.</span></p>
 </div>

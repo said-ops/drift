@@ -6,7 +6,7 @@ import { editors } from "../client/src/editors.js";
 
 const tools = Object.entries(pages).filter(([p]) => !p.startsWith("/blog"));
 test("every tool page has a title and description a search result can show", () => {
-  assert.equal(tools.length, 19);
+  assert.equal(tools.length, 18);
   for (const [path, [title, desc]] of tools) {
     assert.ok(title.length <= 60, path + " title " + title.length);
     assert.ok(
@@ -66,12 +66,6 @@ test("tool copy never claims what Drift does not do", () => {
     pages["/audio-trimmer/"][2],
     /M4R file, which Drift does not make/,
   );
-  // Captions are read, speech is never recognised, and translations are labelled.
-  assert.match(pages["/youtube-transcript/"][2], /does not recognise speech/);
-  assert.doesNotMatch(
-    pages["/youtube-transcript/"].join(" "),
-    /any video|speech to text|accurate transcript/i,
-  );
 });
 test("related search words sit on the page that does that job", () => {
   const wanted = {
@@ -81,7 +75,6 @@ test("related search words sit on the page that does that job", () => {
     "/video-resizer/": /9:16.*TikTok.*Reels.*Shorts/is,
     "/video-to-gif/": /GIF maker|MP4 to GIF/i,
     "/mp4-to-mp3/": /extract audio|video to MP3/i,
-    "/youtube-transcript/": /transcript.*captions.*SRT.*VTT/is,
     "/video-merge/": /merge.*join.*combine/is,
     "/video-split/": /split.*equal parts/is,
     "/video-converter/": /convert.*MP4.*MOV.*MKV.*WebM/is,
@@ -157,9 +150,20 @@ test("the homepage links every tool without inventing claims", () => {
   for (const [path] of tools) assert.ok(linked.includes(path), path);
   assert.match(html, /Free Online Video Editor Tools, No Upload/);
   assert.match(html, /One file, a few small jobs/);
-  // Privacy is simple now, and stated plainly.
-  assert.match(html, /eighteen tools never upload your file/);
-  assert.match(html, /transcript tool is the one exception/);
+  // Privacy has no exception left, and is stated plainly.
+  assert.match(html, /All eighteen tools never upload your file/);
+  assert.match(html, /There is no exception to that/);
+  assert.match(html, /no server step to make an exception for/);
+  // The fifth route is a real photo job, and the folder's seventh kind
+  // of file is the zip the batch tools and the splitter really write.
+  assert.match(html, /One PDF, private lines hidden/);
+  assert.equal((html.match(/class="route"/g) || []).length, 5);
+  assert.equal((html.match(/class="saved-file"/g) || []).length, 7);
+  assert.match(html, /7 kinds of file/);
+  assert.match(html, /data-ext="ZIP"/);
+  // Seven endnotes, and the kicker counts them honestly.
+  assert.equal((html.match(/<details>/g) || []).length, 7);
+  assert.match(html, /Endnotes · 07/);
   assert.match(html, /What you save at the end/);
   // Homepage cards carry each editor's real limit.
   for (const t of editors) assert.ok(t.detail.length > 40, t.id);
@@ -189,9 +193,8 @@ test("no page offers or promotes downloading streaming video", () => {
     assert.doesNotMatch(path, promotion, path);
     assert.doesNotMatch(render(template, path), promotion, path);
   }
-  // Platform names survive only where they are honest: a transcript of a
-  // public video, and the shape of a vertical post.
-  assert.match(pages["/youtube-transcript/"][2], /caption tracks/);
+  // Platform names survive only where they are honest: the shape of a
+  // vertical post.
   assert.match(pages["/video-resizer/"][2], /TikTok, Reels and Shorts/);
 });
 test("homepage FAQ structured data is the questions already on the page", () => {
