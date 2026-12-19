@@ -417,7 +417,7 @@ export default function PdfTools({ tool }) {
               </>
             ) : (
               <>
-                <div className="pdf-settings">
+                <div className="pdf-page-picker">
                   <PdfPreview doc={first.doc} groups={groups} select={select} />
                   <label>
                     Pages

@@ -446,7 +446,7 @@
     font-size: 13px;
   }
   .light-table .desk .photo-work .controls > .primary,
-  .light-table .desk .photo-actions {
+  .light-table .desk .controls:not(.pdf-settings) > .photo-actions {
     position: sticky;
     bottom: env(safe-area-inset-bottom, 0px);
     z-index: 2;
