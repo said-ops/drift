@@ -1,3 +1,5 @@
+import LiveWatermark from "./LiveWatermark.jsx";
+import Tray from "./Tray.jsx";
 import { floatPage } from "./pdf-drag.js";
 import { Numbering, Stamp, OutputPreview } from "./PdfFinish.jsx";
 import PageOrder from "./PageOrder.jsx";
@@ -71,6 +73,23 @@ export default function PdfTools({ tool }) {
       invalid = e.message;
     }
   const pages = groups.flat();
+  const pagePicker = first && !merge && !organize && (
+    <div className="pdf-page-picker">
+      <PdfPreview doc={first.doc} groups={groups} select={select} />
+      <label>
+        Pages
+        <input
+          type="text"
+          value={range === "none" ? "" : range}
+          placeholder={range === "none" ? "No pages selected" : "All pages"}
+          onChange={(e) => select(e.target.value)}
+        />
+      </label>
+      <small>
+        {invalid || "Leave blank for all pages or enter ranges like 1-3, 5."}
+      </small>
+    </div>
+  );
   async function add(input) {
     if (busy || !input.length) return;
     warn("");
@@ -279,7 +298,10 @@ export default function PdfTools({ tool }) {
           />
         </button>
       ) : (
-        <section className="desk pdfdesk" ref={desk}>
+        <section
+          className={"desk pdfdesk" + (watermark ? " stamp-desk" : "")}
+          ref={desk}
+        >
           <fieldset disabled={!!busy}>
             <div className="pdfhead">
               <strong>
@@ -300,7 +322,27 @@ export default function PdfTools({ tool }) {
                 <X />
               </button>
             </div>
-            {organize ? (
+            {watermark ? (
+              <div className="stamp-workspace">
+                <LiveWatermark
+                  doc={first.doc}
+                  pages={[...new Set(pages)]}
+                  stamp={stamp}
+                  numbers={numbers}
+                />
+                <Tray labels={["Watermark", "Pages", "Numbers"]} ready={false}>
+                  <Stamp value={stamp} set={setStamp} />
+                  <>
+                    {pagePicker}
+                    <small>
+                      Only selected pages receive the watermark. All pages stay
+                      in the PDF.
+                    </small>
+                  </>
+                  <Numbering value={numbers} set={setNumbers} />
+                </Tray>
+              </div>
+            ) : organize ? (
               <PageOrder
                 marked={marked}
                 mark={mark}
@@ -417,33 +459,8 @@ export default function PdfTools({ tool }) {
               </>
             ) : (
               <>
-                <div className="pdf-page-picker">
-                  <PdfPreview doc={first.doc} groups={groups} select={select} />
-                  <label>
-                    Pages
-                    <input
-                      type="text"
-                      value={range === "none" ? "" : range}
-                      placeholder={
-                        range === "none" ? "No pages selected" : "All pages"
-                      }
-                      onChange={(e) => select(e.target.value)}
-                    />
-                  </label>
-                  <small>
-                    {invalid ||
-                      "Leave blank for all pages or enter ranges like 1-3, 5."}
-                  </small>
-                </div>
-                {watermark ? (
-                  <>
-                    <small>
-                      Only selected pages receive the watermark. All pages stay
-                      in the PDF.
-                    </small>
-                    <Stamp value={stamp} set={setStamp} />
-                  </>
-                ) : images ? (
+                {pagePicker}
+                {images ? (
                   <>
                     <div className="choices">
                       <strong>Format</strong>
@@ -499,7 +516,9 @@ export default function PdfTools({ tool }) {
                 )}
               </>
             )}
-            {!images && <Numbering value={numbers} set={setNumbers} />}
+            {!images && !watermark && (
+              <Numbering value={numbers} set={setNumbers} />
+            )}
             {numbers && tool.id === "pdfsplit" && mode !== "one" && (
               <small>Numbering restarts in each PDF.</small>
             )}
@@ -508,7 +527,7 @@ export default function PdfTools({ tool }) {
               disabled={blocked}
               onClick={() => save(true)}
             >
-              Preview output
+              {watermark ? "Inspect full PDF" : "Preview output"}
             </button>
             <button
               className="primary"

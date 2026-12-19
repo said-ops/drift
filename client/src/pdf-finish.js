@@ -25,42 +25,23 @@ export async function finish(doc, numbers, mark) {
       };
     }
     if (stamp && mark.selected.has(index)) {
-      const scale =
-        (Math.min(width / stamp.width, height / stamp.height) * mark.size) /
-        100;
-      const w = stamp.width * scale,
-        h = stamp.height * scale;
-      const cy =
-        mark.position === "Center"
-          ? height / 2
-          : mark.position === "Top"
-            ? height - h / 2 - height * 0.04
-            : h / 2 + height * 0.04;
+      const { x, y, w, h } = stampBox(width, height, stamp, mark);
       page.drawImage(stamp, {
-        ...point((width - w) / 2, cy - h / 2),
+        ...point(x, y),
         width: w,
         height: h,
         opacity: mark.opacity / 100,
       });
     }
     if (numbers) {
-      const value = Number(numbers.start) + index;
-      const text = numbers.total
-        ? value + " / " + (Number(numbers.start) + pages.length - 1)
-        : String(value);
-      const size = Math.min(
-        13,
-        height * 0.035,
-        (width * 0.65) / font.widthOfTextAtSize(text, 1),
+      const { text, size, length, x, y } = numberBox(
+        width,
+        height,
+        index,
+        pages.length,
+        numbers,
+        font,
       );
-      const length = font.widthOfTextAtSize(text, size);
-      const x =
-        numbers.align === "Center"
-          ? (width - length) / 2
-          : numbers.align === "Left"
-            ? width * 0.05
-            : width * 0.95 - length;
-      const y = numbers.edge === "Top" ? height * 0.96 - size : height * 0.04;
       page.drawRectangle({
         ...point(x - size * 0.3, y - size * 0.25),
         width: length + size * 0.6,
@@ -77,10 +58,43 @@ export async function finish(doc, numbers, mark) {
     }
   }
 }
-async function makeStamp(doc, mark) {
+export function stampBox(width, height, stamp, mark) {
+  const scale =
+    (Math.min(width / stamp.width, height / stamp.height) * mark.size) / 100;
+  const w = stamp.width * scale,
+    h = stamp.height * scale;
+  const cy =
+    mark.position === "Center"
+      ? height / 2
+      : mark.position === "Top"
+        ? height - h / 2 - height * 0.04
+        : h / 2 + height * 0.04;
+  return { x: (width - w) / 2, y: cy - h / 2, w, h };
+}
+export function numberBox(width, height, index, count, numbers, font) {
+  const value = Number(numbers.start) + index;
+  const text = numbers.total
+    ? value + " / " + (Number(numbers.start) + count - 1)
+    : String(value);
+  const size = Math.min(
+    13,
+    height * 0.035,
+    (width * 0.65) / font.widthOfTextAtSize(text, 1),
+  );
+  const length = font.widthOfTextAtSize(text, size);
+  const x =
+    numbers.align === "Center"
+      ? (width - length) / 2
+      : numbers.align === "Left"
+        ? width * 0.05
+        : width * 0.95 - length;
+  const y = numbers.edge === "Top" ? height * 0.96 - size : height * 0.04;
+  return { text, size, length, x, y };
+}
+export function stampCanvas(mark, bitmap) {
   const canvas = document.createElement("canvas"),
     ctx = canvas.getContext("2d");
-  const bitmap = mark.logo ? await createImageBitmap(mark.logo) : null;
+
   const font = "bold 180px sans-serif";
   ctx.font = font;
   const width =
@@ -101,7 +115,6 @@ async function makeStamp(doc, mark) {
   ctx.rotate(rad);
   if (bitmap) {
     ctx.drawImage(bitmap, -width / 2, -height / 2);
-    bitmap.close();
   } else {
     ctx.font = font;
     ctx.fillStyle = mark.color;
@@ -109,6 +122,12 @@ async function makeStamp(doc, mark) {
     ctx.textBaseline = "middle";
     ctx.fillText(mark.text, 0, 0);
   }
+  return canvas;
+}
+async function makeStamp(doc, mark) {
+  const bitmap = mark.logo ? await createImageBitmap(mark.logo) : null;
+  const canvas = stampCanvas(mark, bitmap);
+  bitmap?.close();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve));
   return doc.embedPng(await blob.arrayBuffer());
 }

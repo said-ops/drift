@@ -117,19 +117,21 @@ export function Stamp({ value, set }) {
             ))}
           </select>
         </label>
-        {["size", "opacity", "angle"].map((k) => (
-          <label key={k}>
-            {k[0].toUpperCase() + k.slice(1)} · {value[k]}
-            {k === "angle" ? "°" : "%"}
-            <input
-              type="range"
-              min={k === "angle" ? -90 : 5}
-              max={k === "opacity" ? 100 : 90}
-              value={value[k]}
-              onChange={(e) => update(k, +e.target.value)}
-            />
-          </label>
-        ))}
+        <div className="stamp-sliders">
+          {["size", "opacity", "angle"].map((k) => (
+            <label key={k}>
+              {k[0].toUpperCase() + k.slice(1)} · {value[k]}
+              {k === "angle" ? "°" : "%"}
+              <input
+                type="range"
+                min={k === "angle" ? -90 : 5}
+                max={k === "opacity" ? 100 : 90}
+                value={value[k]}
+                onChange={(e) => update(k, +e.target.value)}
+              />
+            </label>
+          ))}
+        </div>
       </div>
     </div>
   );
