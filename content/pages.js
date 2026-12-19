@@ -164,6 +164,22 @@ export function faqData(body) {
 // A deployment without SITE_URL is a test address, so it stays out of
 // search results. Setting SITE_URL on the real domain is the one switch
 // that makes Drift indexable, with canonicals, sitemap and robots.
+// Google Analytics, pageviews only, and only on the real address: a
+// local or test build never loads it and never pollutes the numbers.
+// It sees which pages are visited. It is never told a file name, a file
+// size or anything about what a visitor edits, because no tool reports
+// to it at all.
+export const ANALYTICS_ID = "G-WQTQEFBKXJ";
+export function analyticsHead(origin) {
+  if (origin !== "https://drifteditor.com") return "";
+  return (
+    '<script async src="https://www.googletagmanager.com/gtag/js?id=' +
+    ANALYTICS_ID +
+    '"></script><script>window.dataLayer=window.dataLayer||[];' +
+    "function gtag(){dataLayer.push(arguments)}gtag('js',new Date());" +
+    "gtag('config','" + ANALYTICS_ID + "')</script>"
+  );
+}
 export function indexingHead(origin, path) {
   return origin
     ? '<link rel="canonical" href="' + origin + path + '">'

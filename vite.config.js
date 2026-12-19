@@ -2,7 +2,7 @@ import { gzipSync } from "node:zlib";
 import { createServer, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { pages, render, indexingHead } from "./content/pages.js";
+import { pages, render, indexingHead, analyticsHead } from "./content/pages.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -71,7 +71,7 @@ function staticPages() {
           const html = pageHtml(template, path, renderShell);
           writeFileSync(
             join(out, "index.html"),
-            html.replace("</head>", indexingHead(origin, path) + "</head>"),
+            html.replace("</head>", indexingHead(origin, path) + analyticsHead(origin) + "</head>"),
           );
         }
         if (origin) {

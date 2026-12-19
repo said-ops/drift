@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { pages, faqData, indexingHead, footer, render } from "./pages.js";
+import { pages, faqData, indexingHead, analyticsHead, ANALYTICS_ID, footer, render } from "./pages.js";
 import { editors } from "../client/src/editors.js";
 
 const tools = Object.entries(pages).filter(([p]) => !p.startsWith("/blog"));
@@ -123,6 +123,18 @@ test("a deployment without SITE_URL stays out of search results", () => {
     '<link rel="canonical" href="https://example.com/video-trimmer/">',
   );
   assert.doesNotMatch(live, /noindex/);
+});
+
+test("analytics loads only on the real address, pageviews and nothing about files", () => {
+  assert.equal(analyticsHead(null), "");
+  assert.equal(analyticsHead("https://example.com"), "");
+  assert.equal(analyticsHead("http://localhost:5173"), "");
+  const live = analyticsHead("https://drifteditor.com");
+  assert.match(live, /googletagmanager\.com\/gtag\/js\?id=G-WQTQEFBKXJ/);
+  assert.match(live, /<script async /);
+  assert.equal(ANALYTICS_ID, "G-WQTQEFBKXJ");
+  // No custom events, so no tool can report a file to it.
+  assert.doesNotMatch(live, /gtag\('event'/);
 });
 
 const template = readFileSync(
