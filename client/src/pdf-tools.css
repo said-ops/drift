@@ -300,3 +300,108 @@
 .pdfstack :is(.doccover, span) {
   touch-action: none;
 }
+.pagegrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.pagegrid .paper {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border: 2px solid var(--line);
+  position: relative;
+  border-radius: 10px;
+  background: #8881;
+  display: grid;
+  grid-template-rows: min(17vh, 145px) auto;
+  justify-items: center;
+  justify-content: stretch;
+  padding: 6px;
+}
+.pagegrid .paper[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.pagegrid .paper b {
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 7px;
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.pagegrid .paper[aria-pressed="true"] b {
+  background: var(--accent);
+  color: white;
+}
+.pagegrid .paper.lifted {
+  opacity: 0.65;
+  cursor: grabbing;
+  transform: scale(0.96);
+}
+.pagegrid .insertBefore:before,
+.pagegrid .insertAfter:after {
+  position: absolute;
+  content: "";
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  width: 4px;
+  background: var(--accent);
+  border-radius: 9px;
+}
+.pagegrid .insertAfter:after {
+  left: auto;
+  right: -10px;
+}
+.arrange form,
+.arrange form label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.arrange form input {
+  width: 86px;
+  padding: 8px;
+}
+.arrange form button {
+  background: var(--ink);
+  color: var(--panel);
+  padding: 0 16px;
+  border-radius: 12px;
+}
+.arrange .sheetline button {
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .pagegrid .paper {
+    grid-template-rows: 86px auto;
+    padding: 2px;
+  }
+  .pagegrid .paper small {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .arrange .sheetline {
+    gap: 3px;
+  }
+  .arrange .sheetline button {
+    font-size: 13px;
+  }
+}
+.page-id {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pagegrid .paper b {
+  padding: 2px 5px;
+  font-size: 11px;
+}
+.arrange .sheetline button {
+  padding-inline: 3px;
+}

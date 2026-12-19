@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Check, ZoomIn, X, ChevronLeft, ChevronRight } from "lucide-react";
 
-function Sheet({ doc, index, large = false }) {
+export function Sheet({ doc, index, large = false, turn = 0 }) {
   const canvas = useRef(null);
   const [state, set] = useState("Loading…");
   useEffect(() => {
@@ -15,6 +15,7 @@ function Sheet({ doc, index, large = false }) {
         if (cancelled) return;
         const size = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({
+          rotation: (page.rotate + turn) % 360,
           scale: (large ? 1800 : 260) / Math.max(size.width, size.height),
         });
         node.width = Math.ceil(viewport.width);
@@ -37,7 +38,7 @@ function Sheet({ doc, index, large = false }) {
       cancelled = true;
       task?.cancel();
     };
-  }, [doc, index, large]);
+  }, [doc, index, large, turn]);
   return (
     <>
       {state && <small>{state}</small>}

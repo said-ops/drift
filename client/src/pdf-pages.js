@@ -14,11 +14,15 @@ export function ranges(value, count) {
   });
 }
 export async function combine(parts) {
-  const { PDFDocument } = await import("pdf-lib");
+  const { PDFDocument, degrees } = await import("pdf-lib");
   const output = await PDFDocument.create();
-  for (const { doc, pages } of parts) {
+  for (const { doc, pages, turns } of parts) {
     const copies = await output.copyPages(doc, pages ?? doc.getPageIndices());
-    copies.forEach((p) => output.addPage(p));
+    copies.forEach((p, i) => {
+      if (turns?.[i])
+        p.setRotation(degrees((p.getRotation().angle + turns[i] + 360) % 360));
+      output.addPage(p);
+    });
   }
   return new Blob([await output.save()], { type: "application/pdf" });
 }

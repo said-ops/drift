@@ -59,7 +59,7 @@ export const homeSections = `<section class="home-section" aria-labelledby="work
 </div>
 </section>
 <div class="quality-guide home-section"><h2>Your file never leaves your device</h2>
-<p>All twenty-one tools never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing, converting, watermarking, filtering and blurring, image PDFs, colour picking and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why there are size limits at all. The video engine downloads on first use, about 10 MB compressed; photos use your browser's own codecs. After that, your recording is nobody's business but yours.</p>
+<p>All twenty-two tools never upload your file. Trimming, merging, splitting, compressing, converting, resizing, GIF making, photo compressing, converting, watermarking, filtering and blurring, image PDFs, colour picking and audio cutting all happen in your browser, which is also why a long export depends on your phone or computer and why there are size limits at all. The video engine downloads on first use, about 10 MB compressed; photos use your browser's own codecs. After that, your recording is nobody's business but yours.</p>
 <p>There is no exception to that. Every tool on Drift works on your device, and the server only sends you the page itself. There are no accounts anywhere on Drift, and nothing asks for your login. The one outside thing on the page is Google Analytics, counting visits with its own cookies: it sees which pages are opened, and no tool ever tells it a file name or anything about what you edit.</p></div>`;
 
 export const exportSection = `<section class="home-section" aria-labelledby="exports-heading">

@@ -14,7 +14,7 @@ const settings = {
   size: "720x1280",
 };
 test("each editor has a distinct landing page and local export", () => {
-  assert.equal(new Set(editors.map((t) => t.path)).size, 21);
+  assert.equal(new Set(editors.map((t) => t.path)).size, 22);
   for (const tool of editors) {
     const page = pages[tool.path];
     assert.ok(page[0].toLowerCase().includes(tool.title.toLowerCase()));

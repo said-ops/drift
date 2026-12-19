@@ -139,6 +139,7 @@ export const editors = [
 ["pdfsplit", "split-pdf", "Split PDF", "Extract pages or split a PDF into separate files.", "Enter 1-3, 5 to keep pages one through three and page five. Choose one PDF to combine them, one per range for two files, or individual pages for four.", "Split PDF online by page range or extract individual pages into a new PDF. Save multiple files as a ZIP, directly in your browser with no upload."],
 ["pdfjpg", "pdf-to-jpg", "PDF to JPG", "Save PDF pages as full-page JPG images.", "Choose a range or leave All pages selected. Use 150 DPI for everyday reading and 300 DPI for fine print. Large pages are capped at 24 megapixels to protect device memory.", "Convert PDF pages to JPG images online. Choose page ranges, resolution and JPEG quality, then save numbered images in a ZIP without uploading your PDF."],
 ["pdfmerge", "merge-pdf", "Merge PDF", "Arrange PDFs and save one document.", "Add at least two files. Drag the grip or use the arrows to put the documents in order. Each keeps its original page sizes. Check the page count before saving.", "Merge PDF files online in your browser. Drag documents into order and combine pages in one PDF while keeping original page sizes. No upload or account needed."],
+["pdforder","reorder-rotate-pdf","Reorder and Rotate PDF","Move pages and fix sideways scans.","Drag page previews to change the order. To move a page farther, select it and enter a destination position. Turn the selected page left or right, or rotate every page together. Save a new PDF when the previews look right.","Rearrange pages and rotate individual sheets or the entire PDF in quarter turns."],
 ].map(([id, slug, title, intro, guide, detail]) => ({
   id,
   path: "/" + slug + "/",
@@ -154,6 +155,6 @@ export const editors = [
 export const editorGroups = [
   ["Edit video", ["cut", "merge", "split", "speed", "resize", "compress", "convert", "gif"]],
   ["Images", ["image", "photocompress", "photoconvert", "watermark", "colorpicker", "filters", "blur"]],
-  ["PDF", ["imagepdf","pdfsplit","pdfjpg","pdfmerge"]],
+  ["PDF", ["imagepdf","pdfsplit","pdfjpg","pdfmerge","pdforder"]],
   ["Audio", ["trim", "extract"]],
 ];

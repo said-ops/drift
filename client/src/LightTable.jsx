@@ -11,7 +11,7 @@ import { toolIcons } from "./tool-icons.js";
 // clearly in the same building. Styles are scoped under .light-table
 // in image-editor.css.
 
-const lines = {pdfsplit:"Pick the pages to keep.",pdfjpg:"Turn pages into pictures.",pdfmerge:"Bring your documents together.",
+const lines = {pdforder:"Put each page in its place.",pdfsplit:"Pick the pages to keep.",pdfjpg:"Turn pages into pictures.",pdfmerge:"Bring your documents together.",
   image: "Put a photo on the light table.",
   photocompress: "Lay the batch out in the light.",
   photoconvert: "Lay the batch out in the light.",

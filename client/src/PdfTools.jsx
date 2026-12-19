@@ -1,3 +1,4 @@
+import PageOrder from "./PageOrder.jsx";
 import PdfPreview from "./PdfPreview.jsx";
 import { useState, useRef, useEffect } from "react";
 import { ChevronUp, ChevronDown, X, Download, Plus } from "lucide-react";
@@ -8,6 +9,8 @@ import { ranges, openJpg, combine, jpg, cover } from "./pdf-pages.js";
 import "./pdf-tools.css";
 
 export default function PdfTools({ tool }) {
+  const organize = tool.id === "pdforder",
+    [order, setOrder] = useState([]);
   const merge = tool.id === "pdfmerge",
     images = tool.id === "pdfjpg";
   const [files, list] = useState([]),
@@ -35,7 +38,7 @@ export default function PdfTools({ tool }) {
   }, [!!first]);
   let groups = [],
     invalid = "";
-  if (first && !merge)
+  if (first && !merge && !organize)
     try {
       if (range === "none") invalid = "Select a page to export.";
       else groups = ranges(range, total);
@@ -74,6 +77,13 @@ export default function PdfTools({ tool }) {
           thumbnail: merge ? await cover(file) : null,
         });
       }
+      if (organize)
+        setOrder(
+          Array.from({ length: next[0].count }, (_, index) => ({
+            index,
+            turn: 0,
+          })),
+        );
       list(next);
     } catch {
       warn("Could not open the PDF. Choose a valid, unlocked document.");
@@ -93,7 +103,21 @@ export default function PdfTools({ tool }) {
     try {
       const base = first.name.replace(/\.pdf$/i, "") || "document";
       const results = [];
-      if (merge)
+      if (organize) {
+        const doc = await (
+          await import("pdf-lib")
+        ).PDFDocument.load(await first.file.arrayBuffer());
+        results.push({
+          name: base + "-organized.pdf",
+          blob: await combine([
+            {
+              doc,
+              pages: order.map((p) => p.index),
+              turns: order.map((p) => p.turn),
+            },
+          ]),
+        });
+      } else if (merge)
         results.push({ name: "merged.pdf", blob: await combine(files) });
       else if (images) {
         for (const i of pages) {
@@ -213,7 +237,9 @@ export default function PdfTools({ tool }) {
                 <X />
               </button>
             </div>
-            {merge ? (
+            {organize ? (
+              <PageOrder doc={first.doc} order={order} change={setOrder} />
+            ) : merge ? (
               <>
                 <small>Drag a document into place or use the arrows.</small>
                 <div className="pdfstack" {...drop}>
@@ -405,19 +431,21 @@ export default function PdfTools({ tool }) {
             >
               <Download size={19} />
               {busy ||
-                (merge
-                  ? files.length < 2
-                    ? "Add another PDF"
-                    : "Merge PDF"
-                  : images
-                    ? pages.length > 1
-                      ? "Download " + pages.length + " JPGs (ZIP)"
-                      : "Download JPG"
-                    : mode === "one"
-                      ? "Extract pages"
-                      : (mode === "ranges" ? groups : pages).length > 1
-                        ? "Download PDFs (ZIP)"
-                        : "Download PDF")}
+                (organize
+                  ? "Download PDF"
+                  : merge
+                    ? files.length < 2
+                      ? "Add another PDF"
+                      : "Merge PDF"
+                    : images
+                      ? pages.length > 1
+                        ? "Download " + pages.length + " JPGs (ZIP)"
+                        : "Download JPG"
+                      : mode === "one"
+                        ? "Extract pages"
+                        : (mode === "ranges" ? groups : pages).length > 1
+                          ? "Download PDFs (ZIP)"
+                          : "Download PDF")}
             </button>
           </fieldset>
         </section>
