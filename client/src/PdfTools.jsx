@@ -145,7 +145,7 @@ export default function PdfTools({ tool }) {
     !!marked ||
     !!invalid ||
     (merge && files.length < 2) ||
-    (watermark && !stamp.text.trim() && !stamp.logo);
+    (watermark && (stamp.logoMode ? !stamp.logo : !stamp.text.trim()));
   async function save(view = false) {
     warn("");
     status("Preparing…");

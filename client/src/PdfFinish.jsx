@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
-import { Sheet } from "./PdfPreview.jsx";
+import { PdfScroll } from "./LiveWatermark.jsx";
 import { openJpg } from "./pdf-pages.js";
 
 export function Numbering({ value, set }) {
@@ -73,30 +73,52 @@ export function Stamp({ value, set }) {
   const update = (key, v) => set({ ...value, [key]: v });
   return (
     <div className="folio">
-      <label>
-        Watermark text
-        <input
-          type="text"
-          maxLength={90}
-          disabled={!!value.logo}
-          value={value.text}
-          onChange={(e) => update("text", e.target.value)}
-        />
-      </label>
-      {value.logo ? (
-        <button onClick={() => update("logo", null)}>Remove logo</button>
-      ) : (
-        <label className="logo-choice">
-          Use a PNG or JPG logo
+      <div className="choices">
+        <div>
+          <button
+            aria-pressed={!value.logoMode}
+            onClick={() => set({ ...value, logo: null, logoMode: false })}
+          >
+            Text
+          </button>
+          <button
+            aria-pressed={!!value.logoMode}
+            onClick={() => update("logoMode", true)}
+          >
+            Logo
+          </button>
+        </div>
+      </div>
+      {value.logoMode ? (
+        <label>
+          PNG or JPG logo
           <input
             type="file"
             accept="image/png,image/jpeg"
             onChange={(e) => update("logo", e.target.files[0])}
           />
         </label>
+      ) : (
+        <label>
+          Watermark text
+          <input
+            type="text"
+            maxLength={90}
+            value={value.text}
+            onChange={(e) => update("text", e.target.value)}
+          />
+        </label>
       )}
+      <label className="tick">
+        <input
+          type="checkbox"
+          checked={!!value.repeat}
+          onChange={(e) => update("repeat", e.target.checked)}
+        />
+        Repeat across page
+      </label>
       <div className="folio-options">
-        {!value.logo && (
+        {!value.logoMode && (
           <label>
             Text color
             <input
@@ -106,17 +128,31 @@ export function Stamp({ value, set }) {
             />
           </label>
         )}
-        <label>
-          Position
-          <select
-            value={value.position}
-            onChange={(e) => update("position", e.target.value)}
-          >
-            {["Center", "Top", "Bottom"].map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
+        {value.repeat ? (
+          <label>
+            Density
+            <select
+              value={value.columns || 3}
+              onChange={(e) => update("columns", Number(e.target.value))}
+            >
+              <option value={2}>Sparse</option>
+              <option value={3}>Medium</option>
+              <option value={5}>Dense</option>
+            </select>
+          </label>
+        ) : (
+          <label>
+            Position
+            <select
+              value={value.position}
+              onChange={(e) => update("position", e.target.value)}
+            >
+              {["Center", "Top", "Bottom"].map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="stamp-sliders">
           {["size", "opacity", "angle"].map((k) => (
             <label key={k}>
@@ -140,7 +176,6 @@ export function OutputPreview({ results, close }) {
   const ref = useRef(),
     [zoom, setZoom] = useState(false),
     [file, choose] = useState(0),
-    [page, go] = useState(0),
     [source, load] = useState(null);
   const item = results[file];
   useEffect(() => {
@@ -155,9 +190,10 @@ export function OutputPreview({ results, close }) {
       const blob = item.render ? await item.render() : item.blob;
       if (gone) return;
       if (blob.type === "application/pdf") {
+        url = URL.createObjectURL(blob);
         doc = await openJpg(blob);
         if (gone) doc.destroy();
-        else load({ doc });
+        else load({ doc, url });
       } else {
         url = URL.createObjectURL(blob);
         load({ url });
@@ -172,7 +208,7 @@ export function OutputPreview({ results, close }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [item]);
-  const count = source?.doc?.numPages || 1;
+
   return (
     <div className="sheets">
       <dialog
@@ -197,61 +233,46 @@ export function OutputPreview({ results, close }) {
             <X />
           </button>
         </div>
-        <div
-          key={file + "-" + page}
-          className={"bigpage" + (zoom ? " magnified" : "")}
-        >
-          {source?.doc ? (
-            <Sheet
-              key={file + "-" + page}
-              doc={source.doc}
-              index={page}
-              large
-            />
-          ) : source?.url ? (
-            <img src={source.url} alt="Export preview" />
-          ) : source?.error ? (
-            "Preview unavailable"
-          ) : (
-            "Rendering…"
-          )}
-        </div>
+        {source?.doc ? (
+          <PdfScroll key={file} doc={source.doc} zoom={zoom} />
+        ) : (
+          <div className={"bigpage" + (zoom ? " magnified" : "")}>
+            {source?.url ? (
+              <img src={source.url} alt="Export preview" />
+            ) : source?.error ? (
+              "Preview unavailable"
+            ) : (
+              "Rendering…"
+            )}
+          </div>
+        )}
         <div className="sheetline">
-          <button
-            disabled={!page && !file}
-            aria-label="Previous"
-            onClick={() => {
-              if (page) go(page - 1);
-              else choose(file - 1);
-            }}
-          >
-            <ChevronLeft />
-          </button>
           {results.length > 1 && (
-            <span>
-              File {file + 1}/{results.length}
-            </span>
+            <>
+              <button
+                disabled={!file}
+                aria-label="Previous file"
+                onClick={() => choose(file - 1)}
+              >
+                <ChevronLeft />
+              </button>
+              <span>
+                File {file + 1}/{results.length}
+              </span>
+              <button
+                disabled={file === results.length - 1}
+                aria-label="Next file"
+                onClick={() => choose(file + 1)}
+              >
+                <ChevronRight />
+              </button>
+            </>
           )}
           {source?.doc && (
-            <span>
-              Page {page + 1}/{count}
-            </span>
+            <a href={source.url} target="_blank" rel="noopener noreferrer">
+              Open PDF ↗
+            </a>
           )}
-          <button
-            disabled={
-              !source || (page === count - 1 && file === results.length - 1)
-            }
-            aria-label="Next"
-            onClick={() => {
-              if (page + 1 < count) go(page + 1);
-              else {
-                go(0);
-                choose(file + 1);
-              }
-            }}
-          >
-            <ChevronRight />
-          </button>
         </div>
       </dialog>
     </div>

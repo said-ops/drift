@@ -25,13 +25,13 @@ export async function finish(doc, numbers, mark) {
       };
     }
     if (stamp && mark.selected.has(index)) {
-      const { x, y, w, h } = stampBox(width, height, stamp, mark);
-      page.drawImage(stamp, {
-        ...point(x, y),
-        width: w,
-        height: h,
-        opacity: mark.opacity / 100,
-      });
+      for (const { x, y, w, h } of stampBoxes(width, height, stamp, mark))
+        page.drawImage(stamp, {
+          ...point(x, y),
+          width: w,
+          height: h,
+          opacity: mark.opacity / 100,
+        });
     }
     if (numbers) {
       const { text, size, length, x, y } = numberBox(
@@ -58,7 +58,24 @@ export async function finish(doc, numbers, mark) {
     }
   }
 }
-export function stampBox(width, height, stamp, mark) {
+export function stampBoxes(width, height, stamp, mark) {
+  if (!mark.repeat) return [stampBox(width, height, stamp, mark)];
+  const columns = Number(mark.columns || 3);
+  const rows = Math.min(
+    12,
+    Math.max(2, Math.round((columns * height) / width)),
+  );
+  const cw = width / columns,
+    ch = height / rows;
+  const { w, h } = stampBox(cw, ch, stamp, mark);
+  return Array.from({ length: columns * rows }, (_, i) => ({
+    x: ((i % columns) + 0.5) * cw - w / 2,
+    y: (Math.floor(i / columns) + 0.5) * ch - h / 2,
+    w,
+    h,
+  }));
+}
+function stampBox(width, height, stamp, mark) {
   const scale =
     (Math.min(width / stamp.width, height / stamp.height) * mark.size) / 100;
   const w = stamp.width * scale,

@@ -66,3 +66,25 @@ test("numbering respects all four rotations and offset crop boxes", async () => 
     ["10 / 10", 36, 600, 270],
   ]);
 });
+
+test("repeated watermark tiles stay inside rotated and portrait page bounds", async () => {
+  const { stampBoxes } = await import("./pdf-finish.js");
+  for (const [width, height] of [
+    [390, 260],
+    [260, 390],
+  ]) {
+    const art = { width: 600, height: 220 };
+    const options = { position: "Center", size: 90 };
+    assert.equal(stampBoxes(width, height, art, options).length, 1);
+    for (const columns of [2, 3, 5]) {
+      const boxes = stampBoxes(width, height, art, {
+        ...options,
+        repeat: true,
+        columns,
+      });
+      assert.ok(boxes.length >= columns * 2);
+      for (const { x, y, w, h } of boxes)
+        assert.ok(x >= 0 && y >= 0 && x + w <= width && y + h <= height);
+    }
+  }
+});
