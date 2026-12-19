@@ -2,6 +2,7 @@ import { AudioResult } from "./AudioBar.jsx";
 import Timeline from "./Timeline.jsx";
 import SplitBar from "./SplitBar.jsx";
 import { toast, useErrorToast } from "./Toast.jsx";
+import { BenchPrivacy, EmptyBench, FileSheet, ToolHead } from "./Bench.jsx";
 import { downloadZip } from "./zip.js";
 import {
   compressionPlan,
@@ -13,9 +14,7 @@ import { timestamp } from "./time.js";
 import { useEffect, useRef, useState } from "react";
 import {
   FileVideo,
-  ArrowUp,
   Download,
-  ShieldCheck,
   Scissors,
   Minimize2,
   X,
@@ -44,7 +43,7 @@ function useURL(blob) {
   return url;
 }
 export default function Editor({ tool }) {
-  const { id, title, intro } = tool;
+  const { id } = tool;
   const trim = id === "trim",
     gif = id === "gif",
     resize = id === "resize",
@@ -401,14 +400,9 @@ export default function Editor({ tool }) {
   }
   const base = file?.name.replace(/\.[^.]+$/, "");
   const name = base + "-" + (id === "speed" ? s.speed + "x" : id) + "." + ext;
-  const words = title.split(" "),
-    last = words.pop();
   return (
-    <main className="editor">
-      <h1>
-        {words.join(" ")} <em>{last}</em>
-      </h1>
-      <p className="intro">{intro}</p>
+    <main className="editor bench">
+      <ToolHead tool={tool} />
       <input
         hidden
         ref={picker}
@@ -434,37 +428,26 @@ export default function Editor({ tool }) {
             select(e.dataTransfer.files[0]);
           }}
         >
-          {(clip || id === "compress") && (
-            <span aria-hidden="true" className="signal-art">
-              {Array.from({ length: 45 }, (_, i) => (
-                <i
-                  key={i}
-                  style={{
-                    // Whole pixels: the browser rounds long decimals in
-                    // the server HTML, and React flags the mismatch.
-                    height: Math.round(
-                      6 + Math.abs(Math.cos(i * 0.4) * Math.sin(i * 0.95)) * 48,
-                    ),
-                  }}
-                />
-              ))}
-            </span>
-          )}
-          <span className="stack">
-            <Icon size={36} />
-          </span>
-          <span className="primary">
-            <ArrowUp size={20} /> Choose {trim ? "audio" : "video"}
-          </span>
-          <span>{drag ? "Drop to open" : "or drag and drop here"}</span>
-          <small>
-            {trim
-              ? "MP3, WAV, M4A"
-              : id === "extract"
-                ? "MP4, MOV, WebM"
-                : "MP4, WebM, MOV"}{" "}
-            · Up to {FILE_LIMIT_MB} MB
-          </small>
+          <EmptyBench
+            tool={tool}
+            drag={drag}
+            action={"Choose " + (trim ? "audio" : "video")}
+            note={
+              trim
+                ? "It opens on this device and stays here. Cut it, hear the loop, save the piece you kept."
+                : "It opens on this device and stays here. Nothing is uploaded, whatever the size."
+            }
+            formats={
+              (trim
+                ? "MP3, WAV, M4A"
+                : id === "extract"
+                  ? "MP4, MOV, WebM"
+                  : "MP4, WebM, MOV") +
+              " · up to " +
+              FILE_LIMIT_MB +
+              " MB"
+            }
+          />
         </button>
       ) : (
         <section
@@ -495,6 +478,7 @@ export default function Editor({ tool }) {
           }
         >
           <div className="filebar">
+            <span className="bench-kicker">On the bench</span>
             <Icon />
             <strong>{file.name}</strong>
             <small>{bytes(file.size)}</small>
@@ -565,7 +549,7 @@ export default function Editor({ tool }) {
               <div className="controls">
                 {pieces ? (
                   <>
-                    <h2 role="status">{pieces.length} parts ready</h2>
+                    <h2 role="status" className="done-title">{pieces.length} parts <em>ready</em></h2>
                     <button
                       className="primary"
                       disabled={zipping !== null}
@@ -600,11 +584,11 @@ export default function Editor({ tool }) {
                       Save the zip, or each part on its own, before leaving
                       the page. Nothing is kept anywhere else.
                     </small>
-                    <button onClick={clear}>Adjust settings</button>
+                    <button className="ghost" onClick={clear}>Adjust settings</button>
                   </>
                 ) : result && out ? (
                   <>
-                    <h2 role="status">Ready to save</h2>
+                    <h2 role="status" className="done-title">Ready <em>to save</em></h2>
                     {trimmer ? (
                       <AudioResult video={!trim} src={out} />
                     ) : ext === "mkv" || ext === "mov" ? (
@@ -620,20 +604,27 @@ export default function Editor({ tool }) {
                         alt="Exported loop"
                       />
                     )}
-                    <p>
-                      {ext.toUpperCase()} · {bytes(result.size)}{" "}
-                      {id === "compress" &&
-                        (result.size < file.size
-                          ? " · " +
-                            Math.round((1 - result.size / file.size) * 100) +
-                            "% smaller"
-                          : " · No size saving. Try Smaller.")}
-                    </p>
+                    <FileSheet
+                      name={name}
+                      detail={
+                        ext.toUpperCase() +
+                        " · " +
+                        bytes(result.size) +
+                        (id === "compress"
+                          ? result.size < file.size
+                            ? " · " +
+                              Math.round((1 - result.size / file.size) * 100) +
+                              "% smaller"
+                            : " · No size saving. Try Smaller."
+                          : "") +
+                        " · made on this device"
+                      }
+                    />
                     <a className="primary" download={name} href={out}>
                       <Download size={18} />
                       Download {ext.toUpperCase()}
                     </a>
-                    <button onClick={clear}>Adjust settings</button>
+                    <button className="ghost" onClick={clear}>Adjust settings</button>
                   </>
                 ) : (
                   <>
@@ -881,9 +872,18 @@ export default function Editor({ tool }) {
                       )}
                     </button>
                     {busy && (
-                      <button onClick={() => job.current.abort()}>
-                        Cancel export
-                      </button>
+                      <>
+                        <small className="working-note">
+                          Working on this device. Keep this tab open and the
+                          file lands in your downloads when it is done.
+                        </small>
+                        <button
+                          className="ghost"
+                          onClick={() => job.current.abort()}
+                        >
+                          Cancel export
+                        </button>
+                      </>
                     )}
                   </>
                 )}
@@ -895,10 +895,7 @@ export default function Editor({ tool }) {
         </section>
       )}
       {error && <p className="error-note">{error}</p>}
-      <p className="privacy">
-        <ShieldCheck size={17} />
-        Your file stays on this device
-      </p>
+      <BenchPrivacy>Your file stays on this device</BenchPrivacy>
     </main>
   );
 }

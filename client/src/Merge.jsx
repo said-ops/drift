@@ -5,15 +5,14 @@ import {
   ArrowRight,
   ArrowUp,
   Download,
-  Merge as MergeIcon,
   Plus,
   GripVertical,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { bytes, clock } from "./Editor.jsx";
 import { reorder, wasmMergeTooBig } from "./export-options.js";
 import { useErrorToast } from "./Toast.jsx";
+import { BenchPrivacy, EmptyBench, FileSheet, ToolHead } from "./Bench.jsx";
 
 // Whether a clip has sound cannot be asked of a video element in every
 // browser, and concat needs to know. mediabunny already ships with the
@@ -205,11 +204,8 @@ export default function Merge({ tool }) {
   }
 
   return (
-    <main className="editor">
-      <h1>
-        Merge <em>videos</em>
-      </h1>
-      <p className="intro">{tool.intro}</p>
+    <main className="editor bench">
+      <ToolHead tool={tool} />
       <input
         hidden
         ref={picker}
@@ -236,29 +232,46 @@ export default function Merge({ tool }) {
             add([...e.dataTransfer.files]);
           }}
         >
-          <span className="stack">
-            <MergeIcon size={36} />
-          </span>
-          <span className="primary">
-            <ArrowUp size={20} /> Choose videos
-          </span>
-          <span>{drag ? "Drop to open" : "or drag and drop here"}</span>
-          <small>Two to ten clips · 500 MB together</small>
+          <EmptyBench
+            tool={tool}
+            drag={drag}
+            action="Choose videos"
+            note="Two to ten clips, in your order. The first one sets the frame, the rest fit inside it."
+            formats="MP4, WebM, MOV · 500 MB together"
+          />
         </button>
       ) : (
-        <section className="desk">
+        <section className="desk merge-desk">
+          <div className="filebar">
+            <span className="bench-kicker">On the bench</span>
+            <strong>
+              {clips.length} {clips.length === 1 ? "clip" : "clips"} ·{" "}
+              {clock(total)} together
+            </strong>
+            <small>{bytes(size)}</small>
+          </div>
           {result && out ? (
             <div className="controls">
-              <h2 role="status">Ready to save</h2>
+              <h2 role="status" className="done-title">Ready <em>to save</em></h2>
               <video controls playsInline src={out} />
-              <p>
-                MP4 · {bytes(result.size)} · {clock(total)} · {clips[0].width} ×{" "}
-                {clips[0].height}
-              </p>
+              <FileSheet
+                name="drift-merged.mp4"
+                detail={
+                  "MP4 · " +
+                  bytes(result.size) +
+                  " · " +
+                  clock(total) +
+                  " · " +
+                  clips[0].width +
+                  " × " +
+                  clips[0].height +
+                  " · made on this device"
+                }
+              />
               <a className="primary" download="drift-merged.mp4" href={out}>
                 <Download size={18} /> Download MP4
               </a>
-              <button onClick={() => save(null)}>Adjust clips</button>
+              <button className="ghost" onClick={() => save(null)}>Adjust clips</button>
             </div>
           ) : (
             <div className="controls">
@@ -280,6 +293,9 @@ export default function Merge({ tool }) {
                       {...grip(i)}
                     >
                       <GripVertical size={17} />
+                    </span>
+                    <span className="clip-number" aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
                     </span>
                     <img src={clip.thumb} alt="" />
                     <span className="clip-name">
@@ -321,6 +337,7 @@ export default function Merge({ tool }) {
                 ))}
               </ol>
               <button
+                className="add-clips"
                 disabled={busy || clips.length >= 10}
                 onClick={() => picker.current.click()}
               >
@@ -364,19 +381,22 @@ export default function Merge({ tool }) {
                 )}
               </button>
               {busy && (
-                <button onClick={() => job.current.abort()}>
-                  Cancel merge
-                </button>
+                <>
+                  <small className="working-note">
+                    Working on this device. Keep this tab open and the file
+                    lands in your downloads when it is done.
+                  </small>
+                  <button className="ghost" onClick={() => job.current.abort()}>
+                    Cancel merge
+                  </button>
+                </>
               )}
             </div>
           )}
         </section>
       )}
       {error && <p className="error-note">{error}</p>}
-      <p className="privacy">
-        <ShieldCheck size={17} />
-        Your files stay on this device
-      </p>
+      <BenchPrivacy>Your files stay on this device</BenchPrivacy>
     </main>
   );
 }
