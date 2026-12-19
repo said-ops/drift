@@ -6,7 +6,7 @@ import { editors } from "../client/src/editors.js";
 
 const tools = Object.entries(pages).filter(([p]) => !p.startsWith("/blog"));
 test("every tool page has a title and description a search result can show", () => {
-  assert.equal(tools.length, 22);
+  assert.equal(tools.length, 23);
   for (const [path, [title, desc]] of tools) {
     assert.ok(title.length <= 60, path + " title " + title.length);
     assert.ok(
@@ -163,7 +163,7 @@ test("the homepage links every tool without inventing claims", () => {
   assert.match(html, /Free Online Video Editor Tools, No Upload/);
   assert.match(html, /One file, a few small jobs/);
   // Privacy has no exception left, and is stated plainly.
-  assert.match(html, /All twenty-two tools never upload your file/);
+  assert.match(html, /All twenty-three tools never upload your file/);
   assert.match(html, /There is no exception to that/);
   assert.match(html, /no server step to make an exception for/);
   // The fifth route is a real photo job, and the folder's seventh kind

@@ -40,3 +40,29 @@ test("page turns follow reordered pages and respect existing rotation", async ()
     ],
   );
 });
+
+test("numbering respects all four rotations and offset crop boxes", async () => {
+  const { finish } = await import("./pdf-finish.js");
+  const calls = [];
+  const pages = [0, 90, 180, 270].map((angle) => ({
+    getRotation: () => ({ angle }),
+    getCropBox: () => ({ x: 20, y: 30, width: 400, height: 600 }),
+    drawRectangle() {},
+    drawText(text, { x, y, rotate }) {
+      calls.push([text, +x.toFixed(6), +y.toFixed(6), rotate.angle]);
+    },
+  }));
+  await finish(
+    {
+      getPages: () => pages,
+      embedFont: async () => ({ widthOfTextAtSize: (_, size) => size * 2 }),
+    },
+    { edge: "Bottom", align: "Left", start: 7, total: true },
+  );
+  assert.deepEqual(calls, [
+    ["7 / 10", 40, 54, 0],
+    ["8 / 10", 404, 60, 90],
+    ["9 / 10", 400, 606, 180],
+    ["10 / 10", 36, 600, 270],
+  ]);
+});

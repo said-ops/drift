@@ -17,7 +17,7 @@ export const toolIcons = {
   photocompress: ImageDown,
   photoconvert: FileImage,
   watermark: Stamp,
-  imagepdf: FileText, pdfsplit: Scissors, pdfjpg: FileImage, pdfmerge: Merge, pdforder: RotateCw,
+  imagepdf: FileText, pdfsplit: Scissors, pdfjpg: FileImage, pdfmerge: Merge, pdforder: RotateCw, pdfwatermark: Stamp,
   colorpicker: Pipette,
   filters: SlidersHorizontal,
   blur: EyeOff,

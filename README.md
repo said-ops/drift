@@ -1,6 +1,6 @@
 # Drift
 
-Twenty-two free tools that run in the browser: eight for video, seven for images, five for PDFs and two for audio. Trim, merge, split, compress, convert and resize video, change its speed, make a GIF, crop, compress, convert, watermark, filter and blur photos, make a PDF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. Everything works on the visitor's device. The server is static only: it sends the built site and answers a health check, and no file ever reaches it.
+Twenty-three free tools that run in the browser: eight for video, seven for images, six for PDFs and two for audio. Trim, merge, split, compress, convert and resize video, change its speed, make a GIF, crop, compress, convert, watermark, filter and blur photos, make a PDF, cut audio or turn a video soundtrack into MP3, with no upload, no watermark and no sign-up. Everything works on the visitor's device. The server is static only: it sends the built site and answers a health check, and no file ever reaches it.
 
 Only use content you own or have permission to use.
 
@@ -17,7 +17,7 @@ Open the Vite URL. Express listens on 127.0.0.1 port 3000. For a production buil
 
 ## Structure
 
-- client/src contains the React UI and the twenty-two browser tools.
+- client/src contains the React UI and the twenty-three browser tools.
 - server/src contains Express static serving and a health check. Nothing is fetched, converted or stored there.
 - content contains the generated SEO pages, homepage sections, footer and blog guides.
 - .agents/skills contains the Drift frontend and UI review skills.

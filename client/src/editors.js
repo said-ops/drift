@@ -137,9 +137,10 @@ export const editors = [
     "Blur, pixelate or black box, baked into the pixels. A light blur can be partly guessed back, go strong.",
   ],
 ["pdfsplit", "split-pdf", "Split PDF", "Extract pages or split a PDF into separate files.", "Enter 1-3, 5 to keep pages one through three and page five. Choose one PDF to combine them, one per range for two files, or individual pages for four.", "Split PDF online by page range or extract individual pages into a new PDF. Save multiple files as a ZIP, directly in your browser with no upload."],
-["pdfjpg", "pdf-to-jpg", "PDF to JPG", "Save PDF pages as full-page JPG images.", "Choose a range or leave All pages selected. Use 150 DPI for everyday reading and 300 DPI for fine print. Large pages are capped at 24 megapixels to protect device memory.", "Convert PDF pages to JPG images online. Choose page ranges, resolution and JPEG quality, then save numbered images in a ZIP without uploading your PDF."],
+["pdfjpg", "pdf-to-jpg", "PDF to image", "Save PDF pages as JPG, PNG or WebP images.", "Choose a range or leave All pages selected. Use 150 DPI for everyday reading and 300 DPI for fine print. Large pages are capped at 24 megapixels to protect device memory.", "Convert PDF pages to JPG, PNG or WebP online. Choose page ranges, resolution and JPEG quality, then save numbered images in a ZIP without uploading your PDF."],
 ["pdfmerge", "merge-pdf", "Merge PDF", "Arrange PDFs and save one document.", "Add at least two files. Drag the grip or use the arrows to put the documents in order. Each keeps its original page sizes. Check the page count before saving.", "Merge PDF files online in your browser. Drag documents into order and combine pages in one PDF while keeping original page sizes. No upload or account needed."],
 ["pdforder","reorder-rotate-pdf","Reorder and Rotate PDF","Move, rotate or delete PDF pages.","Drag page previews to change the order. To move a page farther, select it and enter a destination position. Turn the selected page left or right, or rotate every page together. Choose Delete pages, tap the pages to remove, then confirm with Delete selected. Undo restores them before you save.","Rearrange pages and rotate individual sheets or the entire PDF in quarter turns."],
+["pdfwatermark","watermark-pdf","Watermark PDF","Place text or a logo on selected PDF pages.","Select the pages to mark, enter your text or choose a PNG or JPG logo. Adjust size, angle, placement and opacity, then preview the output. Unselected pages stay in the document. A watermark can be removed and does not secure sensitive text.","Add text or a logo, choose pages and preview before saving."],
 ].map(([id, slug, title, intro, guide, detail]) => ({
   id,
   path: "/" + slug + "/",
@@ -155,6 +156,6 @@ export const editors = [
 export const editorGroups = [
   ["Edit video", ["cut", "merge", "split", "speed", "resize", "compress", "convert", "gif"]],
   ["Images", ["image", "photocompress", "photoconvert", "watermark", "colorpicker", "filters", "blur"]],
-  ["PDF", ["imagepdf","pdfsplit","pdfjpg","pdfmerge","pdforder"]],
+  ["PDF", ["imagepdf","pdfsplit","pdfjpg","pdfmerge","pdforder","pdfwatermark"]],
   ["Audio", ["trim", "extract"]],
 ];

@@ -1,3 +1,5 @@
+import { floatPage } from "./pdf-drag.js";
+import { Numbering, Stamp, OutputPreview } from "./PdfFinish.jsx";
 import PageOrder from "./PageOrder.jsx";
 import PdfPreview from "./PdfPreview.jsx";
 import { useState, useRef, useEffect } from "react";
@@ -5,10 +7,32 @@ import { ChevronUp, ChevronDown, X, Download, Plus } from "lucide-react";
 import { ToolHead } from "./Bench.jsx";
 import { EmptyTable } from "./LightTable.jsx";
 import { zipBlob } from "./zip.js";
-import { ranges, openJpg, combine, jpg, cover } from "./pdf-pages.js";
+import { ranges, openJpg, combine, renderImage, cover } from "./pdf-pages.js";
 import "./pdf-tools.css";
 
 export default function PdfTools({ tool }) {
+  const [formats] = useState(() =>
+    tool.id === "pdfjpg" &&
+    typeof document !== "undefined" &&
+    document
+      .createElement("canvas")
+      .toDataURL("image/webp")
+      .startsWith("data:image/webp")
+      ? ["JPG", "PNG", "WebP"]
+      : ["JPG", "PNG"],
+  );
+  const [numbers, setNumbers] = useState(null),
+    [format, setFormat] = useState("JPG"),
+    [proof, preview] = useState(null),
+    watermark = tool.id === "pdfwatermark",
+    [stamp, setStamp] = useState({
+      text: "CONFIDENTIAL",
+      color: "#213251",
+      size: 65,
+      angle: -30,
+      opacity: 30,
+      position: "Center",
+    });
   const organize = tool.id === "pdforder",
     [order, setOrder] = useState([]),
     [marked, mark] = useState(null);
@@ -98,28 +122,50 @@ export default function PdfTools({ tool }) {
     next.splice(to, 0, ...next.splice(from, 1));
     list(next);
   }
-  async function save() {
+  const blocked =
+    !!marked ||
+    !!invalid ||
+    (merge && files.length < 2) ||
+    (watermark && !stamp.text.trim() && !stamp.logo);
+  async function save(view = false) {
     warn("");
     status("Preparing…");
     try {
       const base = first.name.replace(/\.pdf$/i, "") || "document";
       const results = [];
-      if (organize) {
+      if (watermark) {
+        const doc = await (
+          await import("pdf-lib")
+        ).PDFDocument.load(await first.file.arrayBuffer());
+        results.push({
+          name: base + "-watermarked.pdf",
+          blob: await combine([{ doc }], numbers, {
+            ...stamp,
+            selected: new Set(pages),
+          }),
+        });
+      } else if (organize) {
         const doc = await (
           await import("pdf-lib")
         ).PDFDocument.load(await first.file.arrayBuffer());
         results.push({
           name: base + "-organized.pdf",
-          blob: await combine([
-            {
-              doc,
-              pages: order.map((p) => p.index),
-              turns: order.map((p) => p.turn),
-            },
-          ]),
+          blob: await combine(
+            [
+              {
+                doc,
+                pages: order.map((p) => p.index),
+                turns: order.map((p) => p.turn),
+              },
+            ],
+            numbers,
+          ),
         });
       } else if (merge)
-        results.push({ name: "merged.pdf", blob: await combine(files) });
+        results.push({
+          name: "merged.pdf",
+          blob: await combine(files, numbers),
+        });
       else if (images) {
         for (const i of pages) {
           status("Rendering " + (results.length + 1) + " of " + pages.length);
@@ -128,8 +174,15 @@ export default function PdfTools({ tool }) {
               base +
               "-page-" +
               String(i + 1).padStart(String(total).length, "0") +
-              ".jpg",
-            blob: await jpg(first.doc, i, dpi, quality),
+              "." +
+              format.toLowerCase(),
+            ...(view
+              ? {
+                  render: () => renderImage(first.doc, i, dpi, quality, format),
+                }
+              : {
+                  blob: await renderImage(first.doc, i, dpi, quality, format),
+                }),
           });
         }
       } else {
@@ -152,10 +205,18 @@ export default function PdfTools({ tool }) {
               "-" +
               (mode === "one" ? "extracted" : "part-" + (results.length + 1)) +
               ".pdf",
-            blob: await combine([{ doc: source, pages: batch }]),
+            ...(view
+              ? {
+                  render: () =>
+                    combine([{ doc: source, pages: batch }], numbers),
+                }
+              : {
+                  blob: await combine([{ doc: source, pages: batch }], numbers),
+                }),
           });
         }
       }
+      if (view) return preview(results);
       status("Saving…");
       const result =
         results.length === 1
@@ -275,12 +336,10 @@ export default function PdfTools({ tool }) {
                           return;
                         const row = e.currentTarget;
                         row.setPointerCapture(e.pointerId);
+                        floatPage(e);
                         move({
                           from: i,
                           to: i,
-                          y: e.clientY,
-                          scroll: row.parentNode.scrollTop,
-                          dy: 0,
                         });
                       }}
                       onPointerMove={(e) => {
@@ -304,24 +363,8 @@ export default function PdfTools({ tool }) {
                           if (n < i && e.clientY < mid) to = Math.min(n, to);
                           if (n > i && e.clientY > mid) to = Math.max(n, to);
                         }
-                        move({
-                          ...moving,
-                          to,
-                          dy:
-                            e.clientY -
-                            moving.y +
-                            stack.scrollTop -
-                            moving.scroll,
-                        });
+                        if (to !== moving.to) move({ ...moving, to });
                       }}
-                      style={
-                        moving?.from === i
-                          ? {
-                              transform:
-                                "translateY(" + moving.dy + "px) scale(.96)",
-                            }
-                          : undefined
-                      }
                       onPointerUp={(e) => {
                         if (moving?.from === i && e.isPrimary) {
                           reorder(i, moving.to);
@@ -374,25 +417,47 @@ export default function PdfTools({ tool }) {
               </>
             ) : (
               <>
-                <PdfPreview doc={first.doc} groups={groups} select={select} />
-                <label>
-                  Pages
-                  <input
-                    type="text"
-                    value={range === "none" ? "" : range}
-                    placeholder={
-                      range === "none" ? "No pages selected" : "All pages"
-                    }
-                    onChange={(e) => select(e.target.value)}
-                  />
-                </label>
-                <small>
-                  {invalid ||
-                    "Leave blank for all pages or enter ranges like 1-3, 5."}
-                </small>
-                {images ? (
+                <div className="pdf-settings">
+                  <PdfPreview doc={first.doc} groups={groups} select={select} />
+                  <label>
+                    Pages
+                    <input
+                      type="text"
+                      value={range === "none" ? "" : range}
+                      placeholder={
+                        range === "none" ? "No pages selected" : "All pages"
+                      }
+                      onChange={(e) => select(e.target.value)}
+                    />
+                  </label>
+                  <small>
+                    {invalid ||
+                      "Leave blank for all pages or enter ranges like 1-3, 5."}
+                  </small>
+                </div>
+                {watermark ? (
+                  <>
+                    <small>
+                      Only selected pages receive the watermark. All pages stay
+                      in the PDF.
+                    </small>
+                    <Stamp value={stamp} set={setStamp} />
+                  </>
+                ) : images ? (
                   <>
                     <div className="choices">
+                      <strong>Format</strong>
+                      <div>
+                        {formats.map((f) => (
+                          <button
+                            key={f}
+                            aria-pressed={format === f}
+                            onClick={() => setFormat(f)}
+                          >
+                            {f}
+                          </button>
+                        ))}
+                      </div>
                       <strong>Resolution</strong>
                       <div>
                         {[72, 150, 300].map((n) => (
@@ -406,16 +471,18 @@ export default function PdfTools({ tool }) {
                         ))}
                       </div>
                     </div>
-                    <label>
-                      JPG quality · {quality}%
-                      <input
-                        type="range"
-                        min="40"
-                        max="100"
-                        value={quality}
-                        onChange={(e) => change(+e.target.value)}
-                      />
-                    </label>
+                    {format !== "PNG" && (
+                      <label>
+                        {format} quality · {quality}%
+                        <input
+                          type="range"
+                          min="40"
+                          max="100"
+                          value={quality}
+                          onChange={(e) => change(+e.target.value)}
+                        />
+                      </label>
+                    )}
                   </>
                 ) : (
                   <label>
@@ -432,32 +499,50 @@ export default function PdfTools({ tool }) {
                 )}
               </>
             )}
+            {!images && <Numbering value={numbers} set={setNumbers} />}
+            {numbers && tool.id === "pdfsplit" && mode !== "one" && (
+              <small>Numbering restarts in each PDF.</small>
+            )}
+            <button
+              className="proof-btn"
+              disabled={blocked}
+              onClick={() => save(true)}
+            >
+              Preview output
+            </button>
             <button
               className="primary"
-              disabled={!!marked || !!invalid || (merge && files.length < 2)}
-              onClick={save}
+              disabled={blocked}
+              onClick={() => save()}
             >
               <Download size={19} />
               {busy ||
-                (organize
+                (watermark
                   ? "Download PDF"
-                  : merge
-                    ? files.length < 2
-                      ? "Add another PDF"
-                      : "Merge PDF"
-                    : images
-                      ? pages.length > 1
-                        ? "Download " + pages.length + " JPGs (ZIP)"
-                        : "Download JPG"
-                      : mode === "one"
-                        ? "Extract pages"
-                        : (mode === "ranges" ? groups : pages).length > 1
-                          ? "Download PDFs (ZIP)"
-                          : "Download PDF")}
+                  : organize
+                    ? "Download PDF"
+                    : merge
+                      ? files.length < 2
+                        ? "Add another PDF"
+                        : "Merge PDF"
+                      : images
+                        ? pages.length > 1
+                          ? "Download " +
+                            pages.length +
+                            " " +
+                            format +
+                            "s (ZIP)"
+                          : "Download " + format
+                        : mode === "one"
+                          ? "Extract pages"
+                          : (mode === "ranges" ? groups : pages).length > 1
+                            ? "Download PDFs (ZIP)"
+                            : "Download PDF")}
             </button>
           </fieldset>
         </section>
       )}
+      {proof && <OutputPreview results={proof} close={() => preview(null)} />}
       {error && <p role="alert">{error}</p>}
     </main>
   );

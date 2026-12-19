@@ -1,3 +1,4 @@
+import { floatPage } from "./pdf-drag.js";
 import { Trash2, Check } from "lucide-react";
 import { useState, useRef } from "react";
 import {
@@ -149,6 +150,7 @@ export default function PageOrder({ marked, mark, doc, order, change }) {
               onPointerDown={(e) => {
                 if (marked || e.button !== 0 || !e.isPrimary) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
+                floatPage(e);
                 lift({ from: i, to: i });
               }}
               onPointerMove={(e) => {

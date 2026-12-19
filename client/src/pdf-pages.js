@@ -13,7 +13,8 @@ export function ranges(value, count) {
     return Array.from({ length: end - start + 1 }, (_, i) => start - 1 + i);
   });
 }
-export async function combine(parts) {
+import { finish } from "./pdf-finish.js";
+export async function combine(parts, numbers, mark) {
   const { PDFDocument, degrees } = await import("pdf-lib");
   const output = await PDFDocument.create();
   for (const { doc, pages, turns } of parts) {
@@ -24,6 +25,7 @@ export async function combine(parts) {
       output.addPage(p);
     });
   }
+  await finish(output, numbers, mark);
   return new Blob([await output.save()], { type: "application/pdf" });
 }
 export async function openJpg(file) {
@@ -37,7 +39,7 @@ export async function openJpg(file) {
   });
   return task.promise;
 }
-export async function jpg(doc, index, dpi, quality) {
+export async function renderImage(doc, index, dpi, quality, format) {
   const page = await doc.getPage(index + 1),
     canvas = document.createElement("canvas");
   try {
@@ -55,9 +57,12 @@ export async function jpg(doc, index, dpi, quality) {
       canvasContext: canvas.getContext("2d"),
       viewport,
     }).promise;
+    const mime =
+      format === "JPG" ? "image/jpeg" : "image/" + format.toLowerCase();
     const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", quality / 100),
+      canvas.toBlob(resolve, mime, quality / 100),
     );
+    if (blob && blob.type !== mime) throw Error("Unsupported format");
     if (!blob) throw Error("Rendering failed");
     return blob;
   } finally {

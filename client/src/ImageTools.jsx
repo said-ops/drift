@@ -1,3 +1,4 @@
+import { floatPage } from "./pdf-drag.js";
 import Tray from "./Tray.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -668,7 +669,11 @@ function Watermark({ tool }) {
 
 /* ---------------- Image to PDF ---------------- */
 
+import { Numbering, OutputPreview } from "./PdfFinish.jsx";
+import { finish } from "./pdf-finish.js";
 function ImagePdf({ tool }) {
+  const [numbers, setNumbers] = useState(null),
+    [proof, preview] = useState(null);
   const picker = useRef();
   const [items, setItems, add] = useImages(50);
   // Batch defaults, and per page only what was changed for that page
@@ -684,7 +689,7 @@ function ImagePdf({ tool }) {
     [quality, setQuality] = useState(88),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState(null);
-  useEffect(() => setResult(null), [items, all, quality, filename]);
+  useEffect(() => setResult(null), [items, all, quality, filename, numbers]);
   const at = items.findIndex((one) => one.key === chosen);
   const page = at >= 0 ? items[at] : null;
   const s = page ? effectivePage(all, page.own) : effectivePage(all);
@@ -723,11 +728,10 @@ function ImagePdf({ tool }) {
       dragged.current = false;
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
+      floatPage(e, grid.current.children[i]);
       drag.current = {
         x: e.clientX,
         y: e.clientY,
-        sx: scrollX,
-        sy: scrollY,
         strip: grid.current.scrollLeft,
         rects: [...grid.current.children].map((card) => {
           const r = card.getBoundingClientRect();
@@ -739,7 +743,7 @@ function ImagePdf({ tool }) {
           };
         }),
       };
-      setHeld({ from: i, to: i, dx: 0, dy: 0 });
+      setHeld({ from: i, to: i });
     },
     onPointerMove: (e) => {
       if (!drag.current || held?.from !== i) return;
@@ -760,8 +764,6 @@ function ImagePdf({ tool }) {
       setHeld({
         from: i,
         to: dropTarget(drag.current.rects, x, e.clientY + scrollY),
-        dx: x - drag.current.x - drag.current.sx,
-        dy: e.clientY - drag.current.y + scrollY - drag.current.sy,
       });
     },
     onPointerUp: () => {
@@ -786,7 +788,7 @@ function ImagePdf({ tool }) {
     };
     setItems((old) => old.map((one) => ({ ...one, own })));
   };
-  async function make() {
+  async function make(view = false) {
     setBusy(true);
     try {
       const images = [];
@@ -837,7 +839,13 @@ function ImagePdf({ tool }) {
         );
         images.push({ jpeg, width: out.width, height: out.height, layout });
       }
-      const blob = new Blob([buildPdf(images)], { type: "application/pdf" });
+      let bytes = buildPdf(images);
+      if (numbers) {
+        const doc = await (await import("pdf-lib")).PDFDocument.load(bytes);
+        await finish(doc, numbers);
+        bytes = await doc.save();
+      }
+      const blob = new Blob([bytes], { type: "application/pdf" });
       const name = filename.trim()
         ? filename
             .trim()
@@ -846,6 +854,7 @@ function ImagePdf({ tool }) {
         : items.length === 1
           ? items[0].file.name.replace(/\.[^.]+$/, "") + ".pdf"
           : "drift-photos.pdf";
+      if (view) return preview([{ blob, name }]);
       setResult({ blob, name });
       save(blob, name);
     } catch {
@@ -994,6 +1003,17 @@ function ImagePdf({ tool }) {
                   </small>
                 </>
               </Tray>
+              <Numbering value={numbers} set={setNumbers} />
+              <button
+                className="proof-btn"
+                disabled={busy}
+                onClick={() => make(true)}
+              >
+                Preview output
+              </button>
+              {proof && (
+                <OutputPreview results={proof} close={() => preview(null)} />
+              )}
               <div className="photo-actions">
                 <button
                   className="sample"
@@ -1002,7 +1022,11 @@ function ImagePdf({ tool }) {
                 >
                   <Plus size={17} /> Add images
                 </button>
-                <button className="primary" disabled={busy} onClick={make}>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => make()}
+                >
                   <Download size={18} />
                   {busy
                     ? "Making PDF…"
@@ -1060,13 +1084,6 @@ function ImagePdf({ tool }) {
                           : held?.to === i
                             ? "drop-on " + (held.from < i ? "after" : "before")
                             : ""
-                      }
-                      style={
-                        held?.from === i
-                          ? {
-                              transform: `translate(${held.dx}px, ${held.dy}px)`,
-                            }
-                          : undefined
                       }
                     >
                       <button

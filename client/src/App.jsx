@@ -53,7 +53,7 @@ export default function App({ path }) {
             That page is <em>not here.</em>
           </h1>
           <p className="intro">
-            Drift is twenty-two video, photo, PDF and audio tools that run in your
+            Drift is twenty-three video, photo, PDF and audio tools that run in your
             browser, with no upload and no account.
           </p>
           <p>

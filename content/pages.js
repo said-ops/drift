@@ -90,7 +90,7 @@ const editorLinksFor = (ids) =>
 export const footer = `<footer class="site-footer">
 <div class="footer-grid">
 <div class="footer-brand"><a class="brand" href="/"><img src="/drift.svg" width="48" height="40" alt="">Drift</a>
-<p>Twenty-two tools to trim, merge, split, compress and convert video, edit photos, work with PDFs, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
+<p>Twenty-three tools to trim, merge, split, compress and convert video, edit photos, work with PDFs, cut audio and make GIFs in your browser, with no upload and no watermark. Free, with no account and nothing to install.</p></div>
 ${editorGroups.map(([title, ids]) => column(title, editorLinksFor(ids))).join("")}
 ${column("Drift", [
   ["/", "All tools"],
