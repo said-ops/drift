@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { app } from './app.js'
+import { app, canonicalHost } from './app.js'
 
 test('health endpoint returns ok', async t => {
   const server = app.listen(0, '127.0.0.1')
@@ -29,4 +29,11 @@ test('the server is static only, there is no media or upload endpoint', async t 
   // removed tool does not linger as a soft 200.
   const gone = await fetch(base + '/no-such-tool/')
   assert.equal(gone.status, 404)
+})
+
+test('www and the old test domain move to drifteditor.com, the apex stays', () => {
+  assert.equal(canonicalHost('www.drifteditor.com'), 'drifteditor.com')
+  assert.equal(canonicalHost('elkompaniet.biz'), 'drifteditor.com')
+  assert.equal(canonicalHost('drifteditor.com'), null)
+  assert.equal(canonicalHost('localhost:5173'), null)
 })

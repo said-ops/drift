@@ -5,7 +5,9 @@ RUN npm ci
 COPY vite.config.js ./
 COPY client ./client
 COPY content ./content
-ARG SITE_URL
+# The real address. This is what turns indexing on: canonicals,
+# sitemap.xml, robots.txt, and no noindex. Override for a test deploy.
+ARG SITE_URL=https://drifteditor.com
 RUN npm run build && npm prune --omit=dev
 
 FROM node:24-bookworm-slim
