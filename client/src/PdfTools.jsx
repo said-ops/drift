@@ -10,7 +10,8 @@ import "./pdf-tools.css";
 
 export default function PdfTools({ tool }) {
   const organize = tool.id === "pdforder",
-    [order, setOrder] = useState([]);
+    [order, setOrder] = useState([]),
+    [marked, mark] = useState(null);
   const merge = tool.id === "pdfmerge",
     images = tool.id === "pdfjpg";
   const [files, list] = useState([]),
@@ -25,7 +26,7 @@ export default function PdfTools({ tool }) {
   const picker = useRef(),
     desk = useRef(),
     first = files[0],
-    total = files.reduce((n, f) => n + f.count, 0);
+    total = organize ? order.length : files.reduce((n, f) => n + f.count, 0);
   useEffect(
     () => () => {
       if (!merge) first?.doc.destroy();
@@ -229,6 +230,7 @@ export default function PdfTools({ tool }) {
               <button
                 onClick={() => {
                   list([]);
+                  mark(null);
                   select("");
                   warn("");
                 }}
@@ -238,7 +240,13 @@ export default function PdfTools({ tool }) {
               </button>
             </div>
             {organize ? (
-              <PageOrder doc={first.doc} order={order} change={setOrder} />
+              <PageOrder
+                marked={marked}
+                mark={mark}
+                doc={first.doc}
+                order={order}
+                change={setOrder}
+              />
             ) : merge ? (
               <>
                 <small>Drag a document into place or use the arrows.</small>
@@ -426,7 +434,7 @@ export default function PdfTools({ tool }) {
             )}
             <button
               className="primary"
-              disabled={!!invalid || (merge && files.length < 2)}
+              disabled={!!marked || !!invalid || (merge && files.length < 2)}
               onClick={save}
             >
               <Download size={19} />

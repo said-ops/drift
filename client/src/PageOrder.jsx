@@ -1,3 +1,4 @@
+import { Trash2, Check } from "lucide-react";
 import { useState, useRef } from "react";
 import {
   ChevronLeft,
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 import { Sheet } from "./PdfPreview.jsx";
 
-export default function PageOrder({ doc, order, change }) {
+export default function PageOrder({ marked, mark, doc, order, change }) {
   const [pos, pick] = useState(0),
     [history, remember] = useState([]),
     [drag, lift] = useState(null),
@@ -57,7 +58,7 @@ export default function PageOrder({ doc, order, change }) {
           Page {pos + 1} of {count}
         </strong>
         <button
-          disabled={!history.length}
+          disabled={!!marked || !history.length}
           onClick={() => {
             const last = history.at(-1);
             change(last.order);
@@ -69,13 +70,52 @@ export default function PageOrder({ doc, order, change }) {
           Undo
         </button>
         <button
-          disabled={order === original.current}
+          disabled={!!marked || order === original.current}
           onClick={() => apply(original.current, 0)}
         >
           Reset
         </button>
       </div>
-      <small>Drag to reorder. Select a page to turn it.</small>
+      {marked ? (
+        <>
+          <div className="sheetline">
+            <button onClick={() => mark(null)}>Cancel</button>
+            <button
+              className="remove-pages"
+              disabled={!marked.size || marked.size === count}
+              onClick={() => {
+                const kept = order.filter((p) => !marked.has(p.index));
+                if (!kept.length) return;
+                const before = order
+                  .slice(0, pos)
+                  .filter((p) => !marked.has(p.index)).length;
+                apply(kept, Math.min(before, kept.length - 1));
+                mark(null);
+              }}
+            >
+              <Trash2 size={16} />
+              Delete selected ({marked.size})
+            </button>
+          </div>
+          <small role="status">
+            {marked.size === count
+              ? "Keep at least one page."
+              : "Tap pages to mark them for deletion."}
+          </small>
+        </>
+      ) : (
+        <div className="sheetline">
+          <small>Drag to reorder. Tap to rotate.</small>
+          <button
+            disabled={count === 1}
+            className="remove-pages"
+            onClick={() => mark(new Set())}
+          >
+            <Trash2 size={16} />
+            Delete pages
+          </button>
+        </div>
+      )}
       <div className="pagegrid">
         {order.slice(start, start + 6).map((p, n) => {
           const i = start + n;
@@ -93,15 +133,21 @@ export default function PageOrder({ doc, order, change }) {
                     : "")
               }
               data-slot={i}
-              aria-pressed={pos === i}
+              aria-pressed={marked ? marked.has(p.index) : pos === i}
+              data-removing={!!marked}
               aria-label={
                 "Position " + (i + 1) + ", original page " + (p.index + 1)
               }
               onClick={(e) => {
-                if (!e.detail) pick(i);
+                if (marked) {
+                  const next = new Set(marked);
+                  if (next.has(p.index)) next.delete(p.index);
+                  else next.add(p.index);
+                  mark(next);
+                } else if (!e.detail) pick(i);
               }}
               onPointerDown={(e) => {
-                if (e.button !== 0 || !e.isPrimary) return;
+                if (marked || e.button !== 0 || !e.isPrimary) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
                 lift({ from: i, to: i });
               }}
@@ -120,6 +166,11 @@ export default function PageOrder({ doc, order, change }) {
                 lift(null);
               }}
             >
+              {marked?.has(p.index) && (
+                <i className="delete-check">
+                  <Check size={16} />
+                </i>
+              )}
               <Sheet doc={doc} index={p.index} turn={p.turn} />
               <div className="page-id">
                 <b>{i + 1}</b>
@@ -145,43 +196,47 @@ export default function PageOrder({ doc, order, change }) {
           </button>
         </div>
       )}
-      <div className="sheetline">
-        {turns}
-        <button onClick={() => rotate(90, true)}>
-          <RotateCw size={16} />
-          All
-        </button>
-        <button
-          aria-label="Enlarge selected page"
-          onClick={() => {
-            show(true);
-            dialog.current.showModal();
-          }}
-        >
-          <ZoomIn size={19} />
-        </button>
-      </div>
-      {count > 1 && (
-        <form
-          key={pos}
-          onSubmit={(e) => {
-            e.preventDefault();
-            move(pos, Number(e.currentTarget.elements.place.value) - 1);
-          }}
-        >
-          <label>
-            Move to
-            <input
-              name="place"
-              required
-              type="number"
-              min="1"
-              max={count}
-              defaultValue={pos + 1}
-            />
-          </label>
-          <button>Move</button>
-        </form>
+      {!marked && (
+        <>
+          <div className="sheetline">
+            {turns}
+            <button onClick={() => rotate(90, true)}>
+              <RotateCw size={16} />
+              All
+            </button>
+            <button
+              aria-label="Enlarge selected page"
+              onClick={() => {
+                show(true);
+                dialog.current.showModal();
+              }}
+            >
+              <ZoomIn size={19} />
+            </button>
+          </div>
+          {count > 1 && (
+            <form
+              key={pos}
+              onSubmit={(e) => {
+                e.preventDefault();
+                move(pos, Number(e.currentTarget.elements.place.value) - 1);
+              }}
+            >
+              <label>
+                Move to
+                <input
+                  name="place"
+                  required
+                  type="number"
+                  min="1"
+                  max={count}
+                  defaultValue={pos + 1}
+                />
+              </label>
+              <button>Move</button>
+            </form>
+          )}
+        </>
       )}
       <dialog
         ref={dialog}

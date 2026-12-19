@@ -405,3 +405,29 @@
 .arrange .sheetline button {
   padding-inline: 3px;
 }
+.arrange .sheetline .remove-pages {
+  background: #b22538;
+  color: white;
+  border-radius: 12px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.pagegrid .paper[data-removing="true"] {
+  cursor: pointer;
+  touch-action: auto;
+  position: relative;
+}
+.pagegrid .paper[data-removing="true"][aria-pressed="true"] {
+  border-color: #cf3346;
+  background: #cf33461a;
+}
+.delete-check {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  background: #b22538;
+  color: white;
+  border-radius: 50%;
+  padding: 3px;
+  display: grid;
+}
